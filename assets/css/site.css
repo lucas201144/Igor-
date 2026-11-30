@@ -302,3 +302,34 @@ html,body{background:#f4f0e8;color:#111a23}body{font-family:Manrope,Inter,Arial,
 @media(max-width:900px){.main-header{flex-wrap:wrap}.main-header .navlinks{order:3;flex-basis:100%;justify-content:flex-start;overflow-x:auto}.hero-editorial{grid-template-columns:1fr 1fr;min-height:480px}.hero-art{min-height:350px}.section-heading{grid-template-columns:1fr 1fr}.section-heading>p{display:none}.service-showcase{grid-template-columns:repeat(2,minmax(0,1fr))}.service-showcase .card:nth-child(n){transform:none}.work-layout{grid-template-columns:1fr}.work-side .mini-tile{min-height:180px}.reviews-strip{margin-inline:18px}.location-section{grid-template-columns:1fr 1fr}}
 @media(max-width:620px){.main-header{padding:12px 17px;gap:12px}.brand-lockup{min-width:0;flex:1}.header-cta{padding:10px 12px;font-size:10px}.main-header .navlinks{gap:20px}.main-header .navlinks a{white-space:nowrap}.hero-editorial{display:flex;flex-direction:column;align-items:stretch;padding:43px 19px 25px;gap:0;min-height:0}.hero-editorial h1{font-size:clamp(3.05rem,14vw,5.2rem);margin:20px 0 15px}.hero-editorial p{font-size:13px}.hero-actions{gap:15px;margin-top:22px}.hero-note{margin-top:24px}.hero-art{min-height:245px;margin-top:8px}.hero-car{width:118%;transform:translateX(-4%)}.art-number{right:4%;top:9%}.art-caption{bottom:0}.intro-section{grid-template-columns:1fr;padding:35px 19px 58px;gap:24px}.intro-visual{height:230px}.intro-copy h2,.section-heading h2,.work-heading h2,.location-section h2{font-size:2.5rem}.intro-stats{margin-top:22px}.services-section,.work-section{padding:35px 19px 60px}.section-heading{grid-template-columns:1fr auto;gap:12px}.section-heading .outline-link{grid-column:1/-1;justify-self:start}.service-showcase{grid-template-columns:1fr 1fr;gap:10px}.service-showcase .card{min-height:180px;padding:16px 13px}.service-showcase .card b{font-size:15px}.work-heading{grid-template-columns:1fr;gap:15px}.work-heading .outline-link{justify-self:start}.work-feature{min-height:235px}.work-side{gap:8px}.work-side .mini-tile{min-height:155px;padding:13px 10px}.mini-tile b{font-size:12px}.pano-box{padding:16px;margin-top:24px}.reviews-strip{margin:0 19px 55px;padding:23px;grid-template-columns:1fr;gap:12px}.reviews-strip .btn{justify-self:start}.process-section{grid-template-columns:1fr;gap:22px;padding:35px 19px 60px}.location-section{grid-template-columns:1fr;gap:20px;padding:35px 19px 60px}.location-section iframe{height:230px}.final-cta{margin:0 15px 35px;padding:23px;align-items:flex-start;flex-direction:column}.footer-top{align-items:flex-start;flex-wrap:wrap}.footer-top nav{order:3;width:100%;gap:14px}.footer-bottom{grid-template-columns:1fr auto}.main-footer{padding:25px 18px 20px}.floating-wa{right:13px;bottom:13px;width:48px;height:48px}}
 @media(max-width:380px){.main-header .navlinks{gap:14px}.main-header .navlinks a{font-size:10px}.header-cta{font-size:9px}.service-showcase .card{min-height:190px}}
+
+
+/* Regra de contraste: superfícies claras sempre usam texto escuro */
+.main-header,.hero-editorial,.intro-section,.services-section,.work-section,.process-section,.location-section,.page-content{
+  color:#111820!important;
+}
+.main-header :is(a,b,strong,small,span),
+.hero-editorial :is(h1,h2,h3,p,span,small,strong,a:not(.hero-btn)),
+.intro-section :is(h1,h2,h3,p,span,small,strong,a),
+.services-section .section-heading :is(h1,h2,h3,p,span,small,strong),
+.work-section .work-heading :is(h1,h2,h3,p,span,small,strong),
+.process-section :is(h1,h2,h3,p,span,small,strong),
+.location-section :is(h1,h2,h3,p,span,small,strong),
+.page-content :is(h1,h2,h3,p,span,small,strong,label,a:not(.page-actions a)){
+  color:#111820!important;
+}
+/* Cartões claros: texto preto; cartão azul escuro: texto branco */
+.service-showcase .card:not(:nth-child(3)),
+.service-showcase .card:not(:nth-child(3)) :is(h2,h3,p,b,strong,span,small,a){
+  color:#111820!important;
+}
+.service-showcase .card:nth-child(3),
+.service-showcase .card:nth-child(3) :is(h2,h3,p,b,strong,span,small,a){
+  color:#fff!important;
+}
+/* Controles e botões mantêm contraste próprio */
+.main-header .header-cta,.hero-editorial .hero-btn,.page-actions a,.btn{
+  color:#111820!important;
+}
+.main-header .navlinks a{color:#111820!important}
+.main-header .navlinks a:hover,.main-header .navlinks a.active{color:#a65f00!important}
