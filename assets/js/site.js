@@ -1,8 +1,8 @@
 
 const $ = id => document.getElementById(id);
 // Configuração pública do Supabase. A chave publishable/anon pode ficar no frontend; nunca coloque service_role aqui.
-const SUPABASE_URL = 'https://icjnyczcggtovesogxsj.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_ej_chSpln0elhTrsEZjF8Q_ysK-iirx';
+const SUPABASE_URL = 'https://zitqgkmrndmivgkmzuvq.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_PIZUvRRpR8JzfVfFIngvHg_SPDfmZBh';
 const supabaseClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY);
 const STORAGE_BUCKET = 'site-assets';
 const CONFIG_TABLE = 'site_config';
