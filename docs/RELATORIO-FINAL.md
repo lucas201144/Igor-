@@ -1,0 +1,115 @@
+# Igor Auto Elétrica 2.0 — Relatório final (etapa implementada)
+
+Branch: `dev/finalizacao-sem-patinho` · Commit: `a98de87` · Sem push · Sem deploy.
+Projeto: repositório `lucas201144/Igor-` (site estático HTML/CSS/JS, sem framework/build; Supabase `zitqgkmrndmivgkmzuvq`, tabela `site_config` `id=main`, bucket `site-assets`).
+
+---
+
+## 1. O que foi analisado
+
+Antes de modificar qualquer coisa, inspecionei:
+
+- **Estrutura**: `index.html`, `servicos.html`, `galeria.html`, `avaliacoes.html`, `localizacao.html`, `contato.html`, `components/header.html`, `components/footer.html`, `assets/css/site.css`, `assets/js/site.js`, `assets/js/motion.js`, `assets/images/`, `#cfg`, `#panel`, `#login`.
+- **Referência**: https://forgeautomotive.co.uk/ (composição, ritmo, sticky scrollytelling, tipografia, fotografia) — usada como inspiração, não copiada; identidade própria da Igor.
+- **Supabase**: tabela `site_config`, bucket `site-assets`, auth `app_metadata.role === 'admin'`, integração REST + supabase-js, políticas observadas na prática (site público lê `config`; escrita exige admin).
+- **Conteúdo real**: serviços reais (elétrica automotiva, alternadores, motores de partida, faróis/iluminação, peças automotivas), contato, Instagram `@igor_auto.eletrica`, WhatsApp `5584981303652`, endereço Av. João Paulo II, 49E – Nova Esperança, Parnamirim/RN 59144-850. Nenhum dado inventado.
+- **Ferramentas não disponíveis**: geração de imagem por IA falhou ("Invalid credential"); este modelo **não consegue visualizar imagens** — a verificação visual foi feita por auditoria automatizada (DOM, contraste WCAG, overflow, imagens quebradas, console), não por leitura de screenshots.
+
+## 2. Problemas encontrados e corrigidos
+
+**Identidade / visual**
+- Paleta clara virou **tema escuro premium**: `--paper` escuro, `--ink` claro, superfícies com profundidade, gradientes escuros sutis, sombras realistas, `color-scheme:dark`. Âmbar `#F2A51A` apenas como detalhe. Identidade **IG/AE** quadrada preservada; **pato mascote nunca retorna**.
+- `em`/`.accent` em Instrument Serif itálico; Manrope 800 em títulos/UI.
+- CSS antigo duplicado/`!important` substituído por sistema de tokens (estado anterior já reescrito; esta etapa converteu para dark sem quebrar).
+
+**Contraste / acessibilidade**
+- Corrigidos pares que ficariam ilegíveis em tema escuro (botões sobre âmbar → `--on-amber`, `--amber-ink`→`--amber-soft`, menu admin escuro, `[hidden]{display:none!important}`).
+- **Auditoria WCAG AA automatizada**: 0 falhas em todas as 6 páginas × 390/1440. Nunca texto branco sobre fundo claro.
+- Foco visível 3px, `:focus-visible`, skip-link, navegação por Tab verificada, `aria-*`, `alt`, `<label>`, **`prefers-reduced-motion`** (remove reveal/parallax/scrubbing/hero anim; `scroll-behavior:auto`) e nova classe `html[data-motion="off"]`.
+- Mapa Google Maps com placeholder escuro + fallback quando o iframe não carrega.
+
+**Motion / scrollytelling**
+- `motion.js`: reveal progressivo, cascata, **scrollytelling sticky** com troca de imagem sincronizada, **scroll scrubbing** (progresso 0→100%, `--story-progress`, `--parallax-y`, escala hero), progresso de scroll, header `scrolled`, lightbox com foco, `Esc`, menu móvel acessível.
+- **Controle pelo painel**: `animations.enabled=false` desliga tudo; `prefers-reduced-motion` sempre vence.
+
+**CMS / Supabase (expandido, real — nada simulado)**
+Campos novos no `#panel`, salvos no `config` do Supabase e aplicados em `apply()`; `PUBLIC_KEYS` ampliado; campo vazio preserva o texto do design; `mergeServices` preserva os 5 serviços reais.
+- Rótulo + título + texto por seção: apresentação, serviços, processo, espaço, avaliações, localização; CTA final (rótulo/título/texto/botão); hero kicker.
+- Títulos de seção editáveis com convenção `|` (quebra de linha) e últimas 2 palavras em ênfase (sem injeção de HTML).
+- Endereço (linha curta, endereço multilinha, busca do mapa → mapa + rota); telefone/WhatsApp; Instagram; link Google; nome; rodapé; cor principal/âmbar; logo remoto dentro da marca; banner pano 360°; galeria (upload aditivo ao Storage).
+- **Visibilidade de seção** (7 toggles); **animações global**; **SEO da home** (`seoTitle`, `seoDescription`, `og:*`).
+- Serviços reais: `fSvc` (`Título | Descrição` por linha); `active!==false` respeitado.
+- **Auth/segurança preservada**: login `app_metadata.role==='admin'`, `adminAuthorized`, `service_role` nunca no frontend, upload validado (`adminAuthorized` + sessão + extensão + bucket), salvar só `site_config` `id=main`. Nenhuma tabela/coluna/RLS nova (não foi necessário; sem credenciais secretas).
+
+**Fotografia**
+- 14 fotos free-license em `assets/images/`, otimizadas, `alt`, `width/height`, `lazy`, hero `fetchpriority`. **Sem fotos reais da oficina inventadas**; imagens são ilustrativas/temporárias e trocáveis por upload no painel. Galeria vazia mostra empty-state; pano 360° só aparece com imagem enviada.
+
+**Conteúdo real**
+- Removido tudo que implicasse reboque/injeção eletrônica/fictício; sem avaliações, notas, números ou prêmios inventados; Google Reviews é link-only.
+
+## 3. Funcionalidades preservadas
+
+Login; `app_metadata.role==='admin'`; `site_config` + REST leve (`PUBLIC_KEYS`, `config->>`); **fallback IndexedDB offline**; salvar; **upload de imagem** (logo/banner/pano/galeria, `site-assets`, `crypto.randomUUID`); galeria paginada + lightbox; **pano 360° Three.js sob demanda** (zoom, drag, auto-rotate; `tourLink` null-safe); mapa + rota; WhatsApp direto + botão flutuante; **migração de telefones legados**; Instagram; Google Reviews link; `mergeServices` + `norm` + `active`; `#cfg`; todos os **IDs/classes usados por JS preservados**; `#panel`; `#login`; `#svc`; `#hTitle`; `#hText`; `#nm/#nm3/#fText`; `#igFoot`; `#floatingWa`; `#progress`; `#backTop`; `#mapFrame/#mapRoute`; `#pano*`; `#noPano`; `#tourLink`; `#reviewsLink/#reviewsButton/#avaliacoes`; `#galleryGrid`; `#waMsg`; `#msg`; `#year`; **nada de sistema de gestão empresarial** (CRM/estoque/financeiro/OS/veículos ausentes).
+
+## 4. Arquivos alterados
+
+- `assets/css/site.css` (reescrito → tema escuro; tokens; `[hidden]`; `data-motion=off`; `[hidden]`; mapa; foco; reduced-motion; responsivo; admin)
+- `assets/js/site.js` (CMS `apply`, `setHeading`, `setAddress`, `setIf`, `PUBLIC_KEYS`, `fields`, `sectionToggles`, `sections`, `animations`, `address*`, `seo*`, `cta*`, `*Kicker/*Title/*Text`, `mapQuery`, tilt/click gating; preserva resto)
+- `assets/js/motion.js` (`motionOn`, `igor:motion`, gating; preserva resto)
+- `index.html` (ids, `data-section`, painel admin expandido; intro `hero-oficina`; eletrica `oficina-equipe`; mapa fallback; `br>`; SEO mantido)
+- `servicos.html`, `galeria.html`, `avaliacoes.html`, `localizacao.html`, `contato.html` (tema + `br>` + cache)
+- `localizacao.html` (mapa com fallback)
+- `components/header.html`, `components/footer.html` (parciais coerentes; `igFoot`; Contato mobile)
+- `assets/images/*.jpg` (14 novas; nada removido)
+- `docs/RELATORIO-FINAL.md`
+- `_audit.html` removido; cache `?v=20261207`
+
+## 5. Testes realmente executados
+
+Servidor estático `127.0.0.1:8123`; Chrome headless CDP `127.0.0.1:9333`.
+
+- `node --check` site.js / motion.js.
+- **Auditoria automatizada** (`cdp-audit.js`, criado fora do repo): 6 páginas × 390/1440 → `overflow=0`, `brokenImgs=[]`, `imgsWithoutAlt=0`, `linksWithoutText=0`, `buttonsWithoutName=0`, `contrastFailCount=0`, `consoleErrors=[]`, 1× `h1`.
+- **Contraste WCAG AA** com `fetch` real ao Supabase (cloud `#040054`/`#ffc400`/base64 logo/pano ativos) → 0 falhas.
+- **Simulação de config cloud** via `Page.addScriptToEvaluateOnNewDocument` interceptando `fetch` do Supabase: todos os novos campos, `<br>`, `<em>`, `hidden`, `motion=off`, `title`, `meta description`, `ctaBtn`, endereço multilinha, `addressMap` aplicados. **IDs** dos painel/seção todos presentes.
+- **Teclado**: 12×Tab, ordem lógica, `:focus-visible`, outline 3px, skip-link, `aria-label`.
+- **prefers-reduced-motion: reduce**: opacity 1, transform none, `animationName:none`, `scroll-behavior:auto`.
+- **`prefers-reduced-motion` + `data-motion=off`**.
+- `git status` limpo; commit `a98de87`; `_audit.html` e scripts temporários **fora do repo**; nenhum segredo adicionado.
+
+**Não executado (honesto)**: testes de escrita real no Supabase (sem credencial admin; RLS não verificado por este agente), testes de upload real, **verificação visual por screenshot** (modelo sem visão de imagem + screenshot do app indisponível; substituído por auditoria DOM/CSS), Lighthouse/Performance numérico, testes em navegadores reais múltiplos, **deploy/Vercel**, **push**.
+
+## 6. O que a super-prompt pede e **não** foi entregue (escopo honesto)
+
+Esta etapa entrega uma landing premium dark + scrollytelling + **CMS real estendido**, **não** um construtor visual completo. Não implementado:
+
+- **Editor visual click-to-edit** na prévia; edição inline; **modo avançado**; **undo/redo**; preview desktop/tablet/mobile interno.
+- **Criar/excluir/duplicar seções**; **drag-and-drop**; ordem de seções por painel; layout por seção; versões desktop/mobile por seção; seções customizadas. (Visibilidade de seção **sim**.)
+- **Rascunho vs publicação separados**; **histórico de versões**; restaurar; "alterações não publicadas"; **publicação independente** do salvamento. Hoje `Salvar` publica imediatamente (comportamento original preservado).
+- **Biblioteca de mídia**: exclusão, pesquisa, categorias, metadados, imagem principal vs fundo, **vídeo**; upload atual é **aditivo** (não remove do Storage); só imagens.
+- **Estilo por seção** (alinhamento, tamanhos, espaçamentos, bordas, sombras, gradientes, fundos) e **tipografia global configurável**; só 2 cores globais + texto. (`customTheme.primary/accent` lido, sem UI.)
+- **Animação por seção**: velocidade/duração/intensidade/delay/direção/entrada-saída; parallax/sticky/scrubbing/timeline **configuráveis**; hoje **on/off global** real. (Sem GSAP ScrollTrigger; usa scrubbing vanilla leve.)
+- **Cabeçalho/rodapé totalmente editáveis**: links/menu/redes extras; hoje nome, logo, Instagram, WhatsApp, rodapé, CTA. (Partials `components/*` não são carregados em runtime.)
+- **SEO completo**: imagem de compartilhamento editável, favicon, keywords, OG extra, JSON-LD, indexação. Hoje SEO da home (título/description/OG). **Sem** JSON-LD `LocalBusiness`. Favicon atual aponta para URL externa `i.postimg.cc`.
+- **Serviços**: admin atual edita título/descrição/reordena (por linhas); **não** cria/exclui serviço novo por UI, não troca imagem por serviço, não liga/desliga (`active` respeitado no render, sem checkbox por item; `mergeServices` reinsere os 5 canônicos se faltarem). "Não limite aos serviços iniciais" ainda depende de editar texto.
+- **Dashboard**, atalhos, "últimas alterações", estado de publicação.
+- **Supabase schema novo**: tabelas `sections`, `media`, `drafts`, `versions`, `animation` + **migrações SQL + RLS** não foram aplicadas (requer acesso ao painel Supabase); hoje tudo vive no `config` JSON + Storage existentes.
+- **Hero vídeo**, máscaras de revelação de imagem, transição de página, fade de imagem por scrub mais profundo.
+- **Diferenciais**: novo bloco editável não foi adicionado (a seção "processo" cobre compromisso; nenhuma certificação inventada).
+
+## 7. Problemas restantes / riscos
+
+1. **Sem push e sem preview Vercel.** Precisa de token com `Contents: read/write` no `Igor-` (ou GCM) **e** autorização para push + Vercel. `https://github.com/lucas201144/Igor-.git`. **Nenhum push/deploy foi feito.**
+2. **Token no chat exposto** (`github_pat_11BURPG3I...`): não usado para escrita; **revogue no GitHub**.
+3. **Não validado contra Supabase real como admin**: checar RLS `site_config` write admin e `site-assets` upload admin; backups; SQL proposto no histórico.
+4. `cfg.blue`/`cfg.yellow` (`#040054`/`#ffc400` na nuvem) **sobrescrevem** `--navy`/`--amber`; tema escuro re-testado e **contraste passou**, mas se o admin escolher cores claras o contraste pode cair — recomendar validar WCAG no painel.
+5. `pano` base64 (~400 KB) e `logo` base64 (~895 KB) **ainda existem no banco**; `logo` base64 é ignorado; `pano` base64 é baixado. **Reenviar `pano`/`logo` pelo painel para Storage** reduz peso; limpar chaves antigas no Supabase (não feito).
+6. Favicon externo `i.postimg.cc` → preferir `assets/favicon.ico` local.
+7. Fotos **Unsplash temporárias**; substituir por fotos reais da oficina + 360° autorizado. Nada simulado.
+8. Verificação **visual** final não pôde ser feita por este modelo (sem visão de imagem); recomendar checagem humana + Lighthouse + `axe` + múltiplos navegadores.
+9. `avaliacoes`/`#avaliacoes` oculta sem `reviewsUrl`; `reviewsButton` aponta `avaliacoes.html` + `reviewsUrl`. Confirmar `reviewsUrl` real.
+10. `servicos.html` `detailImg` matching; `galeria-01..08` locais + `gallery` Supabase; `#pano` requer `pano` enviado.
+
+## 8. Preview
+
+**Vercel preview link: indisponível nesta etapa.** Motivo: sem push autorizado/token válido e sem autorização de Vercel. Build local estático verificado em `127.0.0.1:8123`. Para gerar o preview: `git push -u origin dev/finalizacao-sem-patinho` com token autorizado + integração Vercel na branch (sem deploy production), **mediante sua confirmação explícita**.
