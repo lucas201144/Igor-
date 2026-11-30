@@ -446,3 +446,101 @@ html,body{background:var(--contrast-paper);color:var(--contrast-ink)}
   .page-content .page-panel{padding:18px}
   #panel>div{min-height:100%;max-height:none}
 }
+
+
+/* CAPA EDITORIAL — inspirada na linguagem cinematográfica da referência,
+   com composição original da Igor Auto Elétrica e sem fotografia de fundo. */
+.hero-editorial.hero-forge-inspired{
+  position:relative;isolation:isolate;overflow:hidden;width:100%;max-width:none;
+  min-height:min(740px,calc(100svh - 82px));margin:0;
+  grid-template-columns:minmax(300px,.9fr) minmax(360px,1.1fr);
+  padding:clamp(58px,8vw,112px) max(5vw,calc((100vw - 1320px)/2)) 90px;
+  gap:clamp(20px,4vw,72px);background:#081a2c!important;color:#fff!important;
+}
+.hero-editorial.hero-forge-inspired::before{display:block;content:"";position:absolute;inset:0;z-index:-2;opacity:.22;
+  background:linear-gradient(90deg,transparent 49.9%,#ffffff16 50%,transparent 50.1%),
+  linear-gradient(0deg,transparent 49.9%,#ffffff12 50%,transparent 50.1%);background-size:90px 90px;
+  mask-image:linear-gradient(90deg,transparent,#000 40%,#000 100%)}
+.hero-editorial.hero-forge-inspired::after{inset:0;z-index:-1;opacity:1;
+  background:radial-gradient(ellipse at 78% 52%,#e9a01b20,transparent 36%),linear-gradient(115deg,#071727 0%,#0c2035 62%,#102a43 100%)}
+.hero-forge-inspired .hero-copy{max-width:650px}
+.hero-forge-inspired .eyebrow{color:#c4cbd0;font-size:10px;letter-spacing:2.2px}
+.hero-forge-inspired .eyebrow i{background:#f2a51a;width:34px;height:2px}
+.hero-forge-inspired h1{color:#f7f4ed!important;font-size:clamp(3.6rem,7.7vw,7.8rem);line-height:.88;
+  letter-spacing:-.085em;font-weight:850;margin:34px 0 24px;max-width:760px;
+  animation:editorialTitleIn 1.15s cubic-bezier(.16,1,.3,1) both}
+.hero-forge-inspired h1 em{color:#f2a51a!important;font-style:normal;display:inline-block;
+  animation:editorialAccentIn 1.25s .16s cubic-bezier(.16,1,.3,1) both}
+.hero-forge-inspired p{color:#d3dbe2!important;font-size:clamp(14px,1.25vw,17px);max-width:420px;line-height:1.8}
+.hero-forge-inspired .hero-note{color:#aebbc6;margin-top:clamp(32px,5vw,64px);letter-spacing:1.1px}
+.hero-forge-inspired .note-line{background:#f2a51a}
+.hero-forge-inspired .hero-btn{background:#f2a51a!important;color:#111820!important}
+.hero-forge-inspired .text-link{color:#f4f0e8!important}
+.hero-forge-inspired .hero-art{min-height:470px;max-width:760px;width:100%;justify-self:end;overflow:hidden}
+.hero-brand-scene{isolation:isolate}
+.scene-index{position:absolute;top:8%;left:4%;right:4%;display:flex;justify-content:space-between;
+  color:#aebbc6;font-size:9px;letter-spacing:2px;font-weight:800}
+.scene-index span{color:#f2a51a}
+.scene-ring{position:absolute;left:50%;top:48%;border:1px solid #d9e1e833;border-radius:50%;
+  transform:translate(-50%,-50%) rotate(-24deg)}
+.ring-outer{width:min(92%,560px);aspect-ratio:1.45;animation:ringFloat 12s ease-in-out infinite alternate}
+.ring-inner{width:min(68%,420px);aspect-ratio:1.45;border-color:#f2a51a66;transform:translate(-50%,-50%) rotate(32deg);
+  animation:ringFloat 9s ease-in-out infinite alternate-reverse}
+.scene-word{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);
+  color:#f4f0e8;font-size:clamp(5rem,12vw,11rem);font-weight:950;letter-spacing:-.105em;
+  line-height:.8;text-shadow:0 20px 70px #0007;white-space:nowrap;
+  animation:sceneWordIn 1.4s .2s cubic-bezier(.16,1,.3,1) both}
+.scene-word span{color:#f2a51a}
+.scene-subtitle{position:absolute;left:52%;top:61%;color:#d7dfe5;font-size:clamp(10px,1.2vw,14px);
+  font-weight:850;line-height:1.35;letter-spacing:3px;transform:translateX(-50%);text-align:left}
+.scene-line{position:absolute;left:13%;right:13%;top:75%;height:1px;background:linear-gradient(90deg,transparent,#f2a51a,#ffffff55,transparent);
+  transform-origin:left;animation:sceneLineIn 1.4s .45s ease both}
+.scene-caption{position:absolute;left:4%;right:4%;bottom:5%;display:flex;justify-content:space-between;gap:12px;
+  color:#aebbc6;font-size:8px;letter-spacing:1.7px}
+.scene-caption b{color:#f4f0e8;font-size:8px}
+.scene-cross{position:absolute;width:14px;height:14px;opacity:.8}
+.scene-cross::before,.scene-cross::after{content:"";position:absolute;background:#f2a51a}
+.scene-cross::before{width:14px;height:1px;top:7px}.scene-cross::after{height:14px;width:1px;left:7px}
+.cross-a{top:25%;right:12%}.cross-b{bottom:21%;left:12%;transform:scale(.65)}
+.scene-orbit-dot{position:absolute;left:14%;top:32%;width:7px;height:7px;border-radius:50%;background:#f2a51a;
+  box-shadow:0 0 18px 5px #f2a51a55;animation:dotPulse 2.8s ease-in-out infinite}
+.hero-scroll-cue{position:absolute;left:max(5vw,calc((100vw - 1320px)/2));bottom:24px;display:flex;align-items:center;gap:14px;
+  color:#aebbc6;font-size:8px;letter-spacing:2px;font-weight:800}
+.hero-scroll-cue i{display:block;width:54px;height:1px;background:#f2a51a;position:relative;overflow:hidden}
+.hero-scroll-cue i::after{content:"";position:absolute;inset:0;background:#fff;transform:translateX(-100%);animation:scrollCue 2.1s ease-in-out infinite}
+@keyframes editorialTitleIn{from{opacity:0;clip-path:inset(0 0 100%);transform:translateY(28px)}to{opacity:1;clip-path:inset(0);transform:translateY(0)}}
+@keyframes editorialAccentIn{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+@keyframes sceneWordIn{from{opacity:0;filter:blur(12px);letter-spacing:-.16em}to{opacity:1;filter:blur(0);letter-spacing:-.105em}}
+@keyframes ringFloat{from{rotate:-7deg;scale:.96}to{rotate:7deg;scale:1.04}}
+@keyframes sceneLineIn{from{transform:scaleX(0);opacity:0}to{transform:scaleX(1);opacity:1}}
+@keyframes dotPulse{0%,100%{box-shadow:0 0 0 0 #f2a51a44}50%{box-shadow:0 0 0 12px #f2a51a00}}
+@keyframes scrollCue{0%{transform:translateX(-100%)}55%,100%{transform:translateX(100%)}}
+@media(max-width:900px){
+ .hero-editorial.hero-forge-inspired{min-height:0;grid-template-columns:1fr 1fr;padding:68px 5% 74px;gap:8px}
+ .hero-forge-inspired h1{font-size:clamp(3.2rem,8vw,6rem)}
+ .hero-forge-inspired .hero-art{min-height:370px}
+}
+@media(max-width:620px){
+ .hero-editorial.hero-forge-inspired{display:flex;flex-direction:column;align-items:stretch;min-height:0;padding:58px 20px 76px;gap:0}
+ .hero-forge-inspired h1{font-size:clamp(3.4rem,15vw,5.4rem);line-height:.9;margin:25px 0 20px}
+ .hero-forge-inspired p{font-size:13px;max-width:34rem}
+ .hero-forge-inspired .hero-note{margin-top:27px}
+ .hero-forge-inspired .hero-art{min-height:270px;margin-top:24px}
+ .scene-word{font-size:clamp(5rem,23vw,8rem)}
+ .scene-index{top:4%;font-size:7px;letter-spacing:1.2px}
+ .scene-caption{bottom:3%;font-size:7px;letter-spacing:1px}
+ .scene-caption b{font-size:7px}
+ .hero-scroll-cue{left:20px;bottom:22px}
+}
+@media(max-width:380px){
+ .hero-editorial.hero-forge-inspired{padding-inline:16px}
+ .hero-forge-inspired h1{font-size:3.2rem}
+ .hero-forge-inspired .hero-art{min-height:235px}
+}
+@media(prefers-reduced-motion:reduce){
+ .hero-forge-inspired h1,.hero-forge-inspired h1 em,.scene-word,.scene-ring,.scene-line,.scene-orbit-dot,.hero-scroll-cue i::after{
+  animation:none!important;filter:none!important;transform:none!important
+ }
+ .hero-forge-inspired h1{opacity:1;clip-path:none}
+ .scene-word{opacity:1}
+}
