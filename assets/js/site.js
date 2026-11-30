@@ -7,7 +7,8 @@ const supabaseClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY)
 const STORAGE_BUCKET = 'site-assets';
 const CONFIG_TABLE = 'site_config';
 const defaultCfg = JSON.parse($('cfg').textContent);
-defaultCfg.pano = ''; // Removido caminho interno do Claude: adicione sua própria foto 360°.
+defaultCfg.pano = ''; // Adicione sua própria foto 360°.
+defaultCfg.gallery = Array.isArray(defaultCfg.gallery) ? defaultCfg.gallery : [];
 let cfg = {...defaultCfg};
 let viewer = null;
 const DB_NAME = 'igor-auto-eletrica-site';
@@ -294,13 +295,17 @@ $('save').onclick = async () => {
     const logo = await uploadImage($('fLogo').files[0], 'logo');
     const banner = await uploadImage($('fBanner').files[0], 'banner');
     const pano = await uploadImage($('fPano').files[0], 'pano');
+    const galleryFiles = [...$('fGallery').files];
+    const galleryUrls = [];
+    for (const file of galleryFiles) galleryUrls.push(await uploadImage(file, 'gallery'));
+    if (galleryUrls.length) cfg.gallery = [...(cfg.gallery || []), ...galleryUrls.map(url => ({url, alt:'Foto da Igor Auto Elétrica'}))];
     if (logo) cfg.logo = logo;
     if (banner) cfg.banner = banner;
     if (pano) cfg.pano = pano;
     await saveCloudConfig(cfg);
     await dbSet('config', cfg); // cache local/fallback para este navegador
     apply();
-    $('fLogo').value = ''; $('fBanner').value = ''; $('fPano').value = '';
+    $('fLogo').value = ''; $('fBanner').value = ''; $('fPano').value = ''; $('fGallery').value = '';
     msg.style.color = '#16803c';
     msg.textContent = 'Salvo no Supabase! As imagens foram enviadas ao Storage e as configurações foram publicadas para todos os visitantes.';
   } catch (err) {
