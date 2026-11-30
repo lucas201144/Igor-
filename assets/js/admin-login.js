@@ -1,0 +1,4 @@
+const URL="https://icjnyczcggtovesogxsj.supabase.co",KEY="sb_publishable_ej_chSpln0elhTrsEZjF8Q_ysK-iirx";
+const client=window.supabase.createClient(URL,KEY);
+(async()=>{const {data}=await client.auth.getSession();if(data.session)location.replace("./index.html")})();
+document.getElementById("loginForm").addEventListener("submit",async e=>{e.preventDefault();const btn=e.currentTarget.querySelector("button"),status=document.getElementById("status");btn.disabled=true;status.textContent="Verificando acesso…";try{const {error}=await client.auth.signInWithPassword({email:document.getElementById("email").value.trim(),password:document.getElementById("password").value});if(error)throw error;location.replace("./index.html")}catch(err){status.textContent="Não foi possível entrar: "+(err.message||"verifique suas credenciais.")}finally{btn.disabled=false}});
