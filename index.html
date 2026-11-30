@@ -1,85 +1,398 @@
 <!doctype html>
-<html lang="pt-BR"><head>
+<html lang="pt-BR">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Igor Auto Elétrica</title> 
-<link rel="stylesheet" href="assets/css/site.css">
+<title>Igor Auto Elétrica · Elétrica automotiva em Parnamirim/RN</title>
+<meta name="description" content="Elétrica automotiva em Nova Esperança, Parnamirim – RN. Diagnóstico cuidadoso em alternadores, motores de partida, faróis, iluminação e peças automotivas.">
+<meta name="theme-color" content="#0B2035">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Igor Auto Elétrica · Elétrica automotiva em Parnamirim/RN">
+<meta property="og:description" content="Diagnóstico cuidadoso, atendimento próximo e serviço de confiança para o seu veículo.">
+<meta property="og:image" content="assets/images/hero-oficina.jpg">
+<meta property="og:locale" content="pt_BR">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css?v=20261207">
+<link rel="preload" as="image" href="assets/images/hero-oficina.jpg" fetchpriority="high">
 <link rel="icon" type="image/png" href="https://i.postimg.cc/QtS2gvkD/Chat-GPT-Image-10-de-mai-de-2026-22-26-30.png">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-
-
-
-
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 </head>
 <body>
 
+<a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
 <div id="progress"></div>
+
 <header class="main-header">
-<a class="brand-lockup" href="index.html"><span class="brand-mark" id="brandMark"><strong>IG</strong><small>AE</small></span><img id="logo" alt="Logo Igor Auto Elétrica"><span class="brand-name"><b id="nm">Igor Auto Elétrica</b><small>ELÉTRICA AUTOMOTIVA</small></span></a>
-<nav class="navlinks" aria-label="Navegação principal"><a class="active" href="index.html">Início</a><a href="servicos.html">Serviços</a><a href="galeria.html">Galeria</a><a href="avaliacoes.html" id="reviewsLink">Avaliações</a><a href="localizacao.html">Localização</a></nav>
-<a class="header-cta" href="contato.html">Fale conosco <span>↗</span></a></header>
-<main>
-<section class="hero hero-editorial hero-forge-inspired" id="hero">
-<div class="hero-copy">
-<span class="eyebrow"><i></i> ELÉTRICA AUTOMOTIVA · PARNAMIRIM/RN</span>
-<h1 id="hTitle">ENERGIA PARA<br>SEGUIR <em>EM FRENTE.</em></h1>
-<p id="hText">Diagnóstico cuidadoso, serviço de confiança e atenção aos detalhes para seu veículo continuar em movimento.</p>
-<div class="hero-actions"><a class="btn hero-btn" id="wa" href="contato.html">Fale conosco <span>↗</span></a><a class="text-link" href="servicos.html">Conheça nossos serviços <span>→</span></a></div>
-<div class="hero-note"><span class="note-line"></span> Precisão técnica. Atendimento próximo.</div>
+  <a class="brand-lockup" href="index.html" aria-label="Igor Auto Elétrica — página inicial">
+    <span class="brand-mark" id="brandMark"><strong>IG</strong><small>AE</small></span>
+    <img id="logo" alt="Logo Igor Auto Elétrica">
+    <span class="brand-name"><b id="nm">Igor Auto Elétrica</b><small>ELÉTRICA AUTOMOTIVA</small></span>
+  </a>
+
+  <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="menuPrincipal" aria-label="Abrir menu">
+    <i aria-hidden="true"></i>
+  </button>
+
+  <nav class="navlinks" id="menuPrincipal" aria-label="Navegação principal">
+    <a class="active" href="index.html" aria-current="page">Início</a>
+    <a href="servicos.html">Serviços</a>
+    <a href="galeria.html">Galeria</a>
+    <a href="avaliacoes.html" id="reviewsLink">Avaliações</a>
+    <a href="localizacao.html">Localização</a>
+    <a class="nav-only-mobile" href="contato.html">Contato</a>
+</nav>
+
+  <a class="header-cta" href="contato.html">Fale conosco <span>↗</span></a>
+</header>
+
+<main id="conteudo">
+
+  <!-- 01 · Abertura -->
+  <section class="hero" id="hero">
+    <img class="hero-media" src="assets/images/hero-oficina.jpg" alt="" width="1920" height="1280" fetchpriority="high" decoding="async">
+    <div class="hero-inner">
+      <div class="hero-copy">
+        <span class="kicker" id="heroKicker">Elétrica automotiva · Parnamirim/RN</span>
+        <h1 id="hTitle">ENERGIA PARA <br>SEGUIR <em>EM FRENTE.</em></h1>
+        <p id="hText">Diagnóstico cuidadoso, serviço de confiança e atenção aos detalhes para seu veículo continuar em movimento.</p>
+        <div class="hero-actions">
+          <a class="btn" id="wa" href="contato.html">Fale conosco <span>↗</span></a>
+          <a class="link-arrow" href="servicos.html">Conheça nossos serviços <span>→</span></a>
+        </div>
+      </div>
+
+      <div class="hero-meta">
+        <div>
+          <small>Oficina</small>
+          <b>Nova Esperança</b>
+          <span>Parnamirim · RN</span>
+        </div>
+        <div>
+          <small>Especialidade</small>
+          <b>Elétrica automotiva</b>
+          <span>Alternadores, partida e iluminação</span>
+        </div>
+        <div>
+          <small>Atendimento</small>
+          <b>Fale com a equipe</b>
+          <span>WhatsApp direto da oficina</span>
+        </div>
+      </div>
+    </div>
+    <div class="hero-scroll-cue" aria-hidden="true"><span>Role para explorar</span><i></i></div>
+  </section>
+
+  <!-- 02 · A oficina -->
+  <section class="intro-section wrap reveal" data-section="intro">
+    <div class="intro-visual">
+      <img src="assets/images/hero-oficina.jpg" alt="Automóvel esportivo em ambiente com iluminação controlada" width="1920" height="1134" loading="lazy" decoding="async">
+      <div class="visual-label">
+        <b>Atenção que faz a diferença</b>
+        <span>Cada veículo é avaliado antes de qualquer serviço.</span>
+      </div>
+    </div>
+    <div class="intro-copy">
+      <span class="kicker" id="iK">Sobre a oficina</span>
+      <h2 class="h2" id="iT">Cuidamos da parte elétrica para você <em>seguir tranquilo.</em></h2>
+      <p class="lede" id="iX">Um atendimento próximo começa ouvindo você. Avaliamos o sistema elétrico do veículo e explicamos o serviço com clareza, do diagnóstico à solução.</p>
+      <div class="intro-stats">
+        <div><b>01</b><small>Atendimento <br>atencioso</small></div>
+        <div><b>02</b><small>Diagnóstico <br>cuidadoso</small></div>
+        <div><b>03</b><small>Compromisso <br>com o serviço</small></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 · Serviços -->
+  <section class="services-section wrap" id="servicos" data-section="services">
+    <div class="section-heading reveal">
+      <div>
+        <span class="kicker" id="sK">O que fazemos</span>
+        <h2 class="h2" id="sT">Do diagnóstico <br>à <em>solução.</em></h2>
+      </div>
+      <p id="sX">Serviços de elétrica automotiva com foco no que o seu veículo realmente precisa.</p>
+      <a class="link-arrow" href="servicos.html">Ver todos os serviços <span>↗</span></a>
+    </div>
+    <div class="service-showcase" id="svc"></div>
+  </section>
+
+  <!-- 04 · Narrativa (sticky) -->
+  <section class="story wrap" id="processo" data-section="story">
+    <div class="story-media" aria-hidden="true">
+      <figure data-step="0" class="is-active">
+        <img src="assets/images/oficina-equipe.jpg" alt="" width="1400" height="933" loading="lazy" decoding="async">
+        <figcaption>01 · Diagnóstico</figcaption>
+      </figure>
+      <figure data-step="1">
+        <img src="assets/images/servico-alternador.jpg" alt="" width="1200" height="800" loading="lazy" decoding="async">
+        <figcaption>02 · Serviço</figcaption>
+      </figure>
+      <figure data-step="2">
+        <img src="assets/images/hero-oficina.jpg" alt="" width="1920" height="1134" loading="lazy" decoding="async">
+        <figcaption>03 · Entrega</figcaption>
+      </figure>
+    </div>
+
+    <div class="story-copy">
+      <span class="kicker" id="stK">Nosso compromisso</span>
+      <h2 class="h2" id="stT">Um processo simples. <br>Um cuidado <em>de verdade.</em></h2>
+      <p class="lede" id="stX">Do primeiro contato à entrega, você acompanha o que está sendo feito no seu veículo.</p>
+
+      <div class="story-steps" id="storySteps">
+        <article class="story-step is-active">
+          <b>01</b>
+          <div>
+            <h3>Você conta</h3>
+            <p>Entendemos o que está acontecendo com o veículo e quais são os sintomas.</p>
+          </div>
+        </article>
+        <article class="story-step">
+          <b>02</b>
+          <div>
+            <h3>Avaliamos e resolvemos</h3>
+            <p>Verificamos o sistema elétrico, identificamos a falha e executamos o serviço indicado.</p>
+          </div>
+        </article>
+        <article class="story-step">
+          <b>03</b>
+          <div>
+            <h3>Você segue tranquilo</h3>
+            <p>Explicamos o que foi feito e orientamos sobre os próximos cuidados com o veículo.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 · O espaço -->
+  <section class="space-section wrap" id="tour" data-section="space">
+    <div class="section-heading reveal">
+      <div>
+        <span class="kicker" id="spK">Nosso espaço</span>
+        <h2 class="h2" id="spT">Conheça de perto <br>a <em>nossa oficina.</em></h2>
+      </div>
+      <p id="spX">Um ambiente organizado, com atenção ao detalhe em cada etapa do atendimento.</p>
+      <a class="link-arrow" href="galeria.html">Ver galeria completa <span>↗</span></a>
+    </div>
+
+    <div class="space-layout reveal">
+      <a class="space-feature" href="galeria.html">
+        <img src="assets/images/servico-eletrica.jpg" alt="Profissional trabalhando no compartimento do motor" width="1200" height="800" loading="lazy" decoding="async">
+        <div>
+          <small>Igor Auto Elétrica</small>
+          <b>Trabalho sério. <br>Atendimento de confiança.</b>
+          <span class="link-arrow">Explorar galeria ↗</span>
+        </div>
+      </a>
+      <div class="space-side">
+        <a class="space-tile" href="servicos.html#eletrica">
+          <img src="assets/images/oficina-equipe.jpg" alt="" width="1400" height="933" loading="lazy" decoding="async" style="object-position:58% 32%">
+          <span>01</span><b>Elétrica <br>automotiva</b>
+        </a>
+        <a class="space-tile" href="servicos.html#partida">
+          <img src="assets/images/servico-alternador.jpg" alt="" width="1200" height="800" loading="lazy" decoding="async">
+          <span>02</span><b>Alternador e <br>partida</b>
+        </a>
+        <a class="space-tile" href="servicos.html#farois">
+          <img src="assets/images/servico-farois.jpg" alt="" width="1200" height="800" loading="lazy" decoding="async">
+          <span>03</span><b>Iluminação <br>automotiva</b>
+        </a>
+      </div>
+    </div>
+
+    <div class="pano-box" id="panoBox">
+      <div class="pano-heading">
+        <div>
+          <span class="kicker on-dark">Visita interativa</span>
+          <h3>Explore a oficina em 360°</h3>
+        </div>
+        <span class="pano-tag">Arraste para olhar</span>
+      </div>
+      <div id="panoWrap">
+        <div id="pano"></div>
+        <div class="pano-controls">
+          <button type="button" id="zoomOut" aria-label="Diminuir zoom">−</button>
+          <button type="button" id="zoomIn" aria-label="Aumentar zoom">+</button>
+        </div>
+        <span id="zoomLabel">Zoom 1×</span>
+      </div>
+    </div>
+    <p id="noPano" class="pano-empty">A visita panorâmica estará disponível em breve.</p>
+    <a id="tourLink" class="link-arrow" href="galeria.html" hidden>Abrir visita 360° <span>↗</span></a>
+  </section>
+
+  <!-- 06 · Avaliações -->
+  <section class="reviews-strip wrap reveal" id="avaliacoes" data-section="reviews">
+    <div>
+      <span class="kicker" id="rvK">A experiência de quem já conhece</span>
+      <h2 class="h2" id="rvT">Confiança se constrói <br>em cada <em>atendimento.</em></h2>
+    </div>
+    <p id="rvX">Consulte as avaliações públicas da Igor Auto Elétrica diretamente no Google.</p>
+    <a class="btn" id="reviewsButton" href="avaliacoes.html">Ver avaliações <span>↗</span></a>
+  </section>
+
+  <!-- 07 · Localização -->
+  <section class="location-section wrap" id="localizacao" data-section="location">
+    <div class="location-copy">
+      <span class="kicker" id="lcK">Onde estamos</span>
+      <h2 class="h2" id="lcT">Estamos por aqui <br>para <em>ajudar.</em></h2>
+      <address>
+        <b id="adrB">Nova Esperança · Parnamirim/RN</b>
+        <span id="adrT">Av. João Paulo II, 49E <br>
+        Parnamirim – RN, 59144-850</span>
+      </address>
+      <div class="page-actions">
+        <a id="mapRoute" href="https://www.google.com/maps/dir/?api=1&amp;destination=Igor+Auto+Eletrica+Parnamirim+RN" target="_blank" rel="noopener">Traçar rota <span>↗</span></a>
+        <a class="secondary" href="localizacao.html" style="background:transparent;color:var(--ink);border:1px solid var(--line)">Ver detalhes</a>
+      </div>
+    </div>
+    <div class="map-shell" id="mapShell">
+      <div class="map-placeholder" aria-hidden="true">
+        <svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+        <span>Av. João Paulo II, 49E · Nova Esperança</span>
+        <a href="https://www.google.com/maps/search/?api=1&amp;query=Av.+Jo%C3%A3o+Paulo+II,+49E,+Parnamirim,+RN" target="_blank" rel="noopener">Abrir no Google Maps ↗</a>
+      </div>
+      <iframe id="mapFrame" title="Mapa da Igor Auto Elétrica em Parnamirim/RN" loading="lazy" onload="this.closest('.map-shell').classList.add('is-ready')" src="https://maps.google.com/maps?q=Av.%20Jo%C3%A3o%20Paulo%20II%2C%2049E%2C%20Nova%20Esperan%C3%A7a%2C%20Parnamirim%2C%20RN&output=embed"></iframe>
+    </div>
+  </section>
+
+  <!-- 08 · Próximo passo -->
+  <section class="final-cta wrap reveal" data-section="cta">
+    <div>
+      <span class="kicker" id="ctaK">Podemos ajudar?</span>
+      <h2 class="h2" id="ctaT">Seu próximo caminho começa com <em>uma boa conversa.</em></h2>
+      <p id="ctaX">Fale com a equipe da Igor Auto Elétrica.</p>
+    </div>
+    <a class="btn" href="contato.html" id="ctaBtn">Entre em contato <span>↗</span></a>
+  </section>
+
+</main>
+
+<footer id="contato" class="main-footer">
+  <div class="footer-top">
+    <a class="brand-lockup footer-brand" href="index.html">
+      <span class="brand-mark"><strong>IG</strong><small>AE</small></span>
+      <span class="brand-name"><b id="nm3">Igor Auto Elétrica</b><small>ELÉTRICA AUTOMOTIVA</small></span>
+    </a>
+    <nav aria-label="Navegação do rodapé">
+      <a href="index.html">Início</a>
+      <a href="servicos.html">Serviços</a>
+      <a href="galeria.html">Galeria</a>
+      <a href="localizacao.html">Localização</a>
+      <a href="contato.html">Contato</a>
+    </nav>
+    <a id="igFoot" target="_blank" rel="noopener" class="footer-instagram" style="display:none">Instagram</a>
+  </div>
+  <div class="footer-bottom">
+    <span id="fText">Atendimento em elétrica automotiva em Nova Esperança, Parnamirim - RN.</span>
+    <a href="#" id="lg">Área restrita</a>
+    <small>© <span id="year"></span> Igor Auto Elétrica. Todos os direitos reservados.</small>
+  </div>
+</footer>
+
+<a class="floating-wa" id="floatingWa" href="contato.html" aria-label="Falar pelo WhatsApp">
+  <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L4 20l1.2-4.5A8.5 8.5 0 1 1 21 11.5Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5.6 0 1.2-.5 1.2-1.1l-1.4-.7-.9.9c-1.1-.3-2.2-1.4-2.5-2.5l.9-.9-.7-1.4c-.6 0-1.1.6-1.1 1.2Z"/></svg>
+</a>
+<button id="backTop" aria-label="Voltar ao topo">↑</button>
+
+<!-- ===== Área administrativa (mantida) ===== -->
+<div id="login" style="display:none;position:fixed;inset:0;z-index:150;align-items:center;justify-content:center;padding:5%">
+  <div style="padding:24px;width:100%;max-width:340px;text-align:center">
+    <h3>Área restrita</h3>
+    <p style="font-size:.82rem;color:var(--muted);margin:6px 0 14px">Acesso do administrador do site.</p>
+    <input type="email" id="authEmail" autocomplete="username" placeholder="E-mail do administrador" style="width:100%;padding:12px;margin-bottom:8px;border-radius:9px;font-size:1rem">
+    <input type="password" id="pw" autocomplete="current-password" placeholder="Senha" style="width:100%;padding:12px;border-radius:9px;font-size:1rem">
+    <div id="lgMsg"></div>
+    <p style="display:flex;gap:10px;justify-content:center;margin:10px 0 0">
+      <button class="btn" id="lgGo">Entrar</button>
+      <button class="btn" id="lgX" style="background:var(--paper-2);color:var(--ink);border:1px solid var(--paper-3)">Cancelar</button>
+    </p>
+  </div>
 </div>
-<div class="hero-art hero-brand-scene" aria-hidden="true">
-<div class="scene-index">IGOR AUTO ELÉTRICA <span>— 01 / 03</span></div>
-<div class="scene-ring ring-outer"></div><div class="scene-ring ring-inner"></div>
-<div class="scene-cross cross-a"></div><div class="scene-cross cross-b"></div>
-<div class="scene-word">IGOR<span>.</span></div>
-<div class="scene-subtitle">ELÉTRICA<br>AUTOMOTIVA</div>
-<div class="scene-line"></div>
-<div class="scene-caption"><span>DIAGNÓSTICO</span><b>PRECISÃO EM CADA DETALHE</b></div>
-<div class="scene-orbit-dot"></div>
+
+<div id="panel">
+  <div>
+    <h3>Painel do site</h3>
+    <h4>Topo</h4>
+    <label for="fName">Nome da oficina</label><input type="text" id="fName">
+    <label for="fLogo">Logo</label><input type="file" id="fLogo" accept="image/*">
+    <h4>Banner</h4>
+    <label for="fBanner">Imagem do banner (fundo)</label><input type="file" id="fBanner" accept="image/*">
+    <label><input type="checkbox" id="fNoBanner"> Remover banner</label>
+    <label for="fHTitle">Título do banner</label><input type="text" id="fHTitle">
+    <label for="fHText">Texto do banner</label><textarea id="fHText" rows="3"></textarea>
+    <label for="fBtn">Texto do botão</label><input type="text" id="fBtn">
+    <label for="fBtnLink">Link do botão (vazio = WhatsApp)</label><input type="text" id="fBtnLink" placeholder="https://...">
+    <h4>Serviços</h4>
+    <label for="fSvc">Um por linha, no formato: Título | Descrição</label><textarea id="fSvc" rows="6"></textarea>
+    <h4>Galeria de fotos</h4>
+    <label for="fGallery">Adicionar fotos à galeria (pode selecionar várias)</label><input type="file" id="fGallery" accept="image/*" multiple>
+    <p style="font-size:.82rem;color:var(--muted)">As fotos são enviadas ao armazenamento do site e exibidas na página Galeria.</p>
+    <h4>Contato e redes</h4>
+    <label for="fPhone">WhatsApp (números com DDD)</label><input type="text" id="fPhone" placeholder="5584999999999">
+    <label for="fInsta">Instagram (@usuário)</label><input type="text" id="fInsta" placeholder="@minhaoficina">
+    <label for="fReviews">Link das avaliações no Google</label><input type="text" id="fReviews" placeholder="https://g.page/r/.../review">
+    <label for="fFoot">Texto do rodapé</label><textarea id="fFoot" rows="2"></textarea>
+    <h4>Endereço e localização</h4>
+    <label for="fAdrB">Linha curta (ex.: Nova Esperança · Parnamirim/RN)</label><input type="text" id="fAdrB">
+    <label for="fAdrT">Endereço (Enter quebra a linha)</label><textarea id="fAdrT" rows="2"></textarea>
+    <label for="fAdrMap">Busca do mapa (ex.: Av. João Paulo II, 49E, Parnamirim, RN)</label><input type="text" id="fAdrMap">
+    <h4>Apresentação (seções da página inicial)</h4>
+    <p style="font-size:.78rem;color:var(--muted);margin:4px 0 10px">Campo vazio mantém o texto padrão. Use <code>|</code> para quebrar linha no título; as duas últimas palavras ficam destacadas.</p>
+    <label for="fIK">Apresentação — rótulo</label><input type="text" id="fIK">
+    <label for="fIT">Apresentação — título</label><input type="text" id="fIT">
+    <label for="fIX">Apresentação — texto</label><textarea id="fIX" rows="2"></textarea>
+    <label for="fSK">Serviços — rótulo</label><input type="text" id="fSK">
+    <label for="fST">Serviços — título</label><input type="text" id="fST">
+    <label for="fSX">Serviços — texto</label><textarea id="fSX" rows="2"></textarea>
+    <label for="fStK">Processo — rótulo</label><input type="text" id="fStK">
+    <label for="fStT">Processo — título</label><input type="text" id="fStT">
+    <label for="fStX">Processo — texto</label><textarea id="fStX" rows="2"></textarea>
+    <label for="fSpK">Espaço — rótulo</label><input type="text" id="fSpK">
+    <label for="fSpT">Espaço — título</label><input type="text" id="fSpT">
+    <label for="fSpX">Espaço — texto</label><textarea id="fSpX" rows="2"></textarea>
+    <label for="fRvK">Avaliações — rótulo</label><input type="text" id="fRvK">
+    <label for="fRvT">Avaliações — título</label><input type="text" id="fRvT">
+    <label for="fRvX">Avaliações — texto</label><textarea id="fRvX" rows="2"></textarea>
+    <label for="fLcK">Localização — rótulo</label><input type="text" id="fLcK">
+    <label for="fLcT">Localização — título</label><input type="text" id="fLcT">
+    <label for="fCtaK">CTA final — rótulo</label><input type="text" id="fCtaK">
+    <label for="fCtaT">CTA final — título</label><input type="text" id="fCtaT">
+    <label for="fCtaX">CTA final — texto</label><textarea id="fCtaX" rows="2"></textarea>
+    <label for="fCtaBtn">CTA final — texto do botão</label><input type="text" id="fCtaBtn">
+    <h4>Seções visíveis na página inicial</h4>
+    <label><input type="checkbox" id="secIntro"> Mostrar apresentação</label>
+    <label><input type="checkbox" id="secServices"> Mostrar serviços</label>
+    <label><input type="checkbox" id="secStory"> Mostrar processo</label>
+    <label><input type="checkbox" id="secSpace"> Mostrar espaço e galeria</label>
+    <label><input type="checkbox" id="secReviews"> Mostrar avaliações</label>
+    <label><input type="checkbox" id="secLocation"> Mostrar localização</label>
+    <label><input type="checkbox" id="secCta"> Mostrar CTA final</label>
+    <h4>Animações</h4>
+    <label><input type="checkbox" id="fAnim"> Ativar animações (revelação, parallax e scrubbing)</label>
+    <p style="font-size:.78rem;color:var(--muted);margin:4px 0 0">Quem pediu menos movimento no sistema sempre vê a versão sem animações.</p>
+    <h4>SEO da página inicial</h4>
+    <label for="fSeoTitle">Título da página</label><input type="text" id="fSeoTitle">
+    <label for="fSeoDesc">Meta description</label><textarea id="fSeoDesc" rows="2"></textarea>
+    <h4>Visual</h4>
+    <div class="row">
+      <div><label for="fBlue">Cor azul</label><input type="color" id="fBlue"></div>
+      <div><label for="fYellow">Cor amarela</label><input type="color" id="fYellow"></div>
+    </div>
+    <label for="fPano">Foto 360° (equiretangular)</label><input type="file" id="fPano" accept="image/*">
+    <p style="display:flex;gap:10px;margin-top:22px"><button class="btn" id="save">Salvar</button><button class="btn" id="close" style="background:var(--paper-2);color:var(--ink);border:1px solid var(--paper-3)">Fechar</button></p>
+    <div id="msg"></div>
+  </div>
 </div>
-<div class="hero-scroll-cue"><span>ROLE PARA EXPLORAR</span><i></i></div>
-</section>
-<section class="intro-section reveal"><div class="intro-visual"><div class="intro-disc"></div><div class="intro-stair stair-a"></div><div class="intro-stair stair-b"></div><div class="intro-spark">✳</div><span class="visual-label">ATENÇÃO QUE FAZ A DIFERENÇA</span></div><div class="intro-copy"><span class="section-kicker">SOBRE A OFICINA</span><h2>Cuidamos da parte elétrica para você <em>seguir tranquilo.</em></h2><p>Um atendimento próximo começa ouvindo você. Avaliamos o sistema elétrico do veículo e explicamos o serviço com clareza, do diagnóstico à solução.</p><div class="intro-stats"><div><b>01</b><small>Atendimento<br>atencioso</small></div><div><b>02</b><small>Diagnóstico<br>cuidadoso</small></div><div><b>03</b><small>Compromisso<br>com o serviço</small></div></div></div></section>
-<section class="services-section reveal" id="servicos"><div class="section-heading"><div><span class="section-kicker">O QUE FAZEMOS</span><h2>Do diagnóstico<br>à <em>solução.</em></h2></div><p>Serviços de elétrica automotiva com foco no que seu veículo precisa.</p><a class="outline-link" href="servicos.html">Ver todos os serviços ↗</a></div><div class="service-showcase" id="svc"></div></section>
-<section class="work-section reveal" id="tour"><div class="work-heading"><div><span class="section-kicker">NOSSO ESPAÇO</span><h2>Conheça de perto<br>a <em>nossa oficina.</em></h2></div><a class="outline-link" href="galeria.html">Ver galeria completa ↗</a></div><div class="work-layout"><div class="work-feature"><div class="feature-symbol">IG<span>.</span></div><div><small>IGOR AUTO ELÉTRICA</small><b>Trabalho sério.<br>Atendimento de confiança.</b><a href="galeria.html">Explorar galeria ↗</a></div></div><div class="work-side"><div class="mini-tile tile-one"><span>01</span><b>Elétrica<br>automotiva</b></div><div class="mini-tile tile-two"><span>02</span><b>Alternador e<br>partida</b></div><div class="mini-tile tile-three"><span>03</span><b>Iluminação<br>automotiva</b></div></div></div><div class="pano-box" id="panoBox"><div class="pano-heading"><div><span class="section-kicker">VISITA INTERATIVA</span><h3>Explore a oficina em 360°</h3></div><span class="pano-tag">ARRASTE PARA OLHAR</span></div><div id="panoWrap"><div id="pano"></div><div class="pano-controls"><button type="button" id="zoomOut" aria-label="Diminuir zoom">−</button><button type="button" id="zoomIn" aria-label="Aumentar zoom">+</button></div><span id="zoomLabel">Zoom 1×</span></div></div><p id="noPano" class="pano-empty">A visita panorâmica estará disponível em breve.</p></section>
-<section class="reviews-strip reveal" id="avaliacoes"><div><span class="section-kicker">A EXPERIÊNCIA DE QUEM JÁ CONHECE</span><h2>Confiança se constrói<br>em cada <em>atendimento.</em></h2></div><p>Consulte as avaliações públicas da Igor Auto Elétrica diretamente no Google.</p><a class="btn" id="reviewsButton" href="avaliacoes.html">Ver avaliações ↗</a></section>
-<section class="process-section reveal"><div class="process-title"><span class="section-kicker">NOSSO COMPROMISSO</span><h2>Um processo simples.<br>Um cuidado <em>de verdade.</em></h2></div><div class="process-steps"><article><b>01</b><div><h3>Você conta</h3><p>Entendemos o que está acontecendo com seu veículo.</p></div></article><article><b>02</b><div><h3>Avaliamos</h3><p>Verificamos o sistema e identificamos o que precisa de atenção.</p></div></article><article><b>03</b><div><h3>Resolvemos</h3><p>Explicamos o serviço e seguimos com o atendimento.</p></div></article></div></section>
-<section class="location-section reveal" id="localizacao"><div><span class="section-kicker">ONDE ESTAMOS</span><h2>Estamos por aqui<br>para <em>ajudar.</em></h2><p>Nova Esperança · Parnamirim/RN</p><a class="outline-link" href="localizacao.html">Ver localização e rota ↗</a></div><iframe id="mapFrame" title="Mapa da Igor Auto Elétrica" loading="lazy" src="https://maps.google.com/maps?q=Igor%20Auto%20El%C3%A9trica%2C%20Parnamirim%2C%20RN&output=embed"></iframe></section>
-<section class="final-cta reveal"><div><span class="section-kicker">PODEMOS AJUDAR?</span><h2>Seu próximo caminho começa com <em>uma boa conversa.</em></h2><p>Fale com a equipe da Igor Auto Elétrica.</p></div><a class="btn" href="contato.html">Entre em contato ↗</a></section></main>
-<footer id="contato" class="main-footer"><div class="footer-top"><a class="brand-lockup footer-brand" href="index.html"><span class="brand-mark"><strong>IG</strong><small>AE</small></span><span class="brand-name"><b id="nm3">Igor Auto Elétrica</b><small>ELÉTRICA AUTOMOTIVA</small></span></a><nav><a href="index.html">Início</a><a href="servicos.html">Serviços</a><a href="galeria.html">Galeria</a><a href="localizacao.html">Localização</a><a href="contato.html">Contato</a></nav><a id="igFoot" target="_blank" rel="noopener" class="footer-instagram" style="display:none"></a></div><div class="footer-bottom"><span id="fText">Atendimento em elétrica automotiva em Nova Esperança, Parnamirim - RN.</span><a href="#" id="lg">Área restrita</a><small>© <span id="year"></span> Igor Auto Elétrica. Todos os direitos reservados.</small></div></footer>
-<a class="floating-wa" id="floatingWa" href="contato.html" aria-label="Falar pelo WhatsApp">↗</a><button id="backTop" aria-label="Voltar ao topo">↑</button>
-<div id="login" style="display:none;position:fixed;inset:0;z-index:30;background:#000a;align-items:center;justify-content:center;padding:5%"><div style="background:var(--card);padding:24px;border-radius:14px;width:100%;max-width:320px;text-align:center"><h3 style="margin-top:0">Login</h3><input type="email" id="authEmail" autocomplete="username" placeholder="E-mail do administrador" style="width:100%;padding:12px;margin-bottom:8px;border-radius:8px;border:1px solid #8886;background:var(--bg);color:var(--text);font-size:1rem"><input type="password" id="pw" autocomplete="current-password" placeholder="Senha do Supabase Auth" style="width:100%;padding:12px;border-radius:8px;border:1px solid #8886;background:var(--bg);color:var(--text);font-size:1rem"><div id="lgMsg" style="color:#d33;font-size:.9rem;min-height:1.4em;margin-top:6px"></div><p style="display:flex;gap:10px;justify-content:center;margin:8px 0 0"><button class="btn" id="lgGo">Entrar</button><button class="btn" id="lgX" style="background:#8884;color:inherit">Cancelar</button></p></div></div>
 
-<div id="panel"><div>
-<h3 style="margin-top:0">Painel do site</h3>
-<h4>Topo</h4>
-<label>Nome da oficina</label><input type="text" id="fName">
-<label>Logo</label><input type="file" id="fLogo" accept="image/*">
-<h4>Banner</h4>
-<label>Imagem do banner (fundo)</label><input type="file" id="fBanner" accept="image/*">
-<label><input type="checkbox" id="fNoBanner"> Remover banner</label>
-<label>Título do banner</label><input type="text" id="fHTitle">
-<label>Texto do banner</label><textarea id="fHText" rows="3"></textarea>
-<label>Texto do botão</label><input type="text" id="fBtn">
-<label>Link do botão (vazio = WhatsApp)</label><input type="text" id="fBtnLink" placeholder="https://...">
-<h4>Serviços</h4>
-<label>Um por linha, no formato: Título | Descrição</label><textarea id="fSvc" rows="6"></textarea>
-<h4>Galeria de fotos</h4>
-<label>Adicionar fotos à galeria (você pode selecionar várias)</label><input type="file" id="fGallery" accept="image/*" multiple>
-<p style="font-size:.82rem;opacity:.75">As fotos serão enviadas ao armazenamento do site e exibidas na página Galeria.</p>
-<h4>Contato e redes</h4>
-<label>WhatsApp (números com DDD)</label><input type="text" id="fPhone" placeholder="5584999999999">
-<label>Instagram (@usuário)</label><input type="text" id="fInsta" placeholder="@minhaoficina">
-<label>Link das avaliações no Google</label><input type="text" id="fReviews" placeholder="https://g.page/r/.../review">
-<label>Texto do rodapé</label><textarea id="fFoot" rows="2"></textarea>
-<h4>Visual</h4>
-<div class="row"><div><label>Cor azul</label><input type="color" id="fBlue"></div><div><label>Cor amarela</label><input type="color" id="fYellow"></div></div>
-<label>Foto 360° (equiretangular)</label><input type="file" id="fPano" accept="image/*">
-<p style="display:flex;gap:10px;margin-top:20px"><button class="btn" id="save">Salvar</button><button class="btn" id="close" style="background:#8884;color:inherit">Fechar</button></p>
-<div id="msg"></div></div></div>
+<script type="application/json" id="cfg">{"name":"Igor Auto Elétrica","blue":"#0b2035","yellow":"#f2a51a","phone":"5584981303652","logo":"","pano":"","banner":"","heroTitle":"ENERGIA PARA SEGUIR EM FRENTE.","heroText":"Diagnóstico cuidadoso, serviço de confiança e atenção aos detalhes para seu veículo continuar em movimento.","btn":"Fale conosco","btnLink":"","insta":"@igor_auto.eletrica","reviewsUrl":"","footer":"Atendimento em elétrica automotiva em Nova Esperança, Parnamirim - RN.","services":"Elétrica automotiva | Diagnóstico e reparos nos sistemas elétricos do veículo.\nAlternadores | Verificação e manutenção do sistema de carga.\nMotor de partida | Diagnóstico e manutenção do sistema de partida.\nFaróis e iluminação | Verificação e reparos na iluminação automotiva.\nPeças automotivas | Peças e componentes para o sistema elétrico."}</script>
 
-
-<script type="application/json" id="cfg">{"name":"Igor Auto Elétrica","blue":"#0a101e","yellow":"#ffc400","phone":"5584981535031","logo":"","pano":"","banner":"","heroTitle":"","heroText":"Cuidamos do seu carro com qualidade, rapidez e preço justo.","btn":"Fale conosco","btnLink":"","insta":"","reviewsUrl":"","footer":"Entre em contato e agende seu horário.","services":"Elétrica automotiva | Diagnóstico e reparos elétricos.\nAlternador | Teste, manutenção e reparo.\nMotor de partida | Diagnóstico e manutenção.\nFaróis e iluminação | Verificação e reparo."}</script>
-<script src="assets/js/site.js" defer></script><script>document.getElementById('year').textContent=new Date().getFullYear();</script><script src="assets/js/motion.js" defer></script></body></html>
+<script src="assets/js/site.js?v=20261207" defer></script>
+<script src="assets/js/motion.js?v=20261207" defer></script>
+<script>document.getElementById('year').textContent=new Date().getFullYear();</script>
+</body>
+</html>

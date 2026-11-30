@@ -1,82 +1,163 @@
-/* Sistema de movimento editorial e scrollytelling da Igor Auto Elétrica. */
+/* ==========================================================================
+   IGOR AUTO ELÉTRICA — sistema de movimento e scrollytelling.
+   Leve, progressivo e desativado quando o usuário pede menos movimento.
+   ========================================================================== */
 (() => {
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const root = document.documentElement;
-  const progress = document.querySelector('.motion-progress') || document.createElement('div');
-  progress.className = 'motion-progress';
-  progress.setAttribute('aria-hidden','true');
-  if (!progress.isConnected) document.body.appendChild(progress);
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const header = document.querySelector('.main-header, .site-header');
+  // Animações podem ser desligadas pelo painel (data-motion="off"); o
+  // prefers-reduced-motion do sistema sempre vence.
+  const motionOn = () => !reduce && document.documentElement.dataset.motion !== 'off';
 
-  // Entrada progressiva de conteúdo em todas as páginas.
-  const selectors = '.page-content > h1,.page-content > p:not(.pill),.page-content > .page-grid,.page-content > .page-panel,.page-content > section,.page-content > .page-actions,.site-footer,.main-footer';
-  document.querySelectorAll(selectors).forEach((el,i) => {
+  /* ---------- 1. Menu móvel ---------- */
+  const toggle = document.querySelector('.nav-toggle');
+  const menu = document.querySelector('.navlinks');
+  if (toggle && menu) {
+    const setOpen = open => {
+      header?.setAttribute('data-nav-open', String(open));
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu');
+      document.documentElement.style.overflow = open ? 'hidden' : '';
+    };
+    toggle.addEventListener('click', () => {
+      setOpen(header?.getAttribute('data-nav-open') !== 'true');
+    });
+    menu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => setOpen(false)));
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && header?.getAttribute('data-nav-open') === 'true') {
+        setOpen(false);
+        toggle.focus();
+      }
+    });
+    window.addEventListener('resize', () => {
+      if (window.innerWidth > 860 && header?.getAttribute('data-nav-open') === 'true') setOpen(false);
+    });
+  }
+
+  /* ---------- 2. Revelação progressiva ---------- */
+  const revealSelector = '.reveal,.motion-reveal,.page-panel,.service-detail,.gallery-item';
+  const items = [...document.querySelectorAll(revealSelector)];
+  items.forEach((el, i) => {
     if (el.classList.contains('motion-reveal')) return;
     el.classList.add('motion-reveal');
-    el.dataset.motion = i % 2 ? 'right' : 'up';
+    el.dataset.motion = i % 3 === 1 ? 'right' : 'up';
   });
 
-  const revealItems = [...document.querySelectorAll('.motion-reveal,.reveal')];
-  if (!reduce && 'IntersectionObserver' in window) {
-    const observer = new IntersectionObserver(entries => entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('is-visible','visible');
-        observer.unobserve(entry.target);
-      }
-    }), {threshold:.13,rootMargin:'0px 0px -7% 0px'});
-    revealItems.forEach(el => observer.observe(el));
-  } else revealItems.forEach(el => el.classList.add('is-visible','visible'));
+  const revealAll = () => items.forEach(el => el.classList.add('is-visible', 'visible'));
 
-  // Sequência narrativa: cada etapa ganha foco conforme a pessoa avança.
-  const story = document.querySelector('.process-section');
-  const steps = story ? [...story.querySelectorAll('.process-steps article')] : [];
-  const header = document.querySelector('.site-header,.main-header');
-  let busy = false;
+  if (!motionOn() || !('IntersectionObserver' in window)) {
+    revealAll();
+  } else {
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('is-visible', 'visible');
+        observer.unobserve(entry.target);
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
+    items.forEach(el => observer.observe(el));
+  }
+
+  // Cascata leve em grupos de cartões.
+  document.querySelectorAll('.service-showcase,.page-grid,.story-steps,.gallery-grid').forEach(group => {
+    [...group.children].forEach((item, i) => item.style.setProperty('--motion-delay', Math.min(i, 5) * 80 + 'ms'));
+    group.classList.add('motion-stagger');
+  });
+
+  /* ---------- 3. Barra de progresso + cabeçalho ---------- */
+  const progress = document.getElementById('progress');
+  const story = document.querySelector('.story');
+  const steps = story ? [...story.querySelectorAll('.story-step')] : [];
+  const frames = story ? [...story.querySelectorAll('.story-media figure')] : [];
+  const stepsTrack = story ? story.querySelector('.story-steps') : null;
+  let queued = false;
+
   const update = () => {
+    queued = false;
     const y = window.scrollY || 0;
-    const max = document.documentElement.scrollHeight - innerHeight;
-    progress.style.width = (max > 0 ? (y/max*100) : 0) + '%';
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+
+    if (progress) progress.style.width = (max > 0 ? (y / max) * 100 : 0) + '%';
     if (header) header.classList.toggle('scrolled', y > 14);
 
     if (story && steps.length) {
       const rect = story.getBoundingClientRect();
-      const total = Math.max(1, story.offsetHeight - innerHeight);
-      const traveled = Math.min(total,Math.max(0,-rect.top + innerHeight*.16));
-      const pct = Math.max(0,Math.min(100,traveled/total*100));
-      story.querySelector('.process-steps').style.setProperty('--story-progress',pct+'%');
-      const focusLine = innerHeight*.48;
-      let active = 0, nearest = Infinity;
-      steps.forEach((step,i) => {
+      const total = Math.max(1, story.offsetHeight - window.innerHeight);
+      const traveled = Math.min(total, Math.max(0, -rect.top + window.innerHeight * 0.18));
+      const pct = Math.max(0, Math.min(100, (traveled / total) * 100));
+      if (stepsTrack) stepsTrack.style.setProperty('--story-progress', pct + '%');
+
+      const focusLine = window.innerHeight * 0.46;
+      let active = 0;
+      let nearest = Infinity;
+      steps.forEach((step, i) => {
         const box = step.getBoundingClientRect();
-        const center = box.top + box.height*.5;
-        const distance = Math.abs(center-focusLine);
-        if (distance < nearest) {nearest=distance;active=i;}
+        const distance = Math.abs(box.top + box.height * 0.5 - focusLine);
+        if (distance < nearest) { nearest = distance; active = i; }
       });
-      steps.forEach((step,i) => step.classList.toggle('is-active',i===active));
+
+      steps.forEach((step, i) => step.classList.toggle('is-active', i === active));
+      frames.forEach((frame, i) => frame.classList.toggle('is-active', i === active));
     }
 
-    if (!reduce) {
-      document.querySelectorAll('.hero-forge-inspired .hero-art,.intro-visual,.work-feature,.mini-tile').forEach(el => {
+    if (motionOn() && finePointer) {
+      document.querySelectorAll('.parallax').forEach(el => {
         const box = el.getBoundingClientRect();
-        if (box.bottom < 0 || box.top > innerHeight) return;
-        const speed = el.classList.contains('hero-art') ? .13 : .055;
-        el.style.setProperty('--parallax-y',((box.top-innerHeight*.5)*-speed)+'px');
+        if (box.bottom < 0 || box.top > window.innerHeight) return;
+        el.style.setProperty('--parallax-y', ((box.top - window.innerHeight * 0.5) * -0.06) + 'px');
       });
     }
-    busy = false;
   };
-  const onScroll = () => { if (!busy) { busy=true; requestAnimationFrame(update); } };
-  window.addEventListener('scroll',onScroll,{passive:true});
-  window.addEventListener('resize',onScroll,{passive:true});
+
+  const onScroll = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(update);
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll, { passive: true });
+  document.addEventListener('igor:motion', e => { if (e.detail && !e.detail.enabled) revealAll(); onScroll(); });
   update();
 
-  // Entrada em cascata para cartões, sem atraso excessivo.
-  document.querySelectorAll('.page-grid,.process-steps,#svc').forEach(group => {
-    [...group.children].forEach((item,i) => item.style.setProperty('--motion-delay',Math.min(i,5)*90+'ms'));
-    group.classList.add('motion-stagger');
-  });
+  /* ---------- 4. Lightbox da galeria ---------- */
+  const grid = document.querySelector('.gallery-grid');
+  if (grid) {
+    const box = document.createElement('div');
+    box.className = 'lightbox';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.setAttribute('aria-label', 'Foto ampliada');
+    box.innerHTML = '<button class="lightbox-close" type="button" aria-label="Fechar">×</button><img alt=""><p class="lightbox-caption"></p>';
+    document.body.appendChild(box);
 
-  // Reforça acessibilidade: links externos abrem em nova aba sem perder contexto.
+    const img = box.querySelector('img');
+    const caption = box.querySelector('.lightbox-caption');
+    const close = () => {
+      box.classList.remove('is-open');
+      document.documentElement.style.overflow = '';
+      img.removeAttribute('src');
+    };
+
+    box.addEventListener('click', e => { if (e.target === box || e.target.closest('.lightbox-close')) close(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && box.classList.contains('is-open')) close(); });
+
+    grid.addEventListener('click', e => {
+      const item = e.target.closest('.gallery-item');
+      if (!item) return;
+      const source = item.querySelector('img');
+      if (!source) return;
+      img.src = source.currentSrc || source.src;
+      img.alt = source.alt || '';
+      caption.textContent = source.alt || '';
+      box.classList.add('is-open');
+      document.documentElement.style.overflow = 'hidden';
+      box.querySelector('.lightbox-close').focus();
+    });
+  }
+
+  /* ---------- 5. Links externos seguros ---------- */
   document.querySelectorAll('a[target="_blank"]').forEach(a => {
-    if (!a.rel.includes('noopener')) a.rel = (a.rel+' noopener').trim();
+    if (!String(a.rel).includes('noopener')) a.rel = (a.rel + ' noopener').trim();
   });
 })();
