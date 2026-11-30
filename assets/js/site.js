@@ -114,7 +114,7 @@ function apply() {
   floating.target = cfg.phone ? '_blank' : '';
   if (!cfg.phone) floating.removeAttribute('target');
 
-  const reviewsUrl = String(cfg.reviewsUrl || '').trim();
+  const reviewsUrl = String(cfg.reviewsUrl || cfg.reviews?.url || '').trim();
   const reviewsSection = $('avaliacoes');
   const reviewsLink = $('reviewsLink');
   const reviewsButton = $('reviewsButton');
@@ -134,7 +134,10 @@ function apply() {
 
   const services = $('svc');
   services.replaceChildren();
-  (cfg.services || '').split('\n').filter(line => line.trim()).forEach(line => {
+  const serviceText = Array.isArray(cfg.services)
+    ? cfg.services.filter(item => item && item.active !== false).map(item => String(item.name || 'Serviço') + ' | ' + String(item.description || '')).join('\n')
+    : (typeof cfg.services === 'string' ? cfg.services : (defaultCfg.services || ''));
+  serviceText.split('\n').filter(line => line.trim()).forEach(line => {
     const parts = line.split('|');
     const card = document.createElement('div');
     card.className = 'card';
@@ -242,7 +245,12 @@ const fields = {
   fFoot:'footer', fReviews:'reviewsUrl', fBlue:'blue', fYellow:'yellow'
 };
 function openPanel() {
-  for (const id in fields) $(id).value = cfg[fields[id]] || '';
+  for (const id in fields) {
+    const value = cfg[fields[id]];
+    $(id).value = id === 'fSvc' && Array.isArray(value)
+      ? value.filter(item => item && item.active !== false).map(item => `${item.name || ''} | ${item.description || ''}`).join('\n')
+      : (id === 'fReviews' ? (cfg.reviewsUrl || cfg.reviews?.url || '') : (value || ''));
+  }
   $('fNoBanner').checked = false;
   $('panel').style.display = 'block';
 }
@@ -291,6 +299,7 @@ $('save').onclick = async () => {
     for (const id in fields) cfg[fields[id]] = $(id).value;
     cfg.name = cfg.name.trim() || 'Igor Auto Elétrica';
     cfg.phone = (cfg.phone || '').replace(/\D/g, '');
+    cfg.reviews = {...(cfg.reviews || {}), url: cfg.reviewsUrl || cfg.reviews?.url || ''};
     if ($('fNoBanner').checked) cfg.banner = '';
     const logo = await uploadImage($('fLogo').files[0], 'logo');
     const banner = await uploadImage($('fBanner').files[0], 'banner');
