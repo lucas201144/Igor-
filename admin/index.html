@@ -35,7 +35,7 @@ async function boot(){
 if(!window.supabase?.createClient){connection.textContent="Biblioteca Supabase indisponível.";return}
 client=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const s=await client.auth.getSession();session=s.data.session;if(!session){location.replace("./login.html");return}
-try{const r=await client.from(TABLE).select("config").eq("id","main").maybeSingle();if(r.error)throw r.error;if(r.data?.config)cfg=Object.assign({},defaults,r.data.config);if(["5584981535031","5584981606145"].includes(String(cfg.phone||"").replace(/\\D/g,"")))cfg.phone=defaults.phone;connection.textContent="Conectado ao Supabase. A publicação será validada pelas políticas de administrador.";setForm()}catch(e){connection.textContent="Supabase não respondeu: "+e.message+". O banco precisa estar ativo e configurado; não é possível publicar enquanto isso." ;setForm()}
+try{const r=await client.from(TABLE).select("config").eq("id","main").maybeSingle();if(r.error)throw r.error;if(r.data?.config)cfg=Object.assign({},defaults,r.data.config);if(["5584981535031","5584981606145"].includes(String(cfg.phone||"").replace(/\D/g,"")))cfg.phone=defaults.phone;connection.textContent="Conectado ao Supabase. A publicação será validada pelas políticas de administrador.";setForm()}catch(e){connection.textContent="Supabase não respondeu: "+e.message+". O banco precisa estar ativo e configurado; não é possível publicar enquanto isso." ;setForm()}
 }
 function collect(){
 const f=form.elements,c=Object.assign({},cfg);
