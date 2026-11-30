@@ -110,6 +110,13 @@ Esta etapa entrega uma landing premium dark + scrollytelling + **CMS real estend
 9. `avaliacoes`/`#avaliacoes` oculta sem `reviewsUrl`; `reviewsButton` aponta `avaliacoes.html` + `reviewsUrl`. Confirmar `reviewsUrl` real.
 10. `servicos.html` `detailImg` matching; `galeria-01..08` locais + `gallery` Supabase; `#pano` requer `pano` enviado.
 
-## 8. Preview
+## 8. Refinamento final — CLEAN PREMIUM (commit `8fcd7d3`) + Experiência 360° (commit `81f8a17`)
+
+- **19 · 360° showroom**: seção `#visita360`, Three.js equiretangular real, drag H/V, touch, zoom +/−/roda com FOV min/max, reset, fullscreen, hotspots 3D + lista acessível + popup, CMS (`tour360*`, `hotspots`, `tour360Enabled`, pano upload, seção toggle). Sem simular; sem inventar. `#pano`/`#noPano`/`#tourLink`/`fPano`/`cfg.pano` preservados.
+- **CLEAN PREMIUM**: camada `assets/css/site.css` (final): hierarquia, espaçamento, alinhamento, superfícies discretas, **âmbar só em pequenos acentos**, contraste, foco 3px, botões/forms consistentes, efeitos com **moderação**, mobile organizado. Mantido **tema escuro** (pedido anterior); versão clara é pedido explícito separado.
+- **Auditoria final**: `node --check`; 6 páginas × 390/1440 → `overflow=0`, `brokenImgs=[]`, `alt ok`, `contrastFailCount=0`, `consoleErrors=[]`, 1×`h1`; `prefers-reduced-motion`; teclado/skip-link; **nenhum segredo** (`git grep` `github_pat`/`service_role` só em comentários/nota); `_audit.html` removido; temp fora do repo; `git status` limpo.
+- **Perfeição honesta**: não é possível *garantir* perfeição visual aqui — **este modelo não vê imagens**, **não há escrita Supabase como admin**, **sem Lighthouse/axe/navegadores reais**, **sem pano equiretangular real**, **sem push/Vercel**. O que foi feito foi verificado por auditoria automatizada; recomendado QA humano + Lighthouse/axe + teste no Supabase + publicação autorizada.
+
+## 9. Preview
 
 **Vercel preview link: indisponível nesta etapa.** Motivo: sem push autorizado/token válido e sem autorização de Vercel. Build local estático verificado em `127.0.0.1:8123`. Para gerar o preview: `git push -u origin dev/finalizacao-sem-patinho` com token autorizado + integração Vercel na branch (sem deploy production), **mediante sua confirmação explícita**.
