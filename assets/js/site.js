@@ -12,6 +12,7 @@ defaultCfg.gallery = Array.isArray(defaultCfg.gallery) ? defaultCfg.gallery : []
 defaultCfg.blue = '#0b2035';
 defaultCfg.yellow = '#f2a51a';
 let cfg = {...defaultCfg};
+let adminAuthorized = false;
 let viewer = null;
 const DB_NAME = 'igor-auto-eletrica-site';
 const STORE = 'settings';
@@ -58,6 +59,7 @@ function fileExtension(file) {
 }
 async function uploadImage(file, kind) {
   if (!file) return null;
+  if (!adminAuthorized) throw new Error('Apenas administrador autorizado pode enviar imagens.');
   if (!supabaseClient) throw new Error('A biblioteca do Supabase não carregou. Verifique a conexão com a internet.');
   const { data: sessionData } = await supabaseClient.auth.getSession();
   if (!sessionData?.session) throw new Error('Faça login do administrador antes de enviar imagens.');
@@ -74,6 +76,7 @@ async function loadCloudConfig() {
   return data?.config || null;
 }
 async function saveCloudConfig(config) {
+  if (!adminAuthorized) throw new Error('Apenas administrador autorizado pode salvar alterações.');
   if (!supabaseClient) throw new Error('Supabase não inicializado.');
   const { data: sessionData } = await supabaseClient.auth.getSession();
   if (!sessionData?.session) throw new Error('Sessão expirada. Entre novamente no painel administrativo.');
@@ -251,6 +254,7 @@ const fields = {
   fFoot:'footer', fReviews:'reviewsUrl', fBlue:'blue', fYellow:'yellow'
 };
 function openPanel() {
+  if (!adminAuthorized) { $('lgMsg').textContent = 'Acesso exclusivo para administrador autorizado.'; return; }
   for (const id in fields) {
     const value = cfg[fields[id]];
     $(id).value = id === 'fSvc' && Array.isArray(value)
@@ -274,8 +278,14 @@ $('lgGo').onclick = async () => {
   if (!email || !password) { msg.textContent = 'Digite o e-mail e a senha do administrador.'; return; }
   $('lgGo').disabled = true; $('lgGo').textContent = 'Entrando…';
   try {
-    const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
     if (error) throw error;
+    const user = data?.user;
+    if (user?.app_metadata?.role !== 'admin') {
+      await supabaseClient.auth.signOut();
+      throw new Error('Esta conta não tem permissão de administrador. Solicite ao responsável a liberação do acesso.');
+    }
+    adminAuthorized = true;
     $('login').style.display='none';
     openPanel();
     msg.textContent = '';
