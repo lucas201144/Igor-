@@ -371,3 +371,78 @@ body{background:#f3f0e8;color:#111820}
 #panel button#close{background:#d9e0e6!important;color:#111820!important}
 #panel #msg{font-weight:700}
 @media(max-width:620px){.reviews-strip{margin-inline:16px}.reviews-strip h2,.reviews-strip p{color:#111820!important}#panel{max-height:92dvh;overflow:auto}}
+
+
+/* AUDITORIA DE CONTRASTE — superfícies, componentes e estados interativos.
+   Mantém a composição visual existente e apenas corrige cores de leitura. */
+:root{
+  --contrast-ink:#111820;
+  --contrast-navy:#0c2035;
+  --contrast-paper:#f4f0e8;
+  --contrast-panel:#102238;
+  --contrast-gold:#875600;
+}
+html,body{background:var(--contrast-paper);color:var(--contrast-ink)}
+/* Páginas internas: fundo claro, conteúdo principal escuro. */
+.page-content{background:var(--contrast-paper);color:var(--contrast-ink)}
+.page-content>h1,.page-content>p,.page-content>.pill{color:var(--contrast-ink)!important}
+.page-content .page-panel{
+  background:linear-gradient(145deg,#132b43,#0b1c2e)!important;
+  color:#fff!important;
+  border-color:#ffffff24;
+}
+.page-content .page-panel :is(h1,h2,h3,h4,h5,h6,p,span,small,strong,b,label,li,#galleryStatus,#reviewsNote,#galleryCount){
+  color:#fff!important;
+}
+.page-content .page-panel .pano-empty{color:#e0e6ec!important}
+.page-content .page-panel .page-actions a{
+  background:#f2a51a!important;color:#111820!important;border:1px solid #d18b0d;
+}
+.page-content .page-panel .page-actions a.secondary{
+  background:#263d52!important;color:#fff!important;border:1px solid #aab8c6;
+}
+/* Cabeçalhos escuros nas páginas internas e navegação legível. */
+.site-header{background:#07172b!important;color:#fff!important}
+.site-header :is(b,strong,small,a){color:#fff!important}
+.site-header nav a:hover,.site-header nav a:focus-visible,.site-header nav a[aria-current="page"]{
+  color:#ffd36a!important;background:#ffffff18;
+}
+.site-header .brand-mark{color:#fff!important}
+/* Painel administrativo: superfície escura, rótulos claros e campos claros com texto escuro. */
+#panel{background:#000b!important;color:#fff!important}
+#panel>div{
+  background:linear-gradient(145deg,#132b43,#0b1c2e)!important;
+  color:#fff!important;border:1px solid #f2a51a!important;
+}
+#panel :is(h3,h4,label,p,#msg){color:#fff!important}
+#panel input:not([type=checkbox]):not([type=color]),
+#panel textarea{
+  background:#fff!important;color:#111820!important;border:1px solid #8794a1!important;
+}
+#panel input::placeholder,#panel textarea::placeholder{color:#4b5560!important;opacity:1}
+#panel input[type=file]{color:#fff!important}
+#panel button{background:#f2a51a!important;color:#111820!important;border:1px solid #d18b0d!important}
+#panel button#close{background:#dce3e9!important;color:#111820!important}
+/* Login permanece claro, com texto e campos escuros. */
+#login>div{background:#fffdf8!important;color:#111820!important}
+#login :is(h3,label,p){color:#111820!important}
+#login input{background:#fff!important;color:#111820!important;border:1px solid #66717c!important}
+#login input::placeholder{color:#4b5560!important;opacity:1}
+/* Textos de destaque dourados em superfícies claras precisam de tom mais escuro. */
+.hero-editorial h1 em,.intro-copy h2 em,.section-heading h2 em,.work-heading h2 em,
+.reviews-strip h2 em,.process-title h2 em,.location-section h2 em{
+  color:var(--contrast-gold)!important;
+}
+.art-number small,.art-caption,.intro-stats small,.process-steps p,.footer-bottom{
+  color:#505a62!important;
+}
+.intro-spark{color:#102238!important}
+.pano-empty{color:#e0e6ec!important}
+/* Contraste de foco para teclado sem alterar o desenho dos componentes. */
+:where(a,button,input,textarea,select,[tabindex]):focus-visible{
+  outline:3px solid #d18b0d;outline-offset:3px;
+}
+@media(max-width:620px){
+  .page-content .page-panel{padding:18px}
+  #panel>div{min-height:100%;max-height:none}
+}
