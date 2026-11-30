@@ -544,3 +544,59 @@ html,body{background:var(--contrast-paper);color:var(--contrast-ink)}
  .hero-forge-inspired h1{opacity:1;clip-path:none}
  .scene-word{opacity:1}
 }
+
+
+/* EXPERIÊNCIA CINEMATOGRÁFICA GLOBAL — todas as páginas */
+:root{--blue:#0b2035;--yellow:#f2a51a;--ink:#111820;--paper:#f3f0e8;--panel:#10263d}
+html{scroll-behavior:smooth;scroll-padding-top:100px}
+body{background:var(--paper);color:var(--ink)}
+.site-header,.main-header{position:sticky;top:0;z-index:30;background:rgba(7,23,39,.94);color:#fff;border-bottom:1px solid #f2a51a55;backdrop-filter:blur(18px);transition:box-shadow .3s ease,background .3s ease}
+.site-header.scrolled,.main-header.scrolled{background:rgba(5,17,30,.98);box-shadow:0 12px 36px #0005}
+.site-header nav a,.main-header .navlinks a{position:relative;transition:color .25s ease,transform .25s ease,background .25s ease}
+.site-header nav a::after,.main-header .navlinks a::after{content:"";position:absolute;left:12px;right:12px;bottom:4px;height:2px;background:var(--yellow);transform:scaleX(0);transform-origin:left;transition:transform .3s ease}
+.site-header nav a:hover::after,.site-header nav a:focus-visible::after,.main-header .navlinks a:hover::after,.main-header .navlinks a:focus-visible::after{transform:scaleX(1)}
+.page-content{width:min(1240px,100%);margin:0 auto;padding:clamp(42px,7vw,92px) clamp(18px,5vw,68px);min-height:65vh}
+.page-content>h1{font-size:clamp(2.8rem,8vw,6.8rem);line-height:.94;letter-spacing:-.065em;text-transform:uppercase;color:var(--blue);margin:12px 0 22px;max-width:1000px}
+.page-content>p:not(.pill){max-width:720px;font-size:clamp(1rem,1.6vw,1.2rem);color:#4c5964}
+.page-content .pill,.section-kicker{color:#a66b05;letter-spacing:.18em;font-size:.72rem;font-weight:850}
+.page-grid{gap:clamp(14px,2vw,24px)}
+.page-panel{position:relative;overflow:hidden;background:linear-gradient(145deg,#102a43,#071727);border:1px solid #ffffff1c;border-top:2px solid var(--yellow);border-radius:4px 18px 18px 18px;padding:clamp(22px,3vw,34px);box-shadow:0 18px 42px #07172718;transition:transform .45s cubic-bezier(.2,.75,.25,1),box-shadow .45s ease,border-color .3s ease}
+.page-panel::before{content:"";position:absolute;inset:0;background:linear-gradient(120deg,#ffffff0c,transparent 38%);opacity:0;transition:opacity .4s ease;pointer-events:none}
+.page-panel:hover{transform:translateY(-7px);box-shadow:0 26px 54px #07172730;border-color:#f2a51a88}
+.page-panel:hover::before{opacity:1}
+.page-panel h2{color:#fff;border:0;padding:0;font-size:clamp(1.2rem,2vw,1.7rem)}
+.page-panel p{color:#c6d0d9}
+.page-actions a,.page-actions button{transition:transform .25s ease,box-shadow .25s ease,background .25s ease}
+.page-actions a:hover,.page-actions button:hover{transform:translateY(-3px);box-shadow:0 12px 26px #0004}
+.site-footer,.main-footer{background:#061625;color:#fff;border-top:1px solid #f2a51a66;text-align:left;padding:clamp(32px,5vw,64px) clamp(18px,5vw,68px)}
+.site-footer>*,.main-footer>*{max-width:1240px;margin-left:auto;margin-right:auto}
+.site-footer p,.main-footer p{color:#b7c2cc}
+.site-footer a,.main-footer a{color:#f2a51a}
+.gallery-carousel{perspective:1200px}
+.gallery-slide img{border-radius:3px 18px 3px 18px;box-shadow:0 28px 60px #0005;transition:transform .6s cubic-bezier(.2,.75,.25,1),filter .6s ease}
+.gallery-slide img:hover{transform:scale(1.015);filter:saturate(1.08)}
+.gallery-controls button{transition:transform .25s ease,background .25s ease,border-color .25s ease}
+.gallery-controls button:hover{transform:scale(1.08);background:var(--yellow);color:#111;border-color:var(--yellow)}
+#mapFrame{filter:saturate(.8) contrast(1.04);border:1px solid #f2a51a66}
+.main-footer .footer-top{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.main-footer .footer-bottom{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1px solid #ffffff20;padding-top:20px;margin-top:26px}
+.hero-forge-inspired{background-color:#071727}
+.hero-forge-inspired .hero-art{transform:translate3d(0,var(--parallax-y,0px),0);will-change:transform}
+.hero-forge-inspired::after{background:radial-gradient(ellipse at 78% 48%,#f2a51a24,transparent 34%),linear-gradient(115deg,#061522 0%,#0b2035 62%,#102b45 100%)}
+.intro-visual,.work-feature,.mini-tile{transform:translate3d(0,var(--parallax-y,0px),0);will-change:transform}
+.process-title{position:sticky;top:110px;align-self:start}
+.process-section{display:grid;grid-template-columns:minmax(240px,.8fr) minmax(0,1.2fr);gap:clamp(24px,5vw,70px);align-items:start}
+.process-steps article{border-top:1px solid #0c203533;padding:22px 0;display:grid;grid-template-columns:58px 1fr;gap:18px;transition:padding-left .3s ease}
+.process-steps article:hover{padding-left:10px}
+.process-steps article>b{font-size:2rem;color:#bd7b0c}
+.reveal,.motion-reveal{opacity:0;transform:translateY(28px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1)}
+.reveal.visible,.motion-reveal.is-visible{opacity:1;transform:translateY(0)}
+.motion-reveal[data-motion="left"]{transform:translateX(-34px)}
+.motion-reveal[data-motion="right"]{transform:translateX(34px)}
+.motion-reveal[data-motion="left"].is-visible,.motion-reveal[data-motion="right"].is-visible{transform:translateX(0)}
+.motion-stagger>*{transition-delay:var(--motion-delay,0ms)}
+.motion-progress{position:fixed;z-index:100;left:0;top:0;height:3px;width:0;background:linear-gradient(90deg,#f2a51a,#ffe29a);box-shadow:0 0 12px #f2a51a88;pointer-events:none}
+.btn,.outline-link,.text-link{transition:transform .25s ease,box-shadow .25s ease,color .25s ease,background .25s ease}
+.btn:hover,.outline-link:hover,.text-link:hover{transform:translateY(-3px)}
+@media(max-width:760px){.process-section{grid-template-columns:1fr}.process-title{position:relative;top:auto}.page-content{padding:38px 18px 58px}.page-content>h1{font-size:clamp(2.7rem,14vw,4.5rem)}.site-header nav{padding-bottom:3px}.main-footer .footer-bottom{align-items:flex-start;flex-direction:column}}
+@media(prefers-reduced-motion:reduce){.reveal,.motion-reveal{opacity:1;transform:none;transition:none}.hero-forge-inspired .hero-art,.intro-visual,.work-feature,.mini-tile{transform:none!important}.process-steps article,.page-panel,.gallery-slide img{transition:none}}
