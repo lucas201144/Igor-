@@ -655,3 +655,33 @@ body{font-family:Manrope,Inter,Arial,sans-serif;letter-spacing:-.012em}
 @media(max-width:850px){.site-header{gap:10px;flex-wrap:wrap}.site-header>b{font-size:.8rem}.site-header nav{width:100%;justify-content:flex-start;overflow-x:auto;flex-wrap:nowrap;margin:0}.site-header nav a{white-space:nowrap;padding:9px 10px}.process-section{min-height:auto;grid-template-columns:1fr;gap:16px}.process-title{position:relative;top:auto}.process-steps article{min-height:230px}}
 @media(max-width:520px){.site-header{padding:10px 14px}.site-header nav{margin:2px -2px -2px}.page-content{padding-left:18px;padding-right:18px}.page-panel{border-radius:3px 14px 3px 14px}.process-steps{padding-left:22px}}
 @media(prefers-reduced-motion:reduce){.process-steps article{opacity:1;transform:none;transition:none}.hero-forge-inspired .hero-art{transform:none}}
+
+/* AUDITORIA DE CONTRASTE — correções pontuais sem alterar o layout ou a identidade */
+.main-header .brand-name b,
+.main-header .brand-name #nm{
+  color:#111820!important;
+}
+#noPano{
+  color:#36424c!important;
+}
+.intro-visual .intro-spark{
+  color:#0b2035!important;
+  text-shadow:0 1px 0 rgba(255,255,255,.22);
+}
+/* Mantém a marca em azul-marinho sobre o cabeçalho claro da página inicial. */
+.main-header .brand-lockup,
+.main-header .brand-lockup:visited{
+  color:#111820!important;
+}
+.main-header .brand-name small{
+  color:#59636c!important;
+}
+/* Campos e mensagens de formulário: texto escuro em superfícies claras. */
+#login input,
+#login input:focus{
+  color:#111820!important;
+}
+#login input::placeholder{
+  color:#59636c!important;
+  opacity:1;
+}
