@@ -152,7 +152,11 @@ const PUBLIC_KEYS = [
   'locationKicker', 'locationTitle', 'addressBrief', 'address', 'addressMap',
   'ctaKicker', 'ctaTitle', 'ctaText', 'ctaBtn',
   'seoTitle', 'seoDescription',
-  'sections', 'animations'
+  'sections', 'animations',
+  // Experiência 360°
+  'tour360Enabled', 'tour360Kicker', 'tour360Title', 'tour360Subtitle',
+  'tour360Yaw', 'tour360Pitch', 'tour360ZoomMin', 'tour360ZoomMax',
+  'tour360ShowHotspots', 'hotspots'
 ];
 
 async function loadCloudConfig() {
@@ -420,13 +424,24 @@ function apply() {
     : (typeof cfg.services === 'string' ? cfg.services : (defaultCfg.services || ''));
   renderServices(serviceText);
 
+  // CMS: experiência 360°
+  setIf('t360K', cfg.tour360Kicker);
+  setHeading('t360T', cfg.tour360Title || 'Explore nossa estrutura');
+  setIf('t360X', cfg.tour360Subtitle || 'Conheça nossa oficina em uma experiência imersiva.');
   const panoBox = $('panoBox');
   const noPano = $('noPano');
   const tourLink = $('tourLink');
-  if (tourLink) tourLink.hidden = !cfg.pano;
-  if (panoBox) panoBox.style.display = cfg.pano ? 'block' : 'none';
-  if (noPano) noPano.style.display = cfg.pano ? 'none' : 'block';
-  if (cfg.pano) initPano(cfg.pano);
+  const tourSection = $('visita360');
+  const tour360Enabled = cfg.tour360Enabled !== false;
+  const hasPano = !!cfg.pano && tour360Enabled;
+  if (tourLink) tourLink.hidden = !hasPano;
+  if (panoBox) panoBox.style.display = hasPano ? '' : 'none';
+  if (noPano) { noPano.style.display = hasPano ? 'none' : 'block'; noPano.hidden = hasPano; }
+  const hotspotListEl = $('hotspotList');
+  if (hotspotListEl) hotspotListEl.style.display = (hasPano && cfg.tour360ShowHotspots !== false) ? '' : 'none';
+  if (tourSection) tourSection.hidden = tourSection.hidden || !tour360Enabled;
+  if (hasPano) initTour360(cfg.pano, currentTour360Options());
+  else if (tour360) { tour360.dispose(); tour360 = null; }
 
   // CMS: textos das seções (campo vazio preserva o texto do design)
   setIf('heroKicker', cfg.heroKicker);
@@ -509,85 +524,244 @@ function loadThree() {
   return threePromise;
 }
 
-async function initPano(url) {
-  try { await loadThree(); } catch {
-    const noPano = $('noPano');
-    if (noPano) {
-      noPano.textContent = 'O visualizador 360° precisa de conexão com a internet para carregar. O restante do site funciona normalmente.';
-      noPano.style.display = 'block';
-    }
+/* ---------- Experiência 360° — showroom digital ---------- */
+const TOUR360_DEFAULTS = { yaw: 0, pitch: 0, zoomMin: 35, zoomMax: 100, showHotspots: true };
+
+function hotspotMarkerTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 96;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 96, 96);
+  ctx.shadowColor = 'rgba(242,165,26,.9)';
+  ctx.shadowBlur = 16;
+  ctx.beginPath(); ctx.arc(48, 48, 26, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(242,165,26,.95)'; ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.lineWidth = 4; ctx.strokeStyle = '#0b2035'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(48, 48, 40, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(242,165,26,.45)'; ctx.lineWidth = 2; ctx.stroke();
+  const tex = new THREE.Texture(c); tex.needsUpdate = true; return tex;
+}
+
+let tour360 = null;
+
+async function initTour360(url, options) {
+  const opts = Object.assign({}, TOUR360_DEFAULTS, options || {});
+  const el = $('pano');
+  const noPano = $('noPano');
+  const popup = $('tour360Popup');
+  if (!el || !url) return;
+
+  if (tour360 && tour360.url === url) {
+    tour360.setHotspots(opts.showHotspots ? (opts.hotspots || []) : []);
     return;
   }
-  if (viewer === url) return;
-  viewer = url;
+  if (tour360) { tour360.dispose(); tour360 = null; }
 
-  const el = $('pano');
-  if (!el) return;
+  try { await loadThree(); } catch {
+    if (noPano) { noPano.textContent = 'O visualizador 360° precisa de conexão para carregar. O restante do site funciona normalmente.'; noPano.style.display = 'block'; noPano.hidden = false; }
+    return;
+  }
+
   el.replaceChildren();
+
   const width = () => Math.max(el.clientWidth, 1);
   const height = () => Math.max(el.clientHeight, 1);
 
   const scene = new THREE.Scene();
-  let fov = 75;
-  const camera = new THREE.PerspectiveCamera(fov, width() / height(), 1, 1100);
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const camera = new THREE.PerspectiveCamera(75, width() / height(), 1, 1100);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(width(), height());
+  renderer.domElement.style.touchAction = 'none';
   el.appendChild(renderer.domElement);
 
   const geometry = new THREE.SphereGeometry(500, 60, 40);
   geometry.scale(-1, 1, 1);
-  new THREE.TextureLoader().load(url, texture => {
-    scene.add(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ map: texture })));
-  }, undefined, () => {
-    const noPano = $('noPano');
-    if (noPano) {
-      noPano.textContent = 'Não foi possível carregar a foto 360°. Tente enviar a imagem novamente.';
-      noPano.style.display = 'block';
-    }
-  });
+  const sphere = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: 0x0b2035 }));
+  scene.add(sphere);
 
-  let lon = 0, lat = 0, dragging = false, lastX = 0, lastY = 0, auto = true;
-  const setZoom = delta => {
-    fov = Math.max(35, Math.min(100, fov + delta));
-    camera.fov = fov;
-    camera.updateProjectionMatrix();
-    setText('zoomLabel', 'Zoom ' + (75 / fov).toFixed(1).replace('.0', '') + '×');
+  const hotspotGroup = new THREE.Group();
+  scene.add(hotspotGroup);
+  let markerTexture = null;
+
+  const placeOnSphere = (yawDeg, pitchDeg, r) => {
+    const phi = THREE.MathUtils.degToRad(90 - (pitchDeg || 0));
+    const theta = THREE.MathUtils.degToRad(yawDeg || 0);
+    return new THREE.Vector3(r * Math.sin(phi) * Math.cos(theta), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(theta));
   };
+
+  let hotspots = [];
+
+  function renderAccessibleList() {
+    const list = $('hotspotList');
+    if (!list) return;
+    list.replaceChildren();
+    hotspots.filter(h => h && h.active !== false).forEach((h, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tour360-hotspot-chip';
+      b.innerHTML = '<span aria-hidden="true">◎</span> ' + escapeHtml(h.title || ('Ponto ' + (i + 1)));
+      b.addEventListener('click', () => { goTo(h.yaw || 0, h.pitch || 0); openPopup(h); });
+      list.appendChild(b);
+    });
+  }
+
+  function setHotspots(list) {
+    hotspots = Array.isArray(list) ? list.filter(Boolean) : [];
+    while (hotspotGroup.children.length) hotspotGroup.remove(hotspotGroup.children[0]);
+    if (opts.showHotspots) {
+      if (!markerTexture) markerTexture = hotspotMarkerTexture();
+      hotspots.filter(h => h.active !== false).forEach(h => {
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: markerTexture, depthTest: false, transparent: true }));
+        sprite.position.copy(placeOnSphere(h.yaw || 0, h.pitch || 0, 460));
+        sprite.scale.set(34, 34, 1);
+        sprite.userData.hotspot = h;
+        sprite.renderOrder = 10;
+        hotspotGroup.add(sprite);
+      });
+    }
+    renderAccessibleList();
+  }
+
+  function openPopup(h) {
+    if (!popup) return;
+    $('tour360PopupTitle').textContent = h.title || '';
+    $('tour360PopupText').textContent = h.text || '';
+    const media = $('tour360PopupMedia');
+    const img = String(h.image || '').trim();
+    media.replaceChildren(); media.hidden = true;
+    if (/^https?:\/\//i.test(img) || img.startsWith('/') || img.startsWith('assets/')) {
+      const im = document.createElement('img'); im.src = img; im.alt = h.title || ''; im.loading = 'lazy';
+      im.onerror = () => { media.hidden = true; };
+      media.appendChild(im); media.hidden = false;
+    }
+    popup.hidden = false;
+  }
+  function closePopup() { if (popup) popup.hidden = true; }
+  if ($('tour360PopupClose')) $('tour360PopupClose').onclick = closePopup;
+
+  let lon = opts.yaw || 0, lat = Math.max(-85, Math.min(85, opts.pitch || 0));
+  const zoomMin = clamp(opts.zoomMin, 10, 120, TOUR360_DEFAULTS.zoomMin);
+  const zoomMax = clamp(opts.zoomMax, 20, 140, TOUR360_DEFAULTS.zoomMax);
+  function clampFov(v) { return Math.max(zoomMin, Math.min(zoomMax, v)); }
+  let fov = clampFov(75);
+  const initial = { lon: lon, lat: lat, fov: fov };
+  let dragging = false, moved = false, lastX = 0, lastY = 0, downX = 0, downY = 0;
+
+  function setZoom(delta) { fov = clampFov(fov + delta); camera.fov = fov; camera.updateProjectionMatrix(); updateZoomLabel(); }
+  function updateZoomLabel() { setText('zoomLabel', 'Zoom ' + (75 / fov).toFixed(1).replace('.0', '') + '×'); }
+  function goTo(yaw, pitch) { lon = yaw; lat = Math.max(-85, Math.min(85, pitch)); }
+  function resetView() { lon = initial.lon; lat = initial.lat; fov = initial.fov; camera.fov = fov; camera.updateProjectionMatrix(); updateZoomLabel(); closePopup(); }
+
   if ($('zoomIn')) $('zoomIn').onclick = () => setZoom(-7);
   if ($('zoomOut')) $('zoomOut').onclick = () => setZoom(7);
+  if ($('zoomReset')) $('zoomReset').onclick = resetView;
+  const fullBtn = $('zoomFull');
+  const stage = $('panoWrap') || el;
+  function toggleFullscreen() {
+    const d = document;
+    if (!d.fullscreenElement) { (stage.requestFullscreen || stage.webkitRequestFullscreen || (function () {})).call(stage); }
+    else { (d.exitFullscreen || d.webkitExitFullscreen || (function () {})).call(d); }
+  }
+  if (fullBtn) fullBtn.onclick = toggleFullscreen;
+  document.addEventListener('fullscreenchange', resize);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closePopup(); });
 
-  el.onwheel = e => { e.preventDefault(); setZoom(e.deltaY < 0 ? -4 : 4); };
-  el.ontouchmove = e => { if (e.touches.length > 1) e.preventDefault(); };
-  setText('zoomLabel', 'Zoom 1×');
+  let hintHidden = false;
+  function hideHint() { if (hintHidden) return; hintHidden = true; const hint = $('tour360Hint'); if (hint) hint.classList.add('is-hidden'); }
 
-  el.onpointerdown = e => { dragging = true; auto = false; lastX = e.clientX; lastY = e.clientY; el.setPointerCapture(e.pointerId); };
-  el.onpointerup = () => { dragging = false; };
-  el.onpointercancel = () => { dragging = false; };
-  el.onpointermove = e => {
+  el.addEventListener('wheel', e => { e.preventDefault(); setZoom(e.deltaY < 0 ? -4 : 4); hideHint(); }, { passive: false });
+  el.addEventListener('pointerdown', e => { dragging = true; moved = false; downX = lastX = e.clientX; downY = lastY = e.clientY; el.setPointerCapture(e.pointerId); hideHint(); });
+  el.addEventListener('pointerup', e => { dragging = false; if (!moved) pickHotspot(e.clientX, e.clientY); });
+  el.addEventListener('pointercancel', () => { dragging = false; });
+  el.addEventListener('pointermove', e => {
     if (!dragging) return;
-    lon -= (e.clientX - lastX) * .2;
-    lat = Math.max(-85, Math.min(85, lat + (e.clientY - lastY) * .2));
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    if (Math.abs(e.clientX - downX) + Math.abs(e.clientY - downY) > 4) moved = true;
+    lon -= dx * 0.2; lat = Math.max(-85, Math.min(85, lat + dy * 0.2));
     lastX = e.clientX; lastY = e.clientY;
-  };
+  });
+  el.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 
-  const resize = () => {
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  function pickHotspot(clientX, clientY) {
+    if (!hotspotGroup.children.length) return;
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hit = raycaster.intersectObjects(hotspotGroup.children, false)[0];
+    if (hit && hit.object.userData.hotspot) openPopup(hit.object.userData.hotspot);
+  }
+
+  function resize() {
     if (!el.isConnected) return;
-    camera.aspect = width() / height();
-    camera.updateProjectionMatrix();
+    camera.aspect = width() / height(); camera.updateProjectionMatrix();
     renderer.setSize(width(), height());
-  };
+  }
   window.addEventListener('resize', resize);
 
+  let disposed = false;
+  let raf = 0;
+  new THREE.TextureLoader().load(url, texture => {
+    if (disposed) { texture.dispose(); return; }
+    texture.minFilter = THREE.LinearFilter; texture.magFilter = THREE.LinearFilter;
+    sphere.material.map = texture; sphere.material.color.set(0xffffff); sphere.material.needsUpdate = true;
+    if (noPano) { noPano.style.display = 'none'; noPano.hidden = true; }
+  }, undefined, () => {
+    if (noPano) { noPano.textContent = 'Não foi possível carregar a foto 360°. Envie novamente uma imagem equiretangular pelo painel.'; noPano.style.display = 'block'; noPano.hidden = false; }
+  });
+
+  const motionOff = () => document.documentElement.dataset.motion === 'off' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let auto = !motionOff();
+  el.addEventListener('pointerdown', () => { auto = false; });
+  document.addEventListener('igor:motion', e => { auto = !(e.detail && !e.detail.enabled) && !window.matchMedia('(prefers-reduced-motion: reduce)').matches; });
+
+  setZoom(0); resetView(); setHotspots(opts.hotspots || []);
+
   (function render() {
-    if (viewer !== url) { renderer.dispose(); geometry.dispose(); return; }
-    requestAnimationFrame(render);
-    if (auto) lon += .04;
+    if (disposed) return;
+    raf = requestAnimationFrame(render);
+    if (auto && !dragging) lon += 0.02;
     const phi = THREE.MathUtils.degToRad(90 - lat);
     const theta = THREE.MathUtils.degToRad(lon);
     camera.lookAt(500 * Math.sin(phi) * Math.cos(theta), 500 * Math.cos(phi), 500 * Math.sin(phi) * Math.sin(theta));
     renderer.render(scene, camera);
   })();
+
+  tour360 = {
+    url,
+    setHotspots,
+    resetView,
+    dispose() {
+      disposed = true; cancelAnimationFrame(raf);
+      window.removeEventListener('resize', resize);
+      document.removeEventListener('fullscreenchange', resize);
+      geometry.dispose(); sphere.material.dispose(); renderer.dispose();
+      if (sphere.material.map) sphere.material.map.dispose();
+      if (markerTexture) markerTexture.dispose();
+      el.replaceChildren();
+    }
+  };
+}
+
+function clamp(v, min, max, fallback) { const n = Number(v); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback; }
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+function initPano(url) { return initTour360(url, currentTour360Options()); }
+
+function currentTour360Options() {
+  const hotspots = Array.isArray(cfg.hotspots) ? cfg.hotspots : [];
+  return {
+    yaw: Number(cfg.tour360Yaw) || 0,
+    pitch: Number(cfg.tour360Pitch) || 0,
+    zoomMin: clamp(cfg.tour360ZoomMin, 10, 120, TOUR360_DEFAULTS.zoomMin),
+    zoomMax: clamp(cfg.tour360ZoomMax, 20, 140, TOUR360_DEFAULTS.zoomMax),
+    showHotspots: cfg.tour360ShowHotspots !== false,
+    hotspots
+  };
 }
 
 /* ---------- Painel administrativo ---------- */
@@ -606,12 +780,18 @@ const fields = {
   fLcK: 'locationKicker', fLcT: 'locationTitle',
   fCtaK: 'ctaKicker', fCtaT: 'ctaTitle', fCtaX: 'ctaText', fCtaBtn: 'ctaBtn',
   // SEO
-  fSeoTitle: 'seoTitle', fSeoDesc: 'seoDescription'
+  fSeoTitle: 'seoTitle', fSeoDesc: 'seoDescription',
+  // Experiência 360°
+  fT360K: 'tour360Kicker', fT360T: 'tour360Title', fT360X: 'tour360Subtitle',
+  fT360Yaw: 'tour360Yaw', fT360Pitch: 'tour360Pitch',
+  fT360ZoomMin: 'tour360ZoomMin', fT360ZoomMax: 'tour360ZoomMax'
 };
+
+const TOUR360_BOOLS = { t360Enabled: 'tour360Enabled', t360ShowHotspots: 'tour360ShowHotspots' };
 
 const sectionToggles = {
   secIntro: 'intro', secServices: 'services', secStory: 'story', secSpace: 'space',
-  secReviews: 'reviews', secLocation: 'location', secCta: 'cta'
+  secReviews: 'reviews', secLocation: 'location', secCta: 'cta', secTour360: 'tour360'
 };
 
 function openPanel() {
@@ -640,6 +820,12 @@ function openPanel() {
   }
   const animEl = $('fAnim');
   if (animEl) animEl.checked = !(cfg.animations && cfg.animations.enabled === false);
+  for (const id in TOUR360_BOOLS) { const el = $(id); if (el) el.checked = cfg[TOUR360_BOOLS[id]] !== false; }
+  if ($('fT360Yaw')) $('fT360Yaw').value = cfg.tour360Yaw ?? '';
+  if ($('fT360Pitch')) $('fT360Pitch').value = cfg.tour360Pitch ?? '';
+  if ($('fT360ZoomMin')) $('fT360ZoomMin').value = cfg.tour360ZoomMin ?? '';
+  if ($('fT360ZoomMax')) $('fT360ZoomMax').value = cfg.tour360ZoomMax ?? '';
+  renderHotspotsAdmin(Array.isArray(cfg.hotspots) ? cfg.hotspots : []);
   if ($('panel')) $('panel').style.display = 'block';
 }
 
@@ -711,6 +897,13 @@ if ($('save')) $('save').onclick = async () => {
     for (const id in sectionToggles) sectionsCfg[sectionToggles[id]] = $(id) ? $(id).checked : true;
     cfg.sections = { ...(cfg.sections || {}), ...sectionsCfg };
     cfg.animations = { ...(cfg.animations || {}), enabled: $('fAnim') ? $('fAnim').checked : true };
+    // CMS: experiência 360°
+    for (const id in TOUR360_BOOLS) { const el = $(id); if (el) cfg[TOUR360_BOOLS[id]] = el.checked; }
+    cfg.tour360Yaw = Number($('fT360Yaw')?.value) || 0;
+    cfg.tour360Pitch = Number($('fT360Pitch')?.value) || 0;
+    cfg.tour360ZoomMin = clamp($('fT360ZoomMin')?.value, 10, 120, 35);
+    cfg.tour360ZoomMax = clamp($('fT360ZoomMax')?.value, 20, 140, 100);
+    cfg.hotspots = collectHotspots();
     if ($('fNoBanner')?.checked) cfg.banner = '';
 
     const logo = await uploadImage($('fLogo').files[0], 'logo');
@@ -802,3 +995,51 @@ apply();
     window.setTimeout(() => control.classList.remove('tap-feedback'), 320);
   });
 })();
+
+/* ---------- Painel: hotspots da experiência 360° ---------- */
+function hotspotRowHTML(h, i) {
+  const id = 'hs' + i;
+  return '<div class="hotspot-row" data-i="' + i + '">' +
+    '<label class="hotspot-row-head"><input type="checkbox" class="hs-active" ' + (h.active === false ? '' : 'checked') + '> Ponto ' + (i + 1) + '</label>' +
+    '<input type="text" class="hs-title" placeholder="Título" value="' + escapeHtml(h.title || '') + '">' +
+    '<textarea class="hs-text" rows="2" placeholder="Informação exibida ao clicar">' + escapeHtml(h.text || '') + '</textarea>' +
+    '<input type="text" class="hs-image" placeholder="Imagem complementar (URL https, opcional)" value="' + escapeHtml(h.image || '') + '">' +
+    '<div class="row"><div><label>Yaw (horizontal)</label><input type="number" class="hs-yaw" step="1" value="' + (Number(h.yaw) || 0) + '"></div>' +
+    '<div><label>Pitch (vertical)</label><input type="number" class="hs-pitch" step="1" value="' + (Number(h.pitch) || 0) + '"></div></div>' +
+    '<button type="button" class="btn hs-remove" style="background:var(--paper-2);color:var(--ink);border:1px solid var(--paper-3);margin-top:8px">Remover ponto</button>' +
+    '</div>';
+}
+
+function renderHotspotsAdmin(list) {
+  const host = $('hotspotsAdmin');
+  if (!host) return;
+  host.replaceChildren();
+  list.forEach((h, i) => { host.insertAdjacentHTML('beforeend', hotspotRowHTML(h, i)); });
+  host.querySelectorAll('.hs-remove').forEach(btn => btn.addEventListener('click', () => {
+    btn.closest('.hotspot-row').remove();
+  }));
+}
+
+function collectHotspots() {
+  const host = $('hotspotsAdmin');
+  if (!host) return Array.isArray(cfg.hotspots) ? cfg.hotspots : [];
+  return [...host.querySelectorAll('.hotspot-row')].map(row => ({
+    id: 'hs-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
+    active: row.querySelector('.hs-active').checked,
+    title: row.querySelector('.hs-title').value.trim(),
+    text: row.querySelector('.hs-text').value.trim(),
+    image: row.querySelector('.hs-image').value.trim(),
+    yaw: Number(row.querySelector('.hs-yaw').value) || 0,
+    pitch: Number(row.querySelector('.hs-pitch').value) || 0
+  })).filter(h => h.title || h.text || h.image);
+}
+
+if ($('hotspotAdd')) $('hotspotAdd').addEventListener('click', () => {
+  const host = $('hotspotsAdmin');
+  if (!host) return;
+  const i = host.querySelectorAll('.hotspot-row').length;
+  host.insertAdjacentHTML('beforeend', hotspotRowHTML({ title: '', text: '', image: '', yaw: 0, pitch: 0, active: true }, i));
+  const added = host.lastElementChild;
+  added.querySelector('.hs-remove').addEventListener('click', () => added.remove());
+  added.querySelector('.hs-title').focus();
+});

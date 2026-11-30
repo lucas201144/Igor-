@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/site.css?v=20261207">
+<link rel="stylesheet" href="assets/css/site.css?v=20261208">
 <link rel="preload" as="image" href="assets/images/hero-oficina.jpg" fetchpriority="high">
 <link rel="icon" type="image/png" href="https://i.postimg.cc/QtS2gvkD/Chat-GPT-Image-10-de-mai-de-2026-22-26-30.png">
 
@@ -204,24 +204,57 @@
       </div>
     </div>
 
-    <div class="pano-box" id="panoBox">
-      <div class="pano-heading">
-        <div>
-          <span class="kicker on-dark">Visita interativa</span>
-          <h3>Explore a oficina em 360°</h3>
+  </section>
+
+  <!-- 05b · Experiência 360° — Showroom Digital -->
+  <section class="tour360-section wrap reveal" id="visita360" data-section="tour360">
+    <div class="tour360-heading">
+      <span class="kicker on-dark" id="t360K">Visita imersiva</span>
+      <h2 class="h2" id="t360T">Explore <em>nossa estrutura</em></h2>
+      <p class="lede" id="t360X">Conheça nossa oficina em uma experiência imersiva.</p>
+    </div>
+
+    <div class="pano-box tour360-frame" id="panoBox">
+      <div id="panoWrap" class="tour360-stage">
+        <div id="pano" role="img" aria-label="Panorama 360° da oficina. Arraste para olhar, use + e − para dar zoom."></div>
+
+        <div class="tour360-topbar" aria-hidden="true">
+          <span class="tour360-badge">360°</span>
+          <span class="tour360-live">Ambiente real · foto panorâmica</span>
         </div>
-        <span class="pano-tag">Arraste para olhar</span>
-      </div>
-      <div id="panoWrap">
-        <div id="pano"></div>
-        <div class="pano-controls">
+
+        <div class="tour360-hint" id="tour360Hint">
+          <span class="tour360-hint-dot"></span>
+          <span class="tour360-hint-text">Arraste para olhar · role para dar zoom · clique nos pontos</span>
+        </div>
+
+        <div class="pano-controls tour360-controls" role="group" aria-label="Controles da visita 360°">
           <button type="button" id="zoomOut" aria-label="Diminuir zoom">−</button>
+          <span id="zoomLabel" class="tour360-zoom" aria-live="polite">Zoom 1×</span>
           <button type="button" id="zoomIn" aria-label="Aumentar zoom">+</button>
+          <button type="button" id="zoomReset" aria-label="Voltar à posição inicial">↺</button>
+          <button type="button" id="zoomFull" aria-label="Tela cheia">⤢</button>
         </div>
-        <span id="zoomLabel">Zoom 1×</span>
+
+        <div class="tour360-instructions" id="tour360Instructions">
+          <span><b>Mouse</b> arraste</span><span><b>Touch</b> deslize</span><span><b>Roda</b> zoom</span><span><b>Esc</b> sair da tela cheia</span>
+        </div>
+
+        <div class="tour360-popup" id="tour360Popup" role="dialog" aria-modal="false" aria-labelledby="tour360PopupTitle" hidden>
+          <button type="button" class="tour360-popup-close" id="tour360PopupClose" aria-label="Fechar ponto">×</button>
+          <div class="tour360-popup-media" id="tour360PopupMedia" hidden></div>
+          <div class="tour360-popup-body">
+            <small id="tour360PopupKicker">Ponto destaque</small>
+            <h4 id="tour360PopupTitle"></h4>
+            <p id="tour360PopupText"></p>
+          </div>
+        </div>
       </div>
     </div>
-    <p id="noPano" class="pano-empty">A visita panorâmica estará disponível em breve.</p>
+
+    <div class="tour360-hotspots" id="hotspotList" aria-label="Pontos destaque da visita 360°"></div>
+
+    <p id="noPano" class="pano-empty">A visita panorâmica 360° estará disponível em breve. Envie uma imagem equiretangular pelo painel.</p>
     <a id="tourLink" class="link-arrow" href="galeria.html" hidden>Abrir visita 360° <span>↗</span></a>
   </section>
 
@@ -383,7 +416,27 @@
       <div><label for="fBlue">Cor azul</label><input type="color" id="fBlue"></div>
       <div><label for="fYellow">Cor amarela</label><input type="color" id="fYellow"></div>
     </div>
+    <h4>Experiência 360° — showroom</h4>
+    <p style="font-size:.78rem;color:var(--muted);margin:4px 0 10px">Envie uma imagem <b>equiretangular</b> real da oficina. Não é uma foto comum. Campo vazio preserva o texto padrão.</p>
     <label for="fPano">Foto 360° (equiretangular)</label><input type="file" id="fPano" accept="image/*">
+    <label><input type="checkbox" id="t360Enabled"> Ativar experiência 360°</label>
+    <label><input type="checkbox" id="secTour360"> Mostrar a seção 360° na página inicial</label>
+    <label><input type="checkbox" id="t360ShowHotspots"> Mostrar pontos interativos</label>
+    <label for="fT360K">Rótulo da seção</label><input type="text" id="fT360K">
+    <label for="fT360T">Título da seção</label><input type="text" id="fT360T" placeholder="Explore nossa estrutura">
+    <label for="fT360X">Subtítulo da seção</label><textarea id="fT360X" rows="2" placeholder="Conheça nossa oficina em uma experiência imersiva."></textarea>
+    <div class="row">
+      <div><label for="fT360Yaw">Posição inicial horizontal (yaw)</label><input type="number" id="fT360Yaw" step="1" placeholder="0"></div>
+      <div><label for="fT360Pitch">Posição inicial vertical (pitch)</label><input type="number" id="fT360Pitch" step="1" placeholder="0"></div>
+    </div>
+    <div class="row">
+      <div><label for="fT360ZoomMin">Zoom mínimo (FOV)</label><input type="number" id="fT360ZoomMin" step="1" min="10" max="120" placeholder="35"></div>
+      <div><label for="fT360ZoomMax">Zoom máximo (FOV)</label><input type="number" id="fT360ZoomMax" step="1" min="20" max="140" placeholder="100"></div>
+    </div>
+    <h4>Pontos interativos (hotspots)</h4>
+    <div id="hotspotsAdmin"></div>
+    <button type="button" class="btn" id="hotspotAdd" style="margin-top:10px">+ Adicionar ponto</button>
+    <p style="font-size:.76rem;color:var(--muted);margin:6px 0 0">Yaw = horizontal (−180…180), pitch = vertical (−90…90). Imagem complementar opcional (URL https).</p>
     <p style="display:flex;gap:10px;margin-top:22px"><button class="btn" id="save">Salvar</button><button class="btn" id="close" style="background:var(--paper-2);color:var(--ink);border:1px solid var(--paper-3)">Fechar</button></p>
     <div id="msg"></div>
   </div>
@@ -391,8 +444,8 @@
 
 <script type="application/json" id="cfg">{"name":"Igor Auto Elétrica","blue":"#0b2035","yellow":"#f2a51a","phone":"5584981303652","logo":"","pano":"","banner":"","heroTitle":"ENERGIA PARA SEGUIR EM FRENTE.","heroText":"Diagnóstico cuidadoso, serviço de confiança e atenção aos detalhes para seu veículo continuar em movimento.","btn":"Fale conosco","btnLink":"","insta":"@igor_auto.eletrica","reviewsUrl":"","footer":"Atendimento em elétrica automotiva em Nova Esperança, Parnamirim - RN.","services":"Elétrica automotiva | Diagnóstico e reparos nos sistemas elétricos do veículo.\nAlternadores | Verificação e manutenção do sistema de carga.\nMotor de partida | Diagnóstico e manutenção do sistema de partida.\nFaróis e iluminação | Verificação e reparos na iluminação automotiva.\nPeças automotivas | Peças e componentes para o sistema elétrico."}</script>
 
-<script src="assets/js/site.js?v=20261207" defer></script>
-<script src="assets/js/motion.js?v=20261207" defer></script>
+<script src="assets/js/site.js?v=20261208" defer></script>
+<script src="assets/js/motion.js?v=20261208" defer></script>
 <script>document.getElementById('year').textContent=new Date().getFullYear();</script>
 </body>
 </html>

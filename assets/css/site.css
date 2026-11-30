@@ -624,9 +624,9 @@ em,.accent{
 .pano-tag{font-size:.6rem;letter-spacing:.2em;font-weight:800;color:var(--amber-soft);text-transform:uppercase}
 #panoWrap{position:relative}
 #pano{
-  width:100%;height:clamp(260px,46vw,520px);
+  width:100%;height:100%;min-height:clamp(280px,52vw,560px);
   border-radius:var(--radius);overflow:hidden;
-  background:rgba(0,0,0,.35);
+  background:radial-gradient(circle at 50% 50%,#0b2035,#050b12);
   touch-action:none;cursor:grab;
 }
 #pano:active{cursor:grabbing}
@@ -1138,4 +1138,77 @@ html[data-motion="off"] .hero-scroll-cue i{animation:none!important;opacity:1!im
 @media print{
   .main-header,.site-header,.floating-wa,#backTop,#progress,.nav-toggle{display:none!important}
   body{background:#fff;color:#000}
+}
+
+/* ---------- Experiência 360° — showroom digital ---------- */
+.tour360-section{padding-block:clamp(64px,10vw,140px);position:relative;isolation:isolate}
+.tour360-section::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(900px 520px at 50% 0%,rgba(18,48,77,.5),transparent 62%),radial-gradient(700px 500px at 50% 120%,rgba(242,165,26,.06),transparent 60%);}
+.tour360-heading{max-width:62ch;margin-bottom:clamp(24px,4vw,44px)}
+.tour360-heading h2{margin:14px 0 14px;color:var(--ink);font-size:clamp(1.9rem,4.4vw,3.4rem);line-height:1.04}
+.tour360-heading h2 em{color:var(--amber)}
+.tour360-heading p{color:var(--muted);font-size:clamp(1rem,1.4vw,1.15rem);line-height:1.7}
+
+.pano-box.tour360-frame{margin-top:0;border:1px solid rgba(255,255,255,.12);border-radius:var(--radius-lg);
+  background:linear-gradient(180deg,#0d151e,#080d13);box-shadow:var(--shadow-lg);overflow:hidden;padding:clamp(10px,1.4vw,16px)}
+.tour360-stage{position:relative;border-radius:var(--radius);overflow:hidden;background:#050b12;min-height:clamp(280px,52vw,560px)}
+.tour360-stage:fullscreen{border-radius:0;background:#000;min-height:100vh;padding:0}
+.tour360-stage:fullscreen #pano{min-height:100vh;height:100vh;border-radius:0}
+#pano canvas{display:block;width:100%!important;height:100%!important}
+
+.tour360-topbar{position:absolute;top:12px;left:12px;right:12px;z-index:3;display:flex;justify-content:space-between;gap:10px;pointer-events:none}
+.tour360-badge{font-size:.66rem;font-weight:800;letter-spacing:.16em;color:var(--on-amber);background:var(--amber);border-radius:999px;padding:5px 12px}
+.tour360-live{font-size:.68rem;color:var(--muted);background:rgba(5,11,18,.6);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:5px 12px;backdrop-filter:blur(8px)}
+
+.tour360-hint{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:8px;
+  font-size:.74rem;color:#fff;background:rgba(5,11,18,.7);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:7px 14px;backdrop-filter:blur(8px);
+  transition:opacity .4s var(--ease);pointer-events:none;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+.tour360-hint.is-hidden{opacity:0}
+.tour360-hint-dot{width:7px;height:7px;border-radius:50%;background:var(--amber);animation:hintPulse 1.6s ease-in-out infinite}
+@keyframes hintPulse{0%,100%{opacity:.4;transform:scale(.8)}50%{opacity:1;transform:scale(1.2)}}
+
+.pano-controls.tour360-controls{position:absolute;right:12px;bottom:12px;left:auto;z-index:4;display:flex;align-items:center;gap:6px;
+  background:rgba(5,11,18,.72);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:5px;backdrop-filter:blur(10px);max-width:calc(100% - 24px);flex-wrap:wrap;justify-content:flex-end}
+.tour360-controls button{width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#fff;font-size:1.2rem;font-weight:700;cursor:pointer;transition:background .2s ease,transform .2s ease}
+.tour360-controls button:hover{background:var(--amber);color:var(--on-amber);transform:translateY(-1px)}
+.tour360-controls button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.tour360-zoom{font-size:.72rem;color:var(--muted);min-width:52px;text-align:center;font-weight:700;padding-inline:4px}
+
+.tour360-instructions{position:absolute;left:12px;bottom:12px;z-index:3;display:flex;gap:10px;flex-wrap:wrap;
+  font-size:.66rem;color:var(--muted);background:rgba(5,11,18,.6);border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:6px 12px;backdrop-filter:blur(8px);max-width:calc(100% - 24px)}
+.tour360-instructions b{color:var(--ink);font-weight:800}
+
+.tour360-popup{position:absolute;left:50%;bottom:70px;transform:translateX(-50%);z-index:5;width:min(320px,88%);max-height:70%;overflow:auto;
+  background:rgba(13,21,30,.96);border:1px solid rgba(242,165,26,.4);border-radius:var(--radius);box-shadow:var(--shadow-lg);padding:16px;color:var(--ink);backdrop-filter:blur(12px)}
+.tour360-popup[hidden]{display:none}
+.tour360-popup-close{position:absolute;top:8px;right:10px;width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:transparent;color:#fff;font-size:1.1rem;cursor:pointer}
+.tour360-popup-close:hover{background:var(--amber);color:var(--on-amber);border-color:var(--amber)}
+.tour360-popup-media{margin:-16px -16px 12px;border-radius:var(--radius) var(--radius) 0 0;overflow:hidden}
+.tour360-popup-media img{display:block;width:100%;height:160px;object-fit:cover}
+.tour360-popup-body small{display:block;font-size:.62rem;letter-spacing:.18em;text-transform:uppercase;color:var(--amber-soft);margin-bottom:6px}
+.tour360-popup-body h4{margin:0 0 8px;font-size:1rem;color:var(--ink)}
+.tour360-popup-body p{margin:0;font-size:.84rem;line-height:1.6;color:var(--muted)}
+
+.tour360-hotspots{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tour360-hotspot-chip{display:inline-flex;align-items:center;gap:6px;font-size:.76rem;font-weight:700;color:var(--ink);
+  background:var(--paper-2);border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer;transition:background .2s ease,border-color .2s ease}
+.tour360-hotspot-chip:hover{border-color:var(--amber);background:var(--paper-3)}
+.tour360-hotspot-chip:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.tour360-hotspot-chip span{color:var(--amber)}
+
+.hotspot-row{border:1px solid var(--line);border-radius:var(--radius);padding:12px;margin-top:10px;background:rgba(255,255,255,.03)}
+.hotspot-row-head{display:flex;align-items:center;gap:8px;font-weight:800;font-size:.82rem;margin-bottom:8px}
+.hotspot-row input[type=text],.hotspot-row input[type=number],.hotspot-row textarea{width:100%;padding:9px 11px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:#0a1119;color:var(--ink);font:inherit;font-size:.86rem;margin-top:4px}
+.hotspot-row .row{display:flex;gap:10px;margin-top:8px}
+.hotspot-row .row>div{flex:1}
+.hotspot-row label{font-size:.74rem;color:var(--muted);font-weight:700}
+
+.tour360-section.reveal{transition-duration:.9s}
+html[data-motion="off"] .tour360-hint-dot{animation:none!important}
+
+@media(max-width:620px){
+  .tour360-instructions{display:none}
+  .tour360-hint{bottom:64px;font-size:.68rem}
+  .tour360-live{display:none}
+  .pano-controls.tour360-controls{left:12px;right:12px;justify-content:center}
 }
