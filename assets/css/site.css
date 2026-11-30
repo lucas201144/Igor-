@@ -1212,3 +1212,69 @@ html[data-motion="off"] .tour360-hint-dot{animation:none!important}
   .tour360-live{display:none}
   .pano-controls.tour360-controls{left:12px;right:12px;justify-content:center}
 }
+
+/* ==========================================================================
+   CLEAN PREMIUM — organização, hierarquia, acabamento
+   Camada de refinamento sobre o sistema dark. Âmbar só em pontos pequenos.
+   Efeitos cinematográficos com moderação; conteúdo sempre fácil de achar.
+   ========================================================================== */
+:root{
+  --shadow-sm:0 1px 2px rgba(0,0,0,.28);
+  --shadow-md:0 10px 30px rgba(0,0,0,.34);
+  --shadow-lg:0 24px 60px rgba(0,0,0,.46);
+}
+
+/* ritmo e leitura */
+body{letter-spacing:.002em}
+h1,h2,h3,.h2{text-wrap:balance}
+p,.lede{text-wrap:pretty}
+.lede{max-width:62ch}
+
+/* hierarquia + alinhamento consistente */
+.section-heading{align-items:flex-end}
+.section-heading p{max-width:44ch;color:var(--muted)}
+.wrap{max-width:var(--wrap)}
+
+/* botões: mesmas dimensões/espaço, âmbar só no essencial */
+.btn,.header-cta,.page-actions a{min-height:50px}
+.btn{padding:14px 24px;font-weight:800}
+.btn-dark,.btn-ghost,.btn-ghost-ink{border-color:var(--line)}
+.link-arrow{color:var(--ink)}
+
+/* superfícies discretas */
+.service-card,.story-step,.intro-stats>div,.reviews-strip,.final-cta,
+.location-section,.pano-box,.gallery-item,.service-detail,.page-panel{
+  border:1px solid var(--line);
+}
+.final-cta{border:1px solid var(--line)}
+
+/* reduzir exageros de efeito (moderação cinematográfica) */
+.service-card{transition:transform .25s var(--ease-soft),border-color .25s,box-shadow .25s}
+.service-card:hover{transform:translateY(-4px);box-shadow:var(--shadow-md)}
+.intro-visual:hover img{transform:scale(1.03)}
+.service-detail-media:hover img{transform:scale(1.03)}
+.space-tile:hover img{transform:scale(1.04)}
+@media(hover:hover) and (pointer:fine){
+  /* mouse motion discreto */
+  .service-card{transform-origin:center}
+}
+
+/* kicker/acento: âmbar pequeno */
+.kicker::before{width:22px}
+.accent,em{color:var(--amber)}
+
+/* foco sempre visível, nunca escondido */
+:focus-visible{outline:3px solid var(--amber);outline-offset:3px;border-radius:3px}
+
+/* formulários consistentes */
+input,textarea,select{border-radius:10px}
+input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--amber);outline-offset:1px;border-color:var(--amber)}
+
+/* mobile = tão organizado quanto desktop */
+@media(max-width:620px){
+  .section{padding-block:clamp(48px,12vw,72px)}
+  .tour360-section,.intro-section,.story,.space-section,.location-section{padding-block:clamp(48px,12vw,72px)}
+  .hero{min-height:auto}
+  .final-cta{flex-direction:column;align-items:flex-start;text-align:left}
+  .final-cta .btn{width:100%;justify-content:center}
+}
