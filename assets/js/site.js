@@ -102,16 +102,11 @@ function apply() {
   if (cfg.logo) { logo.src = cfg.logo; logo.style.display = 'block'; if (brandMark) brandMark.hidden = true; }
   else { logo.removeAttribute('src'); logo.style.display = 'none'; if (brandMark) brandMark.hidden = false; }
 
+  // A capa editorial usa composição tipográfica e animação CSS; não aplica imagem de fundo.
+  // cfg.banner continua preservado para compatibilidade com configurações antigas e com o painel.
   const hero = $('hero');
-  if (cfg.banner) {
-    hero.style.backgroundImage = `linear-gradient(#0002,#0002), url("${cfg.banner}")`;
-    hero.style.backgroundPosition = 'center center';
-    hero.style.backgroundSize = 'cover';
-    hero.classList.add('has');
-  } else {
-    hero.style.backgroundImage = '';
-    hero.classList.remove('has');
-  }
+  hero.style.backgroundImage = 'none';
+  hero.classList.remove('has');
 
   const button = $('wa');
   button.textContent = cfg.btn || 'Fale conosco';
