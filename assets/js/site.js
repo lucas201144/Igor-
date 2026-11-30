@@ -80,10 +80,14 @@ async function saveCloudConfig(config) {
 }
 function apply() {
   const root = document.documentElement.style;
-  root.setProperty('--blue', cfg.blue || '#0b3d91');
-  root.setProperty('--yellow', cfg.yellow || '#ffc400');
+  root.setProperty('--blue', cfg.customTheme?.primary || cfg.blue || '#0c2035');
+  root.setProperty('--yellow', cfg.customTheme?.accent || cfg.yellow || '#e9a01b');
   ['nm','nm3'].forEach(id => $(id).textContent = cfg.name || 'Igor Auto Elétrica');
-  $('hTitle').textContent = cfg.heroTitle || ''; // O nome pode ficar incorporado diretamente na imagem do banner.
+  const titleText = String(cfg.heroTitle || 'ENERGIA PARA SEGUIR EM FRENTE.').trim();
+  const titleWords = titleText.split(/\\s+/);
+  const accentWords = titleWords.splice(-2).join(' ');
+  $('hTitle').replaceChildren(document.createTextNode(titleWords.join(' ') + ' '));
+  const accent = document.createElement('em'); accent.textContent = accentWords; $('hTitle').appendChild(accent);
   $('hText').textContent = cfg.heroText || '';
   $('fText').textContent = cfg.footer || '';
   document.title = cfg.name || 'Igor Auto Elétrica';
