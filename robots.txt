@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+
+Disallow: /#login
+
+Sitemap: https://igor-auto-eletrica.vercel.app/sitemap.xml
