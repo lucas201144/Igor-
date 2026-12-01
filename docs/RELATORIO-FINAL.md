@@ -1,7 +1,9 @@
 # Igor Auto Elétrica 2.0 — Relatório final (etapa implementada)
 
-Branch: `dev/finalizacao-sem-patinho` · Commit: `a98de87` · Sem push · Sem deploy.
+Branch: `dev/finalizacao-sem-patinho` · Commit histórico desta seção: `a98de87` · Sem deploy.
 Projeto: repositório `lucas201144/Igor-` (site estático HTML/CSS/JS, sem framework/build; Supabase `zitqgkmrndmivgkmzuvq`, tabela `site_config` `id=main`, bucket `site-assets`).
+
+> **Atualização 2026-12-01 — ADM 2.0 (commit `cb56bb9`):** o painel administrativo foi reconstruído no `#panel` com 11 módulos, sidebar/header/dashboard, validação e responsividade; o admin paralelo `/admin/` e os placeholders JS foram removidos. Ver **seção 10** e `docs/ADMIN.md`. As seções 1–9 preservam o histórico das etapas anteriores; menções a "sem push"/"sem screenshot" referem-se àquela etapa.
 
 ---
 
@@ -120,3 +122,54 @@ Esta etapa entrega uma landing premium dark + scrollytelling + **CMS real estend
 ## 9. Preview
 
 **Vercel preview link: indisponível nesta etapa.** Motivo: sem push autorizado/token válido e sem autorização de Vercel. Build local estático verificado em `127.0.0.1:8123`. Para gerar o preview: `git push -u origin dev/finalizacao-sem-patinho` com token autorizado + integração Vercel na branch (sem deploy production), **mediante sua confirmação explícita**.
+
+---
+
+## 10. ADM 2.0 — central administrativa (commit `cb56bb9`)
+
+**Entrega real**
+
+- `#panel` virou uma central em tela cheia: sidebar navy, header com módulo atual e perfil, área de conteúdo com scroll próprio e barra fixa de salvamento.
+- 11 módulos independentes: Visão geral, Página inicial, Serviços, Equipe, Avaliações, Parceiros, Galeria, Tour 360°, Identidade visual, Contatos e Configurações.
+- Sidebar recolhível no desktop; drawer com backdrop e botão de fechar no celular; navegação por teclado e `aria-current`.
+- Dashboard com contagens derivadas do CMS (serviços, equipe, parceiros, hotspots, galeria) e atalhos reais. Nenhum KPI/CRM inventado.
+- Prévia ao vivo de serviços, galeria, cores e links de WhatsApp/Mapa/Avaliações.
+- Validação antes de salvar: nome obrigatório, WhatsApp 10–13 dígitos, zoom mín. < máx., linhas de serviço com título.
+- Exclusão de profissional/parceiro/hotspot com confirmação; upload recusa arquivo não-imagem.
+- Mensagens de sucesso/erro com `aria-live`; `prefers-reduced-motion` respeitado.
+- Admin paralelo `/admin/` e placeholders JS não utilizados foram removidos. Fonte única: `#panel` + `site.js`.
+
+**Arquivos principais**
+
+- `index.html` — markup do `#panel` com 11 `<section class="admin-module">`; todos os IDs preservados (51 campos de `fields`, 0 ausentes; 0 IDs duplicados).
+- `assets/css/admin/admin.css` — visual do painel (escopo `#panel`/`#login`).
+- `assets/js/admin/admin.js` — navegação, sidebar/drawer, dashboard, prévias, validação e mensagens.
+- `assets/js/admin/README.md` — arquitetura e responsabilidades.
+- `docs/ADMIN.md` — acesso, estrutura, módulos, testes e pendências.
+- `docs/screenshots/adm-*.png` — capturas reais do painel.
+
+**Testes executados em navegador (Chrome headless/CDP)**
+
+- 1440×1000 e 390×844, servidor `127.0.0.1:8123`.
+- 11 módulos e 11 itens de menu; navegação por todos; um ativo por vez.
+- Sidebar recolhe/expande; drawer abre/fecha por botão, backdrop e navegação.
+- Zero overflow horizontal no desktop e no mobile.
+- Zero exceções de runtime e zero erros de console.
+- Estatísticas, prévia de serviços, prévia de cor e link de WhatsApp funcionando.
+- Validação bloqueia nome vazio; arquivo não-imagem é recusado.
+- Confirmação de exclusão: cancelar preserva; confirmar remove.
+- Smoke test do site público: painel fechado, 5 serviços renderizados, login abre/fecha, sem overflow e sem erros de console.
+- Screenshots: `adm-visao-geral.png`, `adm-servicos.png`, `adm-equipe.png`, `adm-mobile.png`, `adm-mobile-menu.png`.
+
+**Honestidade sobre o teste de login**
+
+Para testar a interface sem credenciais e sem alterar o código, o navegador de teste abriu o painel definindo `adminAuthorized = true` apenas em runtime. O arquivo `site.js`, o `#lgGo`, a validação `user.app_metadata.role === 'admin'` e o RLS **não foram alterados**. O login real segue dependendo da conta admin do proprietário.
+
+**Não testado (depende do proprietário)**
+
+- Gravação real em `site_config`, upload real em `site-assets`, RLS e sessão admin real.
+- Deploy/produção. Nada foi publicado em produção; o trabalho está na branch `dev/finalizacao-sem-patinho`.
+
+**Acesso**
+
+`http://127.0.0.1:8123/index.html` → **Área restrita** → login admin → painel. Não existe mais `/admin/`.
