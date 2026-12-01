@@ -156,7 +156,9 @@ const PUBLIC_KEYS = [
   // Experiência 360°
   'tour360Enabled', 'tour360Kicker', 'tour360Title', 'tour360Subtitle',
   'tour360Yaw', 'tour360Pitch', 'tour360ZoomMin', 'tour360ZoomMax',
-  'tour360ShowHotspots', 'hotspots'
+  'tour360ShowHotspots', 'hotspots',
+  'team', 'partners', 'teamKicker', 'teamTitle', 'teamText',
+  'partnersKicker', 'partnersTitle', 'partnersText'
 ];
 
 async function loadCloudConfig() {
@@ -483,8 +485,16 @@ function apply() {
 
   // CMS: animações globais (o prefers-reduced-motion sempre vence)
   const motionOn = !(cfg.animations && cfg.animations.enabled === false);
+  const animCfg = cfg.animations && typeof cfg.animations === 'object' ? cfg.animations : {};
   document.documentElement.dataset.motion = motionOn ? 'on' : 'off';
-  document.dispatchEvent(new CustomEvent('igor:motion', { detail: { enabled: motionOn } }));
+  document.documentElement.style.setProperty('--motion-speed', String(clamp(animCfg.speed, 0.3, 3, 1)));
+  document.documentElement.style.setProperty('--motion-intensity', String(clamp(animCfg.intensity, 0, 2, 1)));
+  document.documentElement.dataset.motionMode = ['up','fade','right'].includes(animCfg.mode) ? animCfg.mode : 'up';
+  document.dispatchEvent(new CustomEvent('igor:motion', { detail: { enabled: motionOn, speed: clamp(animCfg.speed, 0.3, 3, 1), intensity: clamp(animCfg.intensity, 0, 2, 1) } }));
+
+  renderTeam(); renderPartners();
+  setIf('teamK', cfg.teamKicker); setHeading('teamT', cfg.teamTitle); setIf('teamX', cfg.teamText);
+  setIf('partnersK', cfg.partnersKicker); setHeading('partnersT', cfg.partnersTitle); setIf('partnersX', cfg.partnersText);
 
   // CMS: SEO da página inicial
   if (cfg.seoTitle) {
@@ -784,14 +794,17 @@ const fields = {
   // Experiência 360°
   fT360K: 'tour360Kicker', fT360T: 'tour360Title', fT360X: 'tour360Subtitle',
   fT360Yaw: 'tour360Yaw', fT360Pitch: 'tour360Pitch',
-  fT360ZoomMin: 'tour360ZoomMin', fT360ZoomMax: 'tour360ZoomMax'
+  fT360ZoomMin: 'tour360ZoomMin', fT360ZoomMax: 'tour360ZoomMax',
+  fTeamK: 'teamKicker', fTeamT: 'teamTitle', fTeamX: 'teamText',
+  fPartnersK: 'partnersKicker', fPartnersT: 'partnersTitle', fPartnersX: 'partnersText'
 };
 
 const TOUR360_BOOLS = { t360Enabled: 'tour360Enabled', t360ShowHotspots: 'tour360ShowHotspots' };
 
 const sectionToggles = {
   secIntro: 'intro', secServices: 'services', secStory: 'story', secSpace: 'space',
-  secReviews: 'reviews', secLocation: 'location', secCta: 'cta', secTour360: 'tour360'
+  secReviews: 'reviews', secLocation: 'location', secCta: 'cta', secTour360: 'tour360',
+  secTeam: 'team', secPartners: 'partners'
 };
 
 function openPanel() {
@@ -820,6 +833,11 @@ function openPanel() {
   }
   const animEl = $('fAnim');
   if (animEl) animEl.checked = !(cfg.animations && cfg.animations.enabled === false);
+  if ($('fAnimSpeed')) $('fAnimSpeed').value = (cfg.animations && cfg.animations.speed) ?? '';
+  if ($('fAnimIntensity')) $('fAnimIntensity').value = (cfg.animations && cfg.animations.intensity) ?? '';
+  if ($('fAnimMode')) $('fAnimMode').value = (cfg.animations && cfg.animations.mode) || 'up';
+  renderTeamAdmin(Array.isArray(cfg.team) ? cfg.team : []);
+  renderPartnersAdmin(Array.isArray(cfg.partners) ? cfg.partners : []);
   for (const id in TOUR360_BOOLS) { const el = $(id); if (el) el.checked = cfg[TOUR360_BOOLS[id]] !== false; }
   if ($('fT360Yaw')) $('fT360Yaw').value = cfg.tour360Yaw ?? '';
   if ($('fT360Pitch')) $('fT360Pitch').value = cfg.tour360Pitch ?? '';
@@ -896,7 +914,15 @@ if ($('save')) $('save').onclick = async () => {
     const sectionsCfg = {};
     for (const id in sectionToggles) sectionsCfg[sectionToggles[id]] = $(id) ? $(id).checked : true;
     cfg.sections = { ...(cfg.sections || {}), ...sectionsCfg };
-    cfg.animations = { ...(cfg.animations || {}), enabled: $('fAnim') ? $('fAnim').checked : true };
+    cfg.animations = {
+      ...(cfg.animations || {}),
+      enabled: $('fAnim') ? $('fAnim').checked : true,
+      speed: clamp($('fAnimSpeed')?.value, 0.3, 3, 1),
+      intensity: clamp($('fAnimIntensity')?.value, 0, 2, 1),
+      mode: $('fAnimMode') ? $('fAnimMode').value : 'up'
+    };
+    cfg.team = collectTeam();
+    cfg.partners = collectPartners();
     // CMS: experiência 360°
     for (const id in TOUR360_BOOLS) { const el = $(id); if (el) cfg[TOUR360_BOOLS[id]] = el.checked; }
     cfg.tour360Yaw = Number($('fT360Yaw')?.value) || 0;
@@ -1042,4 +1068,177 @@ if ($('hotspotAdd')) $('hotspotAdd').addEventListener('click', () => {
   const added = host.lastElementChild;
   added.querySelector('.hs-remove').addEventListener('click', () => added.remove());
   added.querySelector('.hs-title').focus();
+});
+/* ---------- Nossa equipe + Parceiros (CMS, nada inventado) ---------- */
+function starsHTML(n, label) {
+  const v = Math.max(0, Math.min(5, Math.round(Number(n) || 0)));
+  let s = '';
+  for (let i = 1; i <= 5; i++) s += i <= v ? '★' : '☆';
+  return '<span class="team-stars" role="img" aria-label="' + escapeHtml(label || (v + ' de 5')) + '">' + s + '</span>';
+}
+
+function renderTeam() {
+  const grid = $('teamGrid'); const empty = $('teamEmpty');
+  if (!grid) return;
+  const list = (Array.isArray(cfg.team) ? cfg.team : []).filter(t => t && t.active !== false && (t.name || t.photo));
+  grid.replaceChildren();
+  if (empty) empty.hidden = list.length > 0;
+  list.forEach((t, i) => {
+    const card = document.createElement('article');
+    card.className = 'team-card motion-reveal';
+    const photo = String(t.photo || '').trim();
+    const safePhoto = (/^https?:\/\//i.test(photo) || photo.startsWith('/') || photo.startsWith('assets/')) ? photo : '';
+    const stars = Number(t.stars) || 0;
+    card.innerHTML =
+      '<div class="team-photo">' +
+        (safePhoto ? '<img src="' + escapeHtml(safePhoto) + '" alt="' + escapeHtml(t.name || 'Profissional') + '" loading="lazy" decoding="async">' :
+          '<span class="team-photo-fallback" aria-hidden="true">' + escapeHtml((t.name || '?').trim().charAt(0).toUpperCase() || '?') + '</span>') +
+      '</div>' +
+      '<div class="team-body">' +
+        '<h3>' + escapeHtml(t.name || '') + '</h3>' +
+        '<p class="team-role">' + escapeHtml(t.role || '') + '</p>' +
+        starsHTML(stars, stars + ' de 5 informado pelo administrador') +
+        '<p class="team-short">' + escapeHtml(t.short || '') + '</p>' +
+        '<button type="button" class="team-more">Ver biografia <span aria-hidden="true">→</span></button>' +
+      '</div>';
+    const img = card.querySelector('img');
+    if (img) img.onerror = () => { img.style.display = 'none'; };
+    card.querySelector('.team-more').addEventListener('click', () => openTeamModal(t, safePhoto));
+    grid.appendChild(card);
+  });
+}
+
+function openTeamModal(t, safePhoto) {
+  const modal = $('teamModal'); if (!modal) return;
+  $('teamModalTitle').textContent = t.name || '';
+  $('teamModalRole').textContent = t.role || '';
+  $('teamModalBio').textContent = t.bio || t.short || '';
+  const stars = Number(t.stars) || 0;
+  const starsEl = $('teamModalStars');
+  starsEl.textContent = '';
+  starsEl.innerHTML = starsHTML(stars, stars + ' de 5 informado pelo administrador');
+  const media = $('teamModalMedia'); media.replaceChildren();
+  if (safePhoto) { const im = document.createElement('img'); im.src = safePhoto; im.alt = t.name || ''; media.appendChild(im); }
+  if (typeof modal.showModal === 'function') modal.showModal(); else modal.setAttribute('open', '');
+}
+if ($('teamModalClose')) $('teamModalClose').addEventListener('click', () => $('teamModal').close ? $('teamModal').close() : $('teamModal').removeAttribute('open'));
+
+function renderPartners() {
+  const track = $('partnersTrack'); const empty = $('partnersEmpty'); const marquee = $('partnersMarquee');
+  if (!track) return;
+  const list = (Array.isArray(cfg.partners) ? cfg.partners : []).filter(p => p && p.active !== false && (p.name || p.logo));
+  track.replaceChildren();
+  if (empty) empty.hidden = list.length > 0;
+  if (marquee) marquee.style.display = list.length ? '' : 'none';
+  const items = list.slice();
+  // duplica para movimento contínuo sem “salto”
+  const make = p => {
+    const cell = document.createElement('div');
+    cell.className = 'partner-item';
+    const logo = String(p.logo || '').trim();
+    const safeLogo = (/^https?:\/\//i.test(logo) || logo.startsWith('/') || logo.startsWith('assets/')) ? logo : '';
+    const inner = safeLogo
+      ? '<img src="' + escapeHtml(safeLogo) + '" alt="' + escapeHtml(p.name || 'Parceiro') + '" loading="lazy" decoding="async">'
+      : '<span class="partner-name">' + escapeHtml(p.name || '') + '</span>';
+    const url = String(p.url || '').trim();
+    cell.innerHTML = (/^https?:\/\//i.test(url))
+      ? '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener">' + inner + '</a>'
+      : '<span>' + inner + '</span>';
+    const img = cell.querySelector('img'); if (img) img.onerror = () => { img.style.display = 'none'; };
+    return cell;
+  };
+  items.forEach(p => track.appendChild(make(p)));
+  if (items.length) items.forEach(p => track.appendChild(make(p))); // clone para loop
+  track.dataset.originalCount = String(items.length);
+}
+
+if ($('partnersPrev')) $('partnersPrev').addEventListener('click', () => { const m = $('partnersMarquee'); if (m) m.scrollBy({ left: -m.clientWidth * 0.7, behavior: 'smooth' }); });
+if ($('partnersNext')) $('partnersNext').addEventListener('click', () => { const m = $('partnersMarquee'); if (m) m.scrollBy({ left: m.clientWidth * 0.7, behavior: 'smooth' }); });
+
+/* ---------- Painel: editores de equipe e parceiros ---------- */
+function teamRowHTML(t, i) {
+  return '<div class="cms-row" data-i="' + i + '">' +
+    '<label class="cms-row-head"><input type="checkbox" class="tm-active" ' + (t.active === false ? '' : 'checked') + '> Profissional ' + (i + 1) + '</label>' +
+    '<div class="row"><div style="flex:1"><label>Nome completo</label><input type="text" class="tm-name" value="' + escapeHtml(t.name || '') + '"></div>' +
+    '<div><label>Cargo/especialidade</label><input type="text" class="tm-role" value="' + escapeHtml(t.role || '') + '"></div></div>' +
+    '<label>Foto (URL https)</label><input type="text" class="tm-photo" value="' + escapeHtml(t.photo || '') + '">' +
+    '<label>Pequena descrição</label><input type="text" class="tm-short" value="' + escapeHtml(t.short || '') + '">' +
+    '<label>Biografia personalizada</label><textarea class="tm-bio" rows="2">' + escapeHtml(t.bio || '') + '</textarea>' +
+    '<div class="row"><div><label>Estrelas (0–5, informado por você)</label><input type="number" class="tm-stars" min="0" max="5" step="1" value="' + (Number(t.stars) || 0) + '"></div></div>' +
+    '<div class="cms-row-actions">' +
+      '<button type="button" class="btn" data-move="-1" aria-label="Mover para cima">↑</button>' +
+      '<button type="button" class="btn" data-move="1" aria-label="Mover para baixo">↓</button>' +
+      '<button type="button" class="btn tm-remove" style="background:var(--paper-2);color:var(--ink);border:1px solid var(--paper-3)">Remover</button>' +
+    '</div></div>';
+}
+function partnerRowHTML(p, i) {
+  return '<div class="cms-row" data-i="' + i + '">' +
+    '<label class="cms-row-head"><input type="checkbox" class="pt-active" ' + (p.active === false ? '' : 'checked') + '> Parceiro ' + (i + 1) + '</label>' +
+    '<div class="row"><div style="flex:1"><label>Nome</label><input type="text" class="pt-name" value="' + escapeHtml(p.name || '') + '"></div>' +
+    '<div><label>Link (opcional)</label><input type="text" class="pt-url" value="' + escapeHtml(p.url || '') + '"></div></div>' +
+    '<label>Logo (URL https, proporção preservada)</label><input type="text" class="pt-logo" value="' + escapeHtml(p.logo || '') + '">' +
+    '<div class="cms-row-actions">' +
+      '<button type="button" class="btn" data-move="-1" aria-label="Mover para cima">↑</button>' +
+      '<button type="button" class="btn" data-move="1" aria-label="Mover para baixo">↓</button>' +
+      '<button type="button" class="btn pt-remove" style="background:var(--paper-2);color:var(--ink);border:1px solid var(--paper-3)">Remover</button>' +
+    '</div></div>';
+}
+
+function wireCmsRows(host, reorderSel, removeSel) {
+  if (!host) return;
+  host.querySelectorAll('[data-move]').forEach(btn => btn.addEventListener('click', () => {
+    const row = btn.closest('.cms-row'); const dir = Number(btn.dataset.move);
+    const sibling = dir < 0 ? row.previousElementSibling : row.nextElementSibling;
+    if (!sibling) return;
+    if (dir < 0) host.insertBefore(row, sibling); else host.insertBefore(sibling, row);
+  }));
+  host.querySelectorAll('.' + removeSel).forEach(btn => btn.addEventListener('click', () => btn.closest('.cms-row').remove()));
+}
+
+function renderTeamAdmin(list) {
+  const host = $('teamAdmin'); if (!host) return; host.replaceChildren();
+  list.forEach((t, i) => host.insertAdjacentHTML('beforeend', teamRowHTML(t, i)));
+  wireCmsRows(host, 'tm', 'tm-remove');
+}
+function renderPartnersAdmin(list) {
+  const host = $('partnersAdmin'); if (!host) return; host.replaceChildren();
+  list.forEach((p, i) => host.insertAdjacentHTML('beforeend', partnerRowHTML(p, i)));
+  wireCmsRows(host, 'pt', 'pt-remove');
+}
+
+function collectTeam() {
+  const host = $('teamAdmin'); if (!host) return Array.isArray(cfg.team) ? cfg.team : [];
+  return [...host.querySelectorAll('.cms-row')].map(r => ({
+    active: r.querySelector('.tm-active').checked,
+    name: r.querySelector('.tm-name').value.trim(),
+    role: r.querySelector('.tm-role').value.trim(),
+    photo: r.querySelector('.tm-photo').value.trim(),
+    short: r.querySelector('.tm-short').value.trim(),
+    bio: r.querySelector('.tm-bio').value.trim(),
+    stars: Math.max(0, Math.min(5, Number(r.querySelector('.tm-stars').value) || 0))
+  })).filter(t => t.name || t.photo);
+}
+function collectPartners() {
+  const host = $('partnersAdmin'); if (!host) return Array.isArray(cfg.partners) ? cfg.partners : [];
+  return [...host.querySelectorAll('.cms-row')].map(r => ({
+    active: r.querySelector('.pt-active').checked,
+    name: r.querySelector('.pt-name').value.trim(),
+    url: r.querySelector('.pt-url').value.trim(),
+    logo: r.querySelector('.pt-logo').value.trim()
+  })).filter(p => p.name || p.logo);
+}
+
+if ($('teamAdd')) $('teamAdd').addEventListener('click', () => {
+  const host = $('teamAdmin'); if (!host) return;
+  const i = host.querySelectorAll('.cms-row').length;
+  host.insertAdjacentHTML('beforeend', teamRowHTML({ name: '', role: '', photo: '', short: '', bio: '', stars: 0, active: true }, i));
+  wireCmsRows(host, 'tm', 'tm-remove');
+  host.lastElementChild.querySelector('.tm-name').focus();
+});
+if ($('partnerAdd')) $('partnerAdd').addEventListener('click', () => {
+  const host = $('partnersAdmin'); if (!host) return;
+  const i = host.querySelectorAll('.cms-row').length;
+  host.insertAdjacentHTML('beforeend', partnerRowHTML({ name: '', url: '', logo: '', active: true }, i));
+  wireCmsRows(host, 'pt', 'pt-remove');
+  host.lastElementChild.querySelector('.pt-name').focus();
 });

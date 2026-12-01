@@ -41,7 +41,8 @@
   items.forEach((el, i) => {
     if (el.classList.contains('motion-reveal')) return;
     el.classList.add('motion-reveal');
-    el.dataset.motion = i % 3 === 1 ? 'right' : 'up';
+    const adminMode = document.documentElement.dataset.motionMode;
+    el.dataset.motion = adminMode || (i % 3 === 1 ? 'right' : 'up');
   });
 
   const revealAll = () => items.forEach(el => el.classList.add('is-visible', 'visible'));
@@ -105,7 +106,8 @@
       document.querySelectorAll('.parallax').forEach(el => {
         const box = el.getBoundingClientRect();
         if (box.bottom < 0 || box.top > window.innerHeight) return;
-        el.style.setProperty('--parallax-y', ((box.top - window.innerHeight * 0.5) * -0.06) + 'px');
+        const intensity = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--motion-intensity')) || 1;
+        el.style.setProperty('--parallax-y', ((box.top - window.innerHeight * 0.5) * -0.06 * intensity) + 'px');
       });
     }
   };

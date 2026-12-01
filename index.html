@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/site.css?v=20261209">
+<link rel="stylesheet" href="assets/css/site.css?v=20261210">
 <link rel="preload" as="image" href="assets/images/hero-oficina.jpg" fetchpriority="high">
 <link rel="icon" type="image/png" href="https://i.postimg.cc/QtS2gvkD/Chat-GPT-Image-10-de-mai-de-2026-22-26-30.png">
 
@@ -303,6 +303,49 @@
     <a class="btn" href="contato.html" id="ctaBtn">Entre em contato <span>↗</span></a>
   </section>
 
+  <!-- Nossa equipe — profissionais -->
+  <section class="team-section wrap reveal" id="equipe" data-section="team">
+    <div class="section-heading">
+      <div>
+        <span class="kicker" id="teamK">Nossa equipe</span>
+        <h2 class="h2" id="teamT">Profissionais <em>especializados.</em></h2>
+      </div>
+      <p id="teamX">Conheça quem cuida do seu veículo.</p>
+    </div>
+    <div class="team-grid" id="teamGrid"></div>
+    <p class="section-empty" id="teamEmpty" hidden>A equipe será publicada em breve.</p>
+    <dialog class="team-modal" id="teamModal" aria-labelledby="teamModalTitle">
+      <button type="button" class="team-modal-close" id="teamModalClose" aria-label="Fechar">×</button>
+      <div class="team-modal-media" id="teamModalMedia"></div>
+      <div class="team-modal-body">
+        <span class="kicker" id="teamModalRole"></span>
+        <h3 id="teamModalTitle"></h3>
+        <p class="team-stars" id="teamModalStars" aria-label=""></p>
+        <p id="teamModalBio"></p>
+        <small class="team-stars-note">Avaliação informada pelo administrador; não é avaliação de cliente.</small>
+      </div>
+    </dialog>
+  </section>
+
+  <!-- Parceiros e empresas parceiras -->
+  <section class="partners-section reveal" id="parceiros" data-section="partners">
+    <div class="wrap">
+      <div class="section-heading">
+        <div>
+          <span class="kicker" id="partnersK">Parceiros</span>
+          <h2 class="h2" id="partnersT">Quem <em>confia.</em></h2>
+        </div>
+        <p id="partnersX">Parceiros, fornecedores e marcas que apoiam o nosso trabalho.</p>
+      </div>
+    </div>
+    <div class="partners-marquee" id="partnersMarquee">
+      <div class="partners-track" id="partnersTrack"></div>
+      <button type="button" class="partners-nav prev" id="partnersPrev" aria-label="Partes anteriores">‹</button>
+      <button type="button" class="partners-nav next" id="partnersNext" aria-label="Próximas partes">›</button>
+    </div>
+    <p class="section-empty wrap" id="partnersEmpty" hidden>Nenhum parceiro publicado ainda.</p>
+  </section>
+
 </main>
 
 <footer id="contato" class="main-footer">
@@ -405,9 +448,17 @@
     <label><input type="checkbox" id="secReviews"> Mostrar avaliações</label>
     <label><input type="checkbox" id="secLocation"> Mostrar localização</label>
     <label><input type="checkbox" id="secCta"> Mostrar CTA final</label>
+    <label><input type="checkbox" id="secTeam"> Mostrar seção Nossa equipe</label>
+    <label><input type="checkbox" id="secPartners"> Mostrar seção Parceiros</label>
     <h4>Animações</h4>
     <label><input type="checkbox" id="fAnim"> Ativar animações (revelação, parallax e scrubbing)</label>
-    <p style="font-size:.78rem;color:var(--muted);margin:4px 0 0">Quem pediu menos movimento no sistema sempre vê a versão sem animações.</p>
+    <div class="row">
+      <div><label for="fAnimSpeed">Velocidade</label><input type="number" id="fAnimSpeed" step="0.1" min="0.3" max="3" placeholder="1"></div>
+      <div><label for="fAnimIntensity">Intensidade</label><input type="number" id="fAnimIntensity" step="0.1" min="0" max="2" placeholder="1"></div>
+    </div>
+    <label for="fAnimMode">Entrada da animação</label>
+    <select id="fAnimMode"><option value="up">subir</option><option value="fade">aparecer</option><option value="right">da direita</option></select>
+    <p style="font-size:.78rem;color:var(--muted);margin:4px 0 0">Quem pediu menos movimento no sistema sempre vê a versão sem animações. Sem GSAP/Lottie/vídeo pesado; efeitos leves. (Pré-visualização antes de publicar ainda não disponível.)</p>
     <h4>SEO da página inicial</h4>
     <label for="fSeoTitle">Título da página</label><input type="text" id="fSeoTitle">
     <label for="fSeoDesc">Meta description</label><textarea id="fSeoDesc" rows="2"></textarea>
@@ -433,6 +484,23 @@
       <div><label for="fT360ZoomMin">Zoom mínimo (FOV)</label><input type="number" id="fT360ZoomMin" step="1" min="10" max="120" placeholder="35"></div>
       <div><label for="fT360ZoomMax">Zoom máximo (FOV)</label><input type="number" id="fT360ZoomMax" step="1" min="20" max="140" placeholder="100"></div>
     </div>
+
+    <h4>Nossa equipe — profissionais</h4>
+    <p style="font-size:.78rem;color:var(--muted);margin:4px 0 10px">Estrelas são informadas por você, não são avaliações de clientes. Sem profissionais inventados. Campo vazio preserva o texto.</p>
+    <label for="fTeamK">Rótulo da seção</label><input type="text" id="fTeamK">
+    <label for="fTeamT">Título da seção</label><input type="text" id="fTeamT">
+    <label for="fTeamX">Texto da seção</label><textarea id="fTeamX" rows="2"></textarea>
+    <div id="teamAdmin"></div>
+    <button type="button" class="btn" id="teamAdd" style="margin-top:10px">+ Adicionar profissional</button>
+
+    <h4>Parceiros e empresas parceiras</h4>
+    <p style="font-size:.78rem;color:var(--muted);margin:4px 0 10px">Apenas logos com autorização. Proporção preservada. Sem marcas inventadas.</p>
+    <label for="fPartnersK">Rótulo da seção</label><input type="text" id="fPartnersK">
+    <label for="fPartnersT">Título da seção</label><input type="text" id="fPartnersT">
+    <label for="fPartnersX">Texto da seção</label><textarea id="fPartnersX" rows="2"></textarea>
+    <div id="partnersAdmin"></div>
+    <button type="button" class="btn" id="partnerAdd" style="margin-top:10px">+ Adicionar parceiro</button>
+
     <h4>Pontos interativos (hotspots)</h4>
     <div id="hotspotsAdmin"></div>
     <button type="button" class="btn" id="hotspotAdd" style="margin-top:10px">+ Adicionar ponto</button>
@@ -444,8 +512,8 @@
 
 <script type="application/json" id="cfg">{"name":"Igor Auto Elétrica","blue":"#0b2035","yellow":"#f2a51a","phone":"5584981303652","logo":"","pano":"","banner":"","heroTitle":"ENERGIA PARA SEGUIR EM FRENTE.","heroText":"Diagnóstico cuidadoso, serviço de confiança e atenção aos detalhes para seu veículo continuar em movimento.","btn":"Fale conosco","btnLink":"","insta":"@igor_auto.eletrica","reviewsUrl":"","footer":"Atendimento em elétrica automotiva em Nova Esperança, Parnamirim - RN.","services":"Elétrica automotiva | Diagnóstico e reparos nos sistemas elétricos do veículo.\nAlternadores | Verificação e manutenção do sistema de carga.\nMotor de partida | Diagnóstico e manutenção do sistema de partida.\nFaróis e iluminação | Verificação e reparos na iluminação automotiva.\nPeças automotivas | Peças e componentes para o sistema elétrico."}</script>
 
-<script src="assets/js/site.js?v=20261209" defer></script>
-<script src="assets/js/motion.js?v=20261209" defer></script>
+<script src="assets/js/site.js?v=20261210" defer></script>
+<script src="assets/js/motion.js?v=20261210" defer></script>
 <script>document.getElementById('year').textContent=new Date().getFullYear();</script>
 </body>
 </html>
