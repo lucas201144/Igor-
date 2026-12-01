@@ -47,3 +47,34 @@
 #login input::placeholder{color:#7d8894;opacity:1}
 #lgMsg{color:#ff8f85;font-size:.85rem;min-height:1.4em;margin-top:8px}
 #login .btn{background:var(--amber);color:var(--on-amber);border:1px solid transparent}
+
+/* --- Clean Premium polish da área restrita (#panel/#login); sem tocar JS/dados/auth --- */
+#panel{background:rgba(4,12,20,.78)}
+#panel>div{
+  background:linear-gradient(180deg,#0d151e,#080d13);
+  border:1px solid var(--line);border-top:3px solid var(--amber);
+  max-width:880px;border-radius:var(--radius-lg);box-shadow:var(--shadow-lg);color:var(--ink);
+}
+#panel h3{font-size:1.35rem;letter-spacing:-.01em;color:var(--ink)}
+#panel h4{
+  margin-top:30px;padding-top:18px;border-top:1px solid var(--line);
+  font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:var(--amber-soft);
+}
+#panel label{margin:16px 0 6px;font-weight:700;font-size:.84rem;color:var(--ink-soft)}
+#panel label:has(input[type=checkbox]){display:flex;align-items:center;gap:9px;margin-top:10px;font-weight:600;color:var(--ink)}
+#panel input[type=text],#panel input[type=password],#panel input[type=email],#panel input[type=number],#panel textarea,#panel select,#pw,#panel input[type=url]{
+  background:#0a1119;color:var(--ink);border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:11px 13px;font-size:.92rem;
+}
+#panel input:focus-visible,#panel textarea:focus-visible,#panel select:focus-visible,#pw:focus-visible{outline:3px solid var(--amber);outline-offset:1px;border-color:var(--amber)}
+#panel input::placeholder,#panel textarea::placeholder,#pw::placeholder{color:#7d8894;opacity:1}
+#panel .row{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+#panel .row>div{min-width:0}
+#panel .cms-row,.hotspot-row{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:12px}
+#panel .cms-row-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#panel button{min-height:44px;border-radius:999px;font-weight:800}
+#panel #save{background:var(--amber);color:var(--on-amber);border:1px solid transparent}
+#panel button#close{background:var(--paper-2);color:var(--ink);border:1px solid var(--paper-3)}
+#panel #msg{margin-top:14px;padding:10px 12px;border-radius:10px;font-size:.85rem;line-height:1.6;background:rgba(255,255,255,.04)}
+#panel input[type=file]{font-size:.82rem;color:var(--muted)}
+#panel .btn{border-radius:999px}
+@media(max-width:620px){ #panel .row{grid-template-columns:1fr} #panel{padding:0} #panel>div{border-radius:0;min-height:100%;max-width:none} }
