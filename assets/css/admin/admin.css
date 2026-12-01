@@ -1,7 +1,80 @@
-/* Administracao Igor Auto Eletrica - Clean Premium. Sem segredos. Sem site publico. */
-@import url("admin-layout.css");
-@import url("admin-sidebar.css");
-@import url("admin-header.css");
-@import url("admin-dashboard.css");
-@import url("admin-components.css");
-@import url("admin-responsive.css");
+/* ==========================================================================
+   ADM Igor Auto Elétrica — painel profissional (aplicado). Navy + âmbar.
+   Não toca auth. Não production. Sem dado inventado. #panel preservado.
+   ========================================================================== */
+:root{--a-navy:#0B2035;--a-navy2:#081522;--a-ink:#eef3f7;--a-muted:#94a3b1;--a-amber:#F2A51A;--a-on-amber:#111820;--a-line:rgba(255,255,255,.12);--a-card:#0d151e;--a-bg:#080d13;--a-radius:14px}
+
+/* fundo + central */
+#panel{position:fixed;inset:0;z-index:140;display:none;overflow:auto;padding:clamp(12px,3vw,32px);background:var(--a-bg);overscroll-behavior:contain}
+#panel>div.admin-panel-inner{
+  display:grid;grid-template-columns:250px minmax(0,1fr);gap:18px;max-width:1180px;margin-inline:auto;min-height:calc(100vh - 2*clamp(12px,3vw,32px));
+  background:var(--a-card);color:var(--a-ink);border:1px solid var(--a-line);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.5);padding:18px;
+}
+
+/* header central */
+.admin-header{grid-column:1 / -1;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 4px 14px;border-bottom:1px solid var(--a-line);margin-bottom:4px}
+.admin-header h3{margin:0;font-size:1.15rem;color:var(--a-ink)}
+.admin-kicker{margin:0 0 4px;font-size:.66rem;letter-spacing:.18em;text-transform:uppercase;color:var(--a-amber)}
+.admin-user{display:flex;align-items:center;gap:9px;color:var(--a-muted);font-size:.82rem}
+.admin-avatar{width:32px;height:32px;border-radius:50%;background:var(--a-amber);color:var(--a-on-amber);display:grid;place-items:center;font-weight:800;font-size:.7rem}
+
+/* sidebar navy */
+.admin-sidebar{background:var(--a-navy2);border:1px solid var(--a-line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:5px;position:sticky;top:12px;align-self:start}
+.admin-nav{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:transparent;color:#b8c4d0;border:1px solid transparent;border-radius:9px;padding:10px 11px;font-weight:700;font-size:.86rem;cursor:pointer;transition:background .15s,color .15s,border-color .15s;min-height:40px}
+.admin-nav:hover{background:rgba(255,255,255,.06);color:var(--a-ink)}
+.admin-nav.is-active{background:var(--a-amber);color:var(--a-on-amber);border-color:var(--a-amber)}
+.admin-nav:focus-visible{outline:3px solid var(--a-amber);outline-offset:1px}
+
+/* módulos / cards */
+.admin-module{min-width:0;background:var(--a-bg);border:1px solid var(--a-line);border-radius:var(--a-radius);padding:14px;margin-top:14px}
+.admin-module h4{margin:0 0 8px;padding:0;border:0;font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--a-amber)}
+.admin-dashboard .admin-shortcuts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+.admin-dashboard .admin-shortcuts .admin-nav{border:1px solid var(--a-line);border-radius:9px;background:var(--a-navy2)}
+.admin-empty{color:var(--a-muted);font-size:.85rem}
+.admin-panel-inner>*:not(.admin-sidebar):not(.admin-header){min-width:0}
+
+/* preservar funcionalidade existente do painel (ids) com estilo limpo */
+#panel h4{margin:24px 0 0;padding-top:14px;border-top:1px solid var(--a-line);font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--a-amber)}
+#panel h4:first-of-type{margin-top:14px}
+#panel label{display:block;margin:14px 0 6px;font-weight:700;font-size:.84rem;color:#cdd6df}
+#panel label:has(input[type=checkbox]){display:flex;align-items:center;gap:9px;margin-top:10px;font-weight:600}
+#panel input[type=text],#panel input[type=password],#panel input[type=email],#panel input[type=number],#panel input[type=url],#panel textarea,#panel select,#pw,#panel input[type=color]{
+  width:100%;padding:11px 13px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:#0a1119;color:var(--a-ink);font:inherit;font-size:.92rem;min-width:0}
+#panel input[type=color]{width:64px;height:40px;padding:0}
+#panel input:focus-visible,#panel textarea:focus-visible,#panel select:focus-visible,#pw:focus-visible{outline:3px solid var(--a-amber);outline-offset:1px;border-color:var(--a-amber)}
+#panel input::placeholder,#panel textarea::placeholder,#pw::placeholder{color:#7d8894;opacity:1}
+#panel .row{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+#panel .row>div{min-width:0}
+#panel input[type=file]{display:block;width:100%;font-size:.82rem;color:var(--a-muted)}
+#panel .cms-row,.hotspot-row{background:rgba(255,255,255,.03);border:1px solid var(--a-line);border-radius:12px;padding:12px;margin-top:10px}
+#panel .cms-row-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#panel button{min-height:44px;border-radius:999px;font-weight:800;cursor:pointer}
+#panel button:focus-visible{outline:3px solid var(--a-amber);outline-offset:2px}
+#panel #save{background:var(--a-amber);color:var(--a-on-amber);border:1px solid transparent}
+#panel button#close{background:var(--a-navy2);color:var(--a-ink);border:1px solid var(--a-line)}
+#panel #msg{margin-top:14px;padding:10px 12px;border-radius:10px;font-size:.85rem;line-height:1.6;background:rgba(255,255,255,.04);color:var(--a-ink)}
+#panel .btn{border-radius:999px}
+
+/* login (não altera auth) */
+#login{background:rgba(4,12,20,.72);backdrop-filter:blur(4px)}
+#login>div{background:var(--a-card);color:var(--a-ink);border:1px solid var(--a-line);border-radius:16px;border-top:3px solid var(--a-amber);box-shadow:0 24px 60px rgba(0,0,0,.5);max-width:380px;width:100%;padding:24px}
+#login h3{color:var(--a-ink);margin:0 0 6px}
+#login input{background:#0a1119;color:var(--a-ink);border:1px solid rgba(255,255,255,.2);border-radius:10px;width:100%;padding:12px;margin-bottom:8px;font:inherit}
+#login input::placeholder{color:#7d8894;opacity:1}
+#lgMsg{color:#ff8f85;font-size:.85rem;min-height:1.4em;margin-top:8px}
+#login .btn{background:var(--a-amber);color:var(--a-on-amber);border:1px solid transparent;border-radius:999px}
+
+/* reduced motion */
+@media(prefers-reduced-motion:reduce){#panel *,.admin-nav{transition:none!important}}
+
+/* mobile */
+@media(max-width:860px){
+  #panel>div.admin-panel-inner{grid-template-columns:1fr;gap:12px;border-radius:12px}
+  .admin-sidebar{position:static;flex-direction:row;flex-wrap:wrap;gap:6px}
+  .admin-nav{width:auto;flex:1 1 auto}
+  .admin-header{flex-direction:column;align-items:flex-start}
+  #panel .row{grid-template-columns:1fr}
+  #panel{padding:0}#panel>div.admin-panel-inner{border-radius:0;min-height:100%;max-width:none}
+  #panel input,#panel textarea{font-size:16px}
+  #login{padding:16px!important}#login>div{width:100%;max-width:380px;padding:20px!important}
+}

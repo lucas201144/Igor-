@@ -1,8 +1,0 @@
-/* Administracao Igor Auto Eletrica - Clean Premium. Sem segredos. Sem site publico. */
-@media(max-width:620px){
-#panel{padding:0}
-#panel>div{min-height:100%;max-width:none;border-radius:0;padding:20px 16px calc(24px + env(safe-area-inset-bottom,0px))}
-#panel input,#panel textarea{font-size:16px}
-#login{padding:16px!important}
-#login>div{width:100%;max-width:380px;padding:20px!important}
-}
