@@ -1,0 +1,49 @@
+/* Administracao Igor Auto Eletrica - Clean Premium. Sem segredos. Sem site publico. */
+#login>div,#panel>div{
+  background:var(--paper);color:var(--ink);
+  border:1px solid var(--paper-3);
+  box-shadow:var(--shadow-lg);
+}
+#panel{
+  position:fixed;inset:0;z-index:140;
+  display:none;overflow:auto;
+  padding:clamp(12px,4vw,40px);
+  background:rgba(4,12,20,.7);
+  backdrop-filter:blur(4px);
+  overscroll-behavior:contain;
+}
+#panel>div{
+  width:100%;max-width:520px;margin-inline:auto;
+  padding:clamp(20px,3vw,30px);
+  border-radius:var(--radius-lg);
+  border-top:4px solid var(--amber);
+}
+#panel h3{margin:0 0 4px;font-size:1.3rem;color:var(--ink)}
+#panel h4{
+  margin:26px 0 0;padding-top:16px;
+  border-top:1px solid var(--line);
+  font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--amber-soft);
+}
+#panel label{display:block;margin:14px 0 5px;font-weight:700;font-size:.82rem;color:var(--ink-soft)}
+#panel input[type=text],#panel input[type=password],#panel input[type=email],#panel textarea,#pw{
+  width:100%;padding:11px 13px;border-radius:9px;
+  border:1px solid rgba(255,255,255,.2);
+  background:#0a1119;color:var(--ink);font:inherit;font-size:.92rem;
+}
+#panel input::placeholder,#panel textarea::placeholder,#pw::placeholder{color:#7d8894;opacity:1}
+#panel input[type=color]{width:64px;height:40px;border:0;background:none;padding:0}
+#panel input[type=file]{display:block;width:100%;font-size:.82rem;color:var(--ink-soft)}
+#panel .row{display:flex;gap:16px;flex-wrap:wrap}
+#panel .row>div{flex:1 1 120px;min-width:0}
+#panel #msg{font-size:.85rem;margin-top:12px;line-height:1.6}
+#panel button{min-height:44px}
+#panel button#close{background:var(--paper-2);color:var(--ink);border:1px solid var(--paper-3)}
+
+#login{background:rgba(4,12,20,.72);backdrop-filter:blur(4px)}
+#login>div{border-radius:var(--radius-lg);border-top:4px solid var(--amber)}
+#login h3{color:var(--ink);margin:0 0 6px}
+#login input{background:#0a1119;color:var(--ink);border:1px solid rgba(255,255,255,.2)}
+#login input::placeholder{color:#7d8894;opacity:1}
+#lgMsg{color:#ff8f85;font-size:.85rem;min-height:1.4em;margin-top:8px}
+#login .btn{background:var(--amber);color:var(--on-amber);border:1px solid transparent}
