@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/site.css?v=20261211">
-<link rel="stylesheet" href="assets/css/admin/admin.css?v=20261212">
+<link rel="stylesheet" href="assets/css/admin/admin.css?v=20261213">
 <link rel="preload" as="image" href="assets/images/hero-oficina.jpg" fetchpriority="high">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230B2035'/%3E%3Crect x='1.5' y='1.5' width='61' height='61' rx='10' fill='none' stroke='%23ffffff' stroke-opacity='.18'/%3E%3Ctext x='50%25' y='33' text-anchor='middle' font-family='Manrope,sans-serif' font-weight='800' font-size='24' fill='%23ffffff'%3EIG%3C/text%3E%3Ctext x='50%25' y='50' text-anchor='middle' font-family='Manrope,sans-serif' font-weight='800' font-size='11' letter-spacing='1.5' fill='%23F2A51A'%3EAE%3C/text%3E%3C/svg%3E">
 
@@ -406,8 +406,19 @@
 </div>
 
 <div id="panel">
-  <div>
+  <div class="admin-panel-inner admin-shell">
     <h3>Painel do site</h3>
+    <nav class="admin-sidebar" aria-label="Módulos administrativos">
+      <button type="button" class="admin-nav" data-target="Topo">Visão geral</button>
+      <button type="button" class="admin-nav" data-target="Banner">Página inicial</button>
+      <button type="button" class="admin-nav" data-target="Serviços">Serviços</button>
+      <button type="button" class="admin-nav" data-target="Nossa equipe - profissionais">Equipe</button>
+      <button type="button" class="admin-nav" data-target="Parceiros e empresas parceiras">Parceiros</button>
+      <button type="button" class="admin-nav" data-target="Galeria de fotos">Galeria</button>
+      <button type="button" class="admin-nav" data-target="Experiência 360° - showroom">Tour 360°</button>
+      <button type="button" class="admin-nav" data-target="Visual">Aparência</button>
+      <button type="button" class="admin-nav" data-target="Contato e redes">Contatos</button>
+    </nav>
     <h4>Topo</h4>
     <label for="fName">Nome da oficina</label><input type="text" id="fName">
     <label for="fLogo">Logo</label><input type="file" id="fLogo" accept="image/*">
@@ -528,7 +539,7 @@
 <script type="application/json" id="cfg">{"name":"Igor Auto Elétrica","blue":"#0b2035","yellow":"#f2a51a","phone":"5584981303652","logo":"","pano":"","banner":"","heroTitle":"ENERGIA PARA SEGUIR EM FRENTE.","heroText":"Diagnóstico cuidadoso, serviço de confiança e atenção aos detalhes para seu veículo continuar em movimento.","btn":"Fale conosco","btnLink":"","insta":"@igor_auto.eletrica","reviewsUrl":"","footer":"Atendimento em elétrica automotiva em Nova Esperança, Parnamirim - RN.","services":"Elétrica automotiva | Diagnóstico e reparos nos sistemas elétricos do veículo.\nAlternadores | Verificação e manutenção do sistema de carga.\nMotor de partida | Diagnóstico e manutenção do sistema de partida.\nFaróis e iluminação | Verificação e reparos na iluminação automotiva.\nPeças automotivas | Peças e componentes para o sistema elétrico."}</script>
 
 <script src="assets/js/site.js?v=20261211" defer></script>
-<script src="assets/js/admin/admin.js?v=20261211" defer></script>
+<script src="assets/js/admin/admin.js?v=20261213" defer></script>
 <script src="assets/js/motion.js?v=20261211" defer></script>
 <script>document.getElementById('year').textContent=new Date().getFullYear();</script>
 </body>

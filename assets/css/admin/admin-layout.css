@@ -1,2 +1,26 @@
 /* Administracao Igor Auto Eletrica - Clean Premium. Sem segredos. Sem site publico. */
-/* Layout admin - Etapa 2. */
+/* Layout admin — menu lateral real; preserva #panel/#login + ids + funcionalidade. */
+#panel.admin-shell,#panel>div.admin-panel-inner{ }
+#panel>div.admin-panel-inner{
+  display:grid;grid-template-columns:220px minmax(0,1fr);gap:22px;max-width:1120px;align-items:start;
+}
+.admin-panel-inner>h3{grid-column:1 / -1;margin-bottom:0}
+.admin-sidebar{
+  position:sticky;top:16px;display:flex;flex-direction:column;gap:4px;
+  background:#0a1119;border:1px solid var(--line);border-radius:12px;padding:10px;min-width:0;
+}
+.admin-sidebar .admin-nav{
+  text-align:left;background:transparent;color:var(--ink-soft);border:1px solid transparent;border-radius:9px;
+  padding:9px 11px;font-size:.82rem;font-weight:700;cursor:pointer;min-height:40px;transition:background .15s,color .15s,border-color .15s;
+}
+.admin-sidebar .admin-nav:hover{background:rgba(255,255,255,.05);color:var(--ink)}
+.admin-sidebar .admin-nav.is-active{background:var(--amber);color:var(--on-amber);border-color:var(--amber)}
+.admin-sidebar .admin-nav:focus-visible{outline:3px solid var(--amber);outline-offset:1px}
+/* conteúdo dos módulos em coluna própria */
+.admin-panel-inner>*:not(.admin-sidebar):not(h3){min-width:0}
+
+@media(max-width:860px){
+  #panel>div.admin-panel-inner{grid-template-columns:1fr;gap:14px}
+  .admin-sidebar{position:static;flex-direction:row;flex-wrap:wrap;gap:6px}
+  .admin-sidebar .admin-nav{flex:1 1 auto}
+}
