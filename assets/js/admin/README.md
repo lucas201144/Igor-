@@ -4,19 +4,28 @@ O painel é o `#panel` embutido em `index.html`. Não existe um segundo admin.
 
 ## Responsabilidades
 
-- `admin.js` — interface do painel:
+- `admin.js` — interface do painel (UI-only):
   - navegação entre os 11 módulos (um `<section class="admin-module" data-module="...">` por módulo);
   - menu em quatro grupos: Principal, Conteúdo, Mídia e Configuração;
   - título profissional visível em cada módulo e título da aba sincronizado;
   - sidebar recolhível (desktop) e drawer (mobile);
   - cabeçalho com módulo atual e e-mail real da sessão;
-  - dashboard com contagens derivadas do CMS;
-  - prévias de serviços, galeria, cores e links de contato;
-  - validação de formulário, confirmação de exclusão e mensagens.
-- `../site.js` — continua sendo a única camada de dados/autenticação:
+  - dashboard com contagens derivadas do CMS e estado do conteúdo;
+  - **MAPA DO SITE** com estrutura real e atalhos;
+  - **ONDE APARECE NO SITE** em toda configuração editável: prévia, página, seção, `VISUALIZAR NO SITE`, `EDITAR ESTA SEÇÃO`, `PRÉ-VISUALIZAR`, `Voltar para edição`;
+  - prévias de serviços, galeria, cores, logo/banner, pano 360° e links de contato;
+  - validação de formulário, confirmação de exclusão e mensagens;
+  - restauração de cores e exportação de backup JSON.
+- `../site.js` — continua sendo a camada de dados/autenticação:
   - `#login`, `#lgGo`, `app_metadata.role === 'admin'`;
   - `openPanel`, `saveCloudConfig`, `uploadImage`, `apply`, `fields`;
-  - leitura/gravação de `site_config` (`id=main`) e upload em `site-assets`.
+  - leitura/gravação de `site_config` (`id=main`) e upload em `site-assets`;
+  - serviços estruturados com imagem/previousImage/ordem/active, preservando fallback legado;
+  - evento `igor:saved` após Supabase confirmar; `motion` evento `igor:motion`.
+
+## Serviços
+
+Cada card `.svc-row` tem `svc-name`, `svc-desc`, `svc-image`, `svc-previous-image`, `svc-photo-file`, `svc-active`, ordem e remoção. Upload `kind="service"` usa `site-assets/service`. A troca altera somente aquele serviço. `#fSvc` é mantido sincronizado como campo legado oculto; `cfg.services` pode ser string legada ou array de objetos.
 
 ## Regras preservadas
 
@@ -25,6 +34,7 @@ O painel é o `#panel` embutido em `index.html`. Não existe um segundo admin.
 - Nenhuma mudança de RLS, tabela ou bucket.
 - Nenhum dado, review, profissional ou parceiro inventado.
 - `#save` e `#close` continuam com os mesmos IDs e o mesmo comportamento de `site.js`.
+- 51 IDs de campo originais preservados; IDs adicionados são reais.
 
 ## Por que não há 11 arquivos JS
 

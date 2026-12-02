@@ -191,15 +191,31 @@
     if (node) node.textContent = String(value);
   }
 
+  function currentServices() {
+    try {
+      if (typeof collectServices === 'function') return collectServices();
+    } catch (e) { /* fallback */ }
+    var field = $('fSvc');
+    return field ? parseServiceLines(field.value).map(function (service) {
+      return { name: service.name, description: service.description, image: '', previousImage: '', active: true };
+    }) : [];
+  }
+
+  function activeServices(list) {
+    return (list || []).filter(function (service) { return service.active !== false; });
+  }
+
   function refreshStats() {
-    var format = $('fSvc');
-    var serviceCount = format ? parseServiceLines(format.value).length : 0;
-    setStat('services', serviceCount || 5);
+    var services = currentServices();
+    var serviceCount = activeServices(services).length;
+    if (!services.length) serviceCount = 5; // cinco serviços padrão como proteção
+    setStat('services', serviceCount);
     setStat('team', qsa('#teamAdmin .cms-row').length);
     setStat('partners', qsa('#partnersAdmin .cms-row').length);
     setStat('hotspots', qsa('#hotspotsAdmin .hotspot-row').length);
     setStat('gallery', countGallery());
     refreshSiteStatus();
+    injectWhereButtons();
   }
 
   function formatDateTime(value) {
@@ -289,16 +305,16 @@
   }
 
   function refreshServicesPreview() {
-    var field = $('fSvc');
     var host = $('servicesPreview');
     var empty = $('servicesAdminEmpty');
     var count = $('servicesAdminCount');
     if (!host) return;
 
-    var services = field ? parseServiceLines(field.value) : [];
+    var services = currentServices();
+    var active = activeServices(services);
     host.replaceChildren();
 
-    services.forEach(function (service) {
+    active.forEach(function (service) {
       var item = document.createElement('li');
       var name = document.createElement('strong');
       name.textContent = service.name || 'Serviço sem título';
@@ -308,10 +324,16 @@
         description.textContent = service.description;
         item.appendChild(description);
       }
+      if (service.image) {
+        var state = document.createElement('span');
+        state.className = 'svc-preview-image-state';
+        state.textContent = 'Imagem própria';
+        item.appendChild(state);
+      }
       host.appendChild(item);
     });
 
-    if (count) count.textContent = String(services.length);
+    if (count) count.textContent = String(active.length);
     if (empty) empty.hidden = services.length > 0;
   }
 
@@ -617,6 +639,236 @@
     if (hotspotsAdminEmpty) hotspotsAdminEmpty.hidden = qsa('#hotspotsAdmin .hotspot-row').length > 0;
   }
 
+  var SITE_MAP = [
+    { name: 'Cabeçalho', page: 'index.html', target: 'cabecalho', module: 'inicio', note: 'Nome, logo e acesso da marca.' },
+    { name: 'Banner principal', page: 'index.html', target: 'conteudo', module: 'inicio', note: 'Imagem, título, texto e botão.' },
+    { name: 'Sobre a empresa', page: 'index.html', target: 'intro', module: 'configuracoes', note: 'Rótulo, título e texto da apresentação.' },
+    { name: 'Serviços', page: 'index.html', target: 'servicos', module: 'servicos', note: 'Cards individuais com imagem, ordem e estado.' },
+    { name: 'Equipe', page: 'index.html', target: 'equipe', module: 'equipe', note: 'Profissionais reais e fotos.' },
+    { name: 'Avaliações', page: 'index.html', target: 'avaliacoes', module: 'avaliacoes', note: 'Link real do Google.' },
+    { name: 'Parceiros', page: 'index.html', target: 'parceiros', module: 'parceiros', note: 'Logos e marquee.' },
+    { name: 'Galeria', page: 'galeria.html', target: '', module: 'galeria', note: 'Fotos publicadas.' },
+    { name: 'Tour 360°', page: 'index.html', target: 'visita360', module: 'tour360', note: 'Panorama e hotspots.' },
+    { name: 'Contato', page: 'index.html', target: 'contato', module: 'contatos', note: 'WhatsApp, rodapé e canais.' },
+    { name: 'Localização', page: 'index.html', target: 'localizacao', module: 'contatos', note: 'Endereço e mapa.' },
+    { name: 'Rodapé', page: 'index.html', target: 'contato', module: 'contatos', note: 'Texto, contato e redes.' }
+  ];
+
+  function publicPageForModule(module) {
+    if (module === 'galeria') return 'galeria.html';
+    if (module === 'avaliacoes') return 'index.html';
+    if (module === 'servicos') return 'index.html';
+    return 'index.html';
+  }
+
+  function publicTargetFor(fieldId, module) {
+    fieldId = fieldId || '';
+    if (fieldId === 'fName' || fieldId === 'fLogo' || fieldId === 'fBlue' || fieldId === 'fYellow') return 'cabecalho';
+    if (fieldId === 'fFoot' || fieldId === 'fInsta') return 'contato';
+    if (fieldId === 'fPhone') return 'contato';
+    if (fieldId === 'fAdrB' || fieldId === 'fAdrT' || fieldId === 'fAdrMap' || fieldId === 'fAdr') return 'localizacao';
+    if (fieldId === 'fReviews') return 'avaliacoes';
+    if (fieldId === 'fSvc' || fieldId.indexOf('svc-') === 0) return 'servicos';
+    if (fieldId === 'fSK' || fieldId === 'fST' || fieldId === 'fSX' || fieldId === 'secServices') return 'servicos';
+    if (fieldId === 'fIK' || fieldId === 'fIT' || fieldId === 'fIX' || fieldId === 'secIntro') return 'intro';
+    if (fieldId === 'fStK' || fieldId === 'fStT' || fieldId === 'fStX' || fieldId === 'secStory') return 'processo';
+    if (fieldId === 'fSpK' || fieldId === 'fSpT' || fieldId === 'fSpX' || fieldId === 'secSpace') return 'tour';
+    if (fieldId === 'fRvK' || fieldId === 'fRvT' || fieldId === 'fRvX' || fieldId === 'secReviews') return 'avaliacoes';
+    if (fieldId === 'fLcK' || fieldId === 'fLcT' || fieldId === 'secLocation') return 'localizacao';
+    if (fieldId === 'fCtaK' || fieldId === 'fCtaT' || fieldId === 'fCtaX' || fieldId === 'fCtaBtn' || fieldId === 'secCta') return 'cta';
+    if (fieldId === 'fTeamK' || fieldId === 'fTeamT' || fieldId === 'fTeamX' || fieldId === 'secTeam') return 'equipe';
+    if (fieldId === 'fPartnersK' || fieldId === 'fPartnersT' || fieldId === 'fPartnersX' || fieldId === 'secPartners') return 'parceiros';
+    if (fieldId === 'fPano' || fieldId.indexOf('fT360') === 0 || fieldId === 't360Enabled' || fieldId === 't360ShowHotspots' || fieldId === 'secTour360') return 'visita360';
+    if (fieldId === 'fSeoTitle' || fieldId === 'fSeoDesc') return '';
+    if (module === 'galeria') return '';
+    if (module === 'equipe') return 'equipe';
+    if (module === 'parceiros') return 'parceiros';
+    if (module === 'avaliacoes') return 'avaliacoes';
+    if (module === 'contatos') return 'contato';
+    if (module === 'inicio') return 'conteudo';
+    if (module === 'servicos') return 'servicos';
+    if (module === 'aparencia') return 'cabecalho';
+    if (module === 'tour360') return 'visita360';
+    if (module === 'configuracoes') return 'conteudo';
+    return '';
+  }
+
+  function publicSectionFor(module, target) {
+    if (target === 'cabecalho') return 'Cabeçalho';
+    if (target === 'conteudo') return 'Banner principal';
+    if (target === 'intro') return 'Sobre a empresa';
+    if (target === 'servicos') return 'Serviços';
+    if (target === 'processo') return 'Processo';
+    if (target === 'tour') return 'Espaço';
+    if (target === 'avaliacoes') return 'Avaliações';
+    if (target === 'localizacao') return 'Localização';
+    if (target === 'cta') return 'CTA final';
+    if (target === 'equipe') return 'Equipe';
+    if (target === 'parceiros') return 'Parceiros';
+    if (target === 'visita360') return 'Tour 360°';
+    if (target === 'contato') return 'Contato / Rodapé';
+    if (module === 'galeria') return 'Galeria';
+    return META[module] ? META[module].title : module;
+  }
+
+  function renderSiteMap() {
+    var host = $('siteMapList'); if (!host) return;
+    host.replaceChildren();
+    SITE_MAP.forEach(function (item) {
+      var card = document.createElement('article');
+      card.className = 'site-map-item';
+      var title = document.createElement('h6'); title.textContent = item.name;
+      var meta = document.createElement('span'); meta.textContent = item.note;
+      var actions = document.createElement('div'); actions.className = 'site-map-actions';
+      var view = document.createElement('button'); view.type = 'button'; view.className = 'btn admin-btn-ghost'; view.textContent = 'VISUALIZAR NO SITE';
+      view.addEventListener('click', function () { openPublicTarget(item.page, item.target); });
+      var edit = document.createElement('button'); edit.type = 'button'; edit.className = 'btn admin-btn-primary'; edit.textContent = 'EDITAR ESTA SEÇÃO';
+      edit.addEventListener('click', function () { setActive(item.module); });
+      var where = document.createElement('small'); where.textContent = 'ADM → ' + (META[item.module] ? META[item.module].title : item.module);
+      actions.append(view, edit);
+      card.append(title, meta, where, actions);
+      host.appendChild(card);
+    });
+  }
+
+  function editableElementFor(trigger) {
+    var id = trigger.getAttribute('data-where-for');
+    if (id) {
+      var byId = document.getElementById(id);
+      if (byId) return byId;
+      var row = trigger.closest ? trigger.closest('.svc-row, .cms-row, .hotspot-row') : null;
+      if (row) {
+        var byClass = row.querySelector('.' + id);
+        if (byClass) return byClass;
+      }
+    }
+    return trigger;
+  }
+
+  function labelText(el, trigger) {
+    var id = el && el.id;
+    var label = id ? document.querySelector('label[for="' + id + '"]') : null;
+    if (!label && el && el.closest) label = el.closest('label');
+    if (label) {
+      var copy = label.cloneNode(true);
+      var btn = copy.querySelector('.where-toggle'); if (btn) btn.remove();
+      var value = copy.textContent.trim();
+      if (value) return value;
+    }
+    if (el && el.classList) {
+      if (el.classList.contains('svc-name')) return 'Título do serviço';
+      if (el.classList.contains('svc-desc')) return 'Descrição do serviço';
+      if (el.classList.contains('svc-active')) return 'Ativar serviço';
+      if (el.classList.contains('svc-image')) return 'Imagem do serviço';
+      if (el.classList.contains('svc-photo-file')) return 'Enviar nova imagem';
+      if (el.classList.contains('svc-previous-image')) return 'Imagem anterior';
+    }
+    if (el && el.parentElement) {
+      var siblingLabel = el.parentElement.querySelector('label');
+      if (siblingLabel && siblingLabel.textContent.trim()) return siblingLabel.textContent.trim();
+    }
+    if (el && el.getAttribute && el.getAttribute('aria-label')) return el.getAttribute('aria-label');
+    if (el && el.getAttribute && el.getAttribute('placeholder')) return el.getAttribute('placeholder');
+    if (id) return id;
+    var row = trigger && trigger.closest ? trigger.closest('.svc-row,.cms-row,.hotspot-row') : null;
+    if (row) {
+      var name = row.querySelector('.svc-name,.tm-name,.pt-name,.hs-title');
+      if (name && name.value.trim()) return name.value.trim();
+    }
+    return 'Configuração';
+  }
+
+  function fieldValuePreview(el) {
+    if (!el) return '';
+    if (el.type === 'password') return '••••••';
+    if (el.type === 'file') {
+      var files = el.files ? Array.prototype.slice.call(el.files) : [];
+      return files.length ? files.map(function (f) { return f.name + ' (' + formatBytes(f.size) + ')'; }).join(', ') : 'Nenhum arquivo selecionado.';
+    }
+    if (el.type === 'checkbox') return el.checked ? 'Ativado' : 'Desativado';
+    if (el.tagName === 'SELECT') { var opt = el.options[el.selectedIndex]; return opt ? opt.textContent : ''; }
+    return text(el.value).trim() || 'Campo vazio.';
+  }
+
+  function whereInfoFor(trigger) {
+    var el = editableElementFor(trigger);
+    var section = el.closest ? el.closest('.admin-module') : null;
+    var module = section ? section.getAttribute('data-module') : (trigger.closest('.admin-module') ? trigger.closest('.admin-module').getAttribute('data-module') : 'overview');
+    var fieldId = (el && el.id) || (el && el.className ? String(el.className).split(' ')[0] : '') || trigger.getAttribute('data-where-for') || '';
+    var label = labelText(el, trigger);
+    var target = publicTargetFor(fieldId, module);
+    var page = publicPageForModule(module);
+    if (module === 'galeria') { page = 'galeria.html'; target = ''; }
+    var title = META[module] ? META[module].title : module;
+    return {
+      module: module,
+      label: label,
+      title: title,
+      page: page,
+      target: target,
+      section: publicSectionFor(module, target),
+      path: 'ADM → ' + title + ' → ' + label,
+      value: fieldValuePreview(el),
+      editable: true
+    };
+  }
+
+  function openPublicTarget(page, target) {
+    var url = (page || 'index.html') + (target ? '?highlight=' + encodeURIComponent(target) : '');
+    window.open(url, '_blank', 'noopener');
+  }
+
+  function showWhere(trigger) {
+    var card = $('whereCard'); if (!card) return;
+    var info = whereInfoFor(trigger);
+    $('wherePath').textContent = info.path;
+    $('whereLocation').textContent = 'Página: ' + info.page + ' · Seção: ' + info.section + (info.target ? ' · Identificador: ' + info.target : ' · Sem elemento público específico');
+    $('wherePreview').textContent = info.value;
+    $('whereNote').textContent = info.target ? 'Será destacado temporariamente ao visualizar no site.' : 'Não há elemento público específico; a página abre sem inventar referência.';
+    var view = $('whereView');
+    view.onclick = function () { openPublicTarget(info.page, info.target); };
+    $('whereEdit').onclick = function () { setActive(info.module); if (card.close) card.close(); };
+    $('wherePreviewBtn').onclick = function () { openPublicTarget(info.page, info.target); };
+    $('whereBack').onclick = function () { if (card.close) card.close(); };
+    if (card.showModal) card.showModal(); else card.hidden = false;
+  }
+
+  function injectWhereButtons() {
+    var panel = $('panel'); if (!panel) return;
+    panel.querySelectorAll('.where-toggle[data-where-for]').forEach(function (btn) { btn.remove(); });
+    qsa('#panel input, #panel select, #panel textarea').forEach(function (el) {
+      if (el.type === 'hidden' || el.type === 'button' || el.type === 'submit' || el.type === 'reset' || el.readOnly) return;
+      if (el.id === 'fSvc' || el.id === 'svc-order' || el.closest('#whereCard')) return;
+      if (el.closest('.svc-row') && !el.classList.contains('svc-active')) return; // um botão por serviço
+      var container = el.closest('.admin-field') || el.closest('.admin-check');
+      var row = el.closest('.svc-row, .cms-row, .hotspot-row');
+      if (row) {
+        if (row.querySelector('.where-toggle[data-where-row]')) return;
+        var actions = row.querySelector('.cms-row-actions,.hotspot-row-actions');
+        var btn = makeWhereButton(el.id || (el.className ? String(el.className).split(' ')[0] : 'row'));
+        btn.setAttribute('data-where-row', '1');
+        if (actions) actions.appendChild(btn); else row.appendChild(btn);
+        return;
+      }
+      if (!container) return;
+      if (container.querySelector('.where-toggle')) return;
+      var targetEl = container.querySelector('label') || container;
+      targetEl.insertAdjacentElement('afterend', makeWhereButton(el.id || ''));
+    });
+  }
+
+  function makeWhereButton(forId) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'where-toggle';
+    btn.textContent = 'ONDE APARECE NO SITE';
+    btn.title = 'ONDE APARECE NO SITE';
+    btn.setAttribute('data-where-for', forId);
+    btn.setAttribute('data-where-injected', '1');
+    btn.addEventListener('click', function (event) { event.preventDefault(); event.stopPropagation(); showWhere(btn); });
+    return btn;
+  }
+
   function refreshAll() {
     refreshStats();
     refreshServicesPreview();
@@ -626,6 +878,8 @@
     refreshColors();
     refreshContactLinks();
     refreshEmptyStates();
+    renderSiteMap();
+    injectWhereButtons();
   }
 
   function resetColors() {
@@ -721,13 +975,10 @@
       return fail('No Tour 360°, o zoom mínimo precisa ser menor que o zoom máximo.', 'fT360ZoomMin');
     }
 
-    var services = $('fSvc');
-    if (services) {
-      var lines = parseServiceLines(services.value);
-      for (var i = 0; i < lines.length; i += 1) {
-        if (!lines[i].name) {
-          return fail('A linha ' + lines[i].line + ' dos serviços está sem título. Use "Título | Descrição".', 'fSvc');
-        }
+    var serviceList = currentServices();
+    for (var s = 0; s < serviceList.length; s += 1) {
+      if (!serviceList[s].name) {
+        return fail('O serviço ' + (s + 1) + ' está sem título.', null);
       }
     }
 
@@ -741,7 +992,7 @@
       }
     }
 
-    var rowFileInputs = qsa('.tm-photo-file, .pt-logo-file');
+    var rowFileInputs = qsa('.tm-photo-file, .pt-logo-file, .svc-photo-file');
     for (var r = 0; r < rowFileInputs.length; r += 1) {
       var rowFiles = rowFileInputs[r].files ? Array.prototype.slice.call(rowFileInputs[r].files) : [];
       for (var k = 0; k < rowFiles.length; k += 1) {
@@ -764,7 +1015,7 @@
     }, true);
 
     document.addEventListener('click', function (event) {
-      var remove = event.target && event.target.closest ? event.target.closest('.tm-remove, .pt-remove, .hs-remove') : null;
+      var remove = event.target && event.target.closest ? event.target.closest('.tm-remove, .pt-remove, .hs-remove, .svc-remove') : null;
       if (!remove) return;
       var confirmed = window.confirm('Remover este item? A alteração só será publicada depois de clicar em Salvar alterações.');
       if (!confirmed) {
@@ -856,12 +1107,12 @@
       });
     });
 
-    ['teamAdmin', 'partnersAdmin'].forEach(function (hostId) {
+    ['teamAdmin', 'partnersAdmin', 'servicesAdmin'].forEach(function (hostId) {
       var host = $(hostId);
       if (!host) return;
       host.addEventListener('change', function (event) {
         var input = event.target;
-        if (!input || !input.matches || !input.matches('.tm-photo-file, .pt-logo-file')) return;
+        if (!input || !input.matches || !input.matches('.tm-photo-file, .pt-logo-file, .svc-photo-file')) return;
         var file = input.files && input.files[0];
         if (!file) return;
         var error = fileValidationError('row', file);
@@ -970,6 +1221,9 @@
       if (event.key === 'Escape') closeDrawer();
     });
 
+    var whereClose = $('whereClose');
+    if (whereClose) whereClose.addEventListener('click', function () { var card = $('whereCard'); if (card && card.close) card.close(); });
+
     var closeButton = $('close');
     if (closeButton) {
       closeButton.addEventListener('click', function () {
@@ -979,7 +1233,7 @@
     }
 
     var services = $('fSvc');
-    if (services) services.addEventListener('input', refreshServicesPreview);
+    if (services) services.addEventListener('input', function () { refreshServicesPreview(); refreshStats(); });
     ['fPhone', 'fAdrMap', 'fReviews'].forEach(function (id) {
       var field = $(id);
       if (field) field.addEventListener('input', refreshContactLinks);

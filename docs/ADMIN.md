@@ -32,9 +32,9 @@ assets/js/site.js             auth, openPanel, saveCloudConfig, uploadImage, app
 
 | Módulo | Conteúdo |
 | --- | --- |
-| Visão geral | contagens reais (serviços, equipe, parceiros, hotspots, galeria), estado do conteúdo com atalhos clicáveis e última publicação confirmada |
+| Visão geral | contagens reais (serviços, equipe, parceiros, hotspots, galeria), estado do conteúdo com atalhos clicáveis, última publicação confirmada, **MAPA DO SITE** |
 | Página inicial | nome, logo, banner, título, texto, botão, remoção do banner, prévia da imagem atual e prévia local do arquivo selecionado |
-| Serviços | lista `Título \| Descrição` editável (adicionar/remover) + prévia ao vivo; lista vazia restaura os cinco serviços padrão |
+| Serviços | cards estruturados `Título`, `Descrição`, `Imagem`, `Ordem`, `Ativo`; imagem própria por serviço + prévia + restaurar/remover imagem + upload; remoção de serviço + fallback dos cinco padrões; `#fSvc` legado mantido sincronizado; `servicos.html` editorial própria |
 | Equipe | textos, profissionais, upload de foto ou URL, estrelas manuais (não são reviews) |
 | Avaliações | link real do Google + aviso sobre estrelas manuais |
 | Parceiros | textos, empresas autorizadas, upload de logo ou URL |
@@ -46,6 +46,8 @@ assets/js/site.js             auth, openPanel, saveCloudConfig, uploadImage, app
 
 ## Comportamentos reais
 
+- **ONDE APARECE NO SITE** em toda configuração editável: página, seção, identificador real, prévia, `VISUALIZAR NO SITE`, `EDITAR ESTA SEÇÃO`, `PRÉ-VISUALIZAR`, `Voltar para edição`; destaque temporário `.is-adm-target`.
+- **MAPA DO SITE**: Cabeçalho, Banner principal, Sobre a empresa, Serviços, Equipe, Avaliações, Parceiros, Galeria, Tour 360°, Contato, Localização, Rodapé; sem atalho para página inexistente.
 - Navegação instantânea sem recarregar; item ativo com `aria-current="page"`.
 - Menu organizado em quatro grupos: Principal, Conteúdo, Mídia e Configuração.
 - Cada módulo tem um título próprio visível (ex.: “Catálogo de serviços”, “Equipe e profissionais”) e a aba do navegador acompanha o módulo atual, voltando ao título do site ao fechar o painel.

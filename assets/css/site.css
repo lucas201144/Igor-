@@ -1303,3 +1303,6 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px soli
 html[data-motion="off"] .partners-track{animation:none}
 html[data-motion="off"] .team-card,.team-card:hover{transform:none!important}
 @media(prefers-reduced-motion:reduce){.partners-track{animation:none!important}}
+
+/* Destaque temporário vindo da ADM (ONDE APARECE NO SITE) */
+.is-adm-target{outline:3px solid var(--amber);outline-offset:4px;transition:outline-color .2s ease;scroll-margin-top:90px}

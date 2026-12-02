@@ -40,7 +40,7 @@ Campos novos no `#panel`, salvos no `config` do Supabase e aplicados em `apply()
 - Títulos de seção editáveis com convenção `|` (quebra de linha) e últimas 2 palavras em ênfase (sem injeção de HTML).
 - Endereço (linha curta, endereço multilinha, busca do mapa → mapa + rota); telefone/WhatsApp; Instagram; link Google; nome; rodapé; cor principal/âmbar; logo remoto dentro da marca; banner pano 360°; galeria (upload aditivo ao Storage).
 - **Visibilidade de seção** (7 toggles); **animações global**; **SEO da home** (`seoTitle`, `seoDescription`, `og:*`).
-- Serviços reais: `fSvc` (`Título | Descrição` por linha); `active!==false` respeitado.
+- Serviços reais: `fSvc` legado sincronizado + `cfg.services` array estruturado; `active!==false` respeitado; imagem por serviço; fallback canônicos.
 - **Auth/segurança preservada**: login `app_metadata.role==='admin'`, `adminAuthorized`, `service_role` nunca no frontend, upload validado (`adminAuthorized` + sessão + extensão + bucket), salvar só `site_config` `id=main`. Nenhuma tabela/coluna/RLS nova (não foi necessário; sem credenciais secretas).
 
 **Fotografia**
@@ -93,7 +93,7 @@ Esta etapa entrega uma landing premium dark + scrollytelling + **CMS real estend
 - **Animação por seção**: velocidade/duração/intensidade/delay/direção/entrada-saída; parallax/sticky/scrubbing/timeline **configuráveis**; hoje **on/off global** real. (Sem GSAP ScrollTrigger; usa scrubbing vanilla leve.)
 - **Cabeçalho/rodapé totalmente editáveis**: links/menu/redes extras; hoje nome, logo, Instagram, WhatsApp, rodapé, CTA. (Partials `components/*` não são carregados em runtime.)
 - **SEO completo**: imagem de compartilhamento editável, favicon, keywords, OG extra, JSON-LD, indexação. Hoje SEO da home (título/description/OG). **Sem** JSON-LD `LocalBusiness`. Favicon atual aponta para URL externa `i.postimg.cc`.
-- **Serviços**: admin atual edita título/descrição/reordena (por linhas); **não** cria/exclui serviço novo por UI, não troca imagem por serviço, não liga/desliga (`active` respeitado no render, sem checkbox por item; `mergeServices` reinsere os 5 canônicos se faltarem). "Não limite aos serviços iniciais" ainda depende de editar texto.
+- **Serviços**: agora admin cria/edita/exclui/reordena serviços em cards estruturados, liga/desliga por item, troca imagem por serviço com upload/preview/restaurar/remover; `servicesComplete`; fallback canônicos só quando lista vazia/incompleta e não `servicesComplete`.
 - **Dashboard**, atalhos, "últimas alterações", estado de publicação.
 - **Supabase schema novo**: tabelas `sections`, `media`, `drafts`, `versions`, `animation` + **migrações SQL + RLS** não foram aplicadas (requer acesso ao painel Supabase); hoje tudo vive no `config` JSON + Storage existentes.
 - **Hero vídeo**, máscaras de revelação de imagem, transição de página, fade de imagem por scrub mais profundo.
