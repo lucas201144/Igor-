@@ -52,6 +52,7 @@
   var activeModule = 'overview';
   var lastVisible = false;
   var baseTitle = document.title;
+  var brandObjectUrls = { logo: '', banner: '' };
 
   function $(id) { return document.getElementById(id); }
   function qsa(selector, root) { return Array.prototype.slice.call((root || document).querySelectorAll(selector)); }
@@ -516,6 +517,59 @@
     }
   }
 
+  function setBrandPreview(kind, url, file) {
+    var card = $(kind + 'AdminPreview');
+    var image = $(kind + 'AdminImg');
+    var state = $(kind + 'AdminState');
+    var info = $(kind + 'AdminInfo');
+    if (!card || !image) return;
+
+    if (brandObjectUrls[kind]) {
+      URL.revokeObjectURL(brandObjectUrls[kind]);
+      brandObjectUrls[kind] = '';
+    }
+
+    var src = '';
+    if (file) {
+      try {
+        brandObjectUrls[kind] = URL.createObjectURL(file);
+        src = brandObjectUrls[kind];
+      } catch (e) { src = ''; }
+    }
+    if (!src) src = text(url).trim();
+
+    if (!src) {
+      card.hidden = true;
+      card.classList.remove('is-broken');
+      image.removeAttribute('src');
+      if (state) state.textContent = kind === 'logo' ? 'Logo publicado' : 'Banner publicado';
+      if (info) info.textContent = '';
+      return;
+    }
+
+    card.hidden = false;
+    card.classList.remove('is-broken');
+    image.onload = function () { card.classList.remove('is-broken'); };
+    image.onerror = function () {
+      card.classList.add('is-broken');
+      if (info) info.textContent = 'Imagem indisponível. Verifique a URL ou envie outro arquivo.';
+    };
+    image.src = src;
+    if (state) state.textContent = file ? 'Prévia do arquivo selecionado' : (kind === 'logo' ? 'Logo publicado' : 'Banner publicado');
+    if (info) info.textContent = file ? file.name : 'URL publicada no site';
+  }
+
+  function refreshBrandPreviews() {
+    var logoInput = $('fLogo');
+    var logoFile = logoInput && logoInput.files && logoInput.files[0];
+    setBrandPreview('logo', getCfg('logo'), logoFile);
+
+    var bannerInput = $('fBanner');
+    var bannerFile = bannerInput && bannerInput.files && bannerInput.files[0];
+    var noBanner = $('fNoBanner') && $('fNoBanner').checked;
+    setBrandPreview('banner', noBanner ? '' : getCfg('banner'), noBanner ? null : bannerFile);
+  }
+
   function refreshContactLinks() {
     var phone = text($('fPhone') && $('fPhone').value).replace(/\D/g, '');
     var wa = $('waTestLink');
@@ -568,6 +622,7 @@
     refreshServicesPreview();
     refreshGallery();
     refreshPanoPreview();
+    refreshBrandPreviews();
     refreshColors();
     refreshContactLinks();
     refreshEmptyStates();
@@ -776,6 +831,7 @@
         var files = Array.prototype.slice.call(input.files || []);
         if (!files.length) {
           if (id === 'fPano') refreshPanoPreview();
+          if (id === 'fLogo' || id === 'fBanner') refreshBrandPreviews();
           return;
         }
 
@@ -785,10 +841,12 @@
             input.value = '';
             setMessage(error, 'error');
             if (id === 'fPano') refreshPanoPreview();
+            if (id === 'fLogo' || id === 'fBanner') refreshBrandPreviews();
             return;
           }
         }
 
+        if (id === 'fLogo' || id === 'fBanner') refreshBrandPreviews();
         if (id === 'fPano') { handlePanoSelection(input); return; }
         if (id === 'fGallery') {
           setMessage(files.length + ' foto(s) selecionada(s). Elas serão somadas às existentes ao salvar.', 'neutral');
@@ -935,6 +993,8 @@
     if (resetButton) resetButton.addEventListener('click', resetColors);
     var exportButton = $('exportConfig');
     if (exportButton) exportButton.addEventListener('click', exportBackup);
+    var noBanner = $('fNoBanner');
+    if (noBanner) noBanner.addEventListener('change', refreshBrandPreviews);
 
     document.addEventListener('igor:saved', function () {
       refreshAll();

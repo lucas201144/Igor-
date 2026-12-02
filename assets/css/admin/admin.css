@@ -869,6 +869,41 @@ body.adm-open { overflow: hidden; }
 }
 #panel .admin-reset-row { margin: 14px 0 0; }
 
+#panel .admin-image-preview {
+  margin-top: 14px;
+  border: 1px solid var(--adm-line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #050b12;
+  max-width: 420px;
+}
+#panel .admin-image-preview.is-banner { max-width: none; }
+#panel .admin-image-preview[hidden] { display: none; }
+#panel .admin-image-preview img {
+  display: block;
+  width: 100%;
+  max-height: 170px;
+  object-fit: contain;
+}
+#panel .admin-image-preview.is-banner img {
+  aspect-ratio: 16 / 7;
+  max-height: none;
+  object-fit: cover;
+}
+#panel .admin-image-preview.is-broken img { opacity: .3; }
+#panel .admin-image-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--adm-line);
+  font-size: .72rem;
+  color: var(--adm-muted);
+}
+#panel .admin-image-meta strong { color: #fff; font-weight: 700; }
+#panel .admin-image-meta span { overflow-wrap: anywhere; }
+
 #panel .admin-pano-preview {
   margin-top: 14px;
   border: 1px solid var(--adm-line);

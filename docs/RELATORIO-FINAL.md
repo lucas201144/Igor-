@@ -194,6 +194,7 @@ Fechar lacunas funcionais do painel sem trocar a arquitetura: `#panel` continua 
 - **Identidade visual:** botão para restaurar as cores padrão da marca no formulário, sem publicar automaticamente.
 - **Backup:** exportação JSON da última configuração carregada, com textos, listas e URLs. As imagens permanecem no Storage e não são copiadas.
 - **Consistência de upload:** imagens até 25 MB; Tour 360° restrito a JPG/PNG/WebP em proporção 2:1. O texto do logo foi corrigido para refletir os formatos realmente aceitos.
+- **Prévia de identidade:** logo e banner mostram a imagem publicada e a prévia local do arquivo selecionado; campo vazio restaura a imagem padrão e há estado explícito para imagem indisponível.
 
 **Arquivos alterados nesta etapa**
 

@@ -33,7 +33,7 @@ assets/js/site.js             auth, openPanel, saveCloudConfig, uploadImage, app
 | Módulo | Conteúdo |
 | --- | --- |
 | Visão geral | contagens reais (serviços, equipe, parceiros, hotspots, galeria), estado do conteúdo com atalhos clicáveis e última publicação confirmada |
-| Página inicial | nome, logo, banner, título, texto, botão, remoção do banner |
+| Página inicial | nome, logo, banner, título, texto, botão, remoção do banner, prévia da imagem atual e prévia local do arquivo selecionado |
 | Serviços | lista `Título \| Descrição` editável (adicionar/remover) + prévia ao vivo; lista vazia restaura os cinco serviços padrão |
 | Equipe | textos, profissionais, upload de foto ou URL, estrelas manuais (não são reviews) |
 | Avaliações | link real do Google + aviso sobre estrelas manuais |
@@ -60,6 +60,7 @@ assets/js/site.js             auth, openPanel, saveCloudConfig, uploadImage, app
 - Serviços: a lista salva é a fonte da verdade. Se ficar vazia, os cinco serviços padrão voltam como proteção.
 - Identidade visual: “Restaurar cores da marca” repõe os valores padrão no formulário; nada muda no site antes de salvar.
 - Configurações: “Baixar backup (.json)” exporta textos, listas e URLs da última configuração carregada. As imagens continuam no Storage.
+- Página inicial mostra a imagem publicada do logo/banner e a prévia local do arquivo selecionado antes de salvar.
 - Upload aceita JPG, PNG, WebP, GIF ou AVIF até 25 MB; o Tour 360° aceita apenas JPG, PNG ou WebP em proporção 2:1.
 - Mensagens de sucesso/erro com cor adequada e `aria-live`.
 - `prefers-reduced-motion` remove animações/transições.
