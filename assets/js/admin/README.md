@@ -6,6 +6,8 @@ O painel é o `#panel` embutido em `index.html`. Não existe um segundo admin.
 
 - `admin.js` — interface do painel:
   - navegação entre os 11 módulos (um `<section class="admin-module" data-module="...">` por módulo);
+  - menu em quatro grupos: Principal, Conteúdo, Mídia e Configuração;
+  - título profissional visível em cada módulo e título da aba sincronizado;
   - sidebar recolhível (desktop) e drawer (mobile);
   - cabeçalho com módulo atual e e-mail real da sessão;
   - dashboard com contagens derivadas do CMS;

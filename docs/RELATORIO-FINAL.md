@@ -3,7 +3,7 @@
 Branch: `dev/finalizacao-sem-patinho` · Commit histórico desta seção: `a98de87` · Sem deploy.
 Projeto: repositório `lucas201144/Igor-` (site estático HTML/CSS/JS, sem framework/build; Supabase `zitqgkmrndmivgkmzuvq`, tabela `site_config` `id=main`, bucket `site-assets`).
 
-> **Atualização 2026-12-01 — ADM 2.0 (commit `cb56bb9`):** o painel administrativo foi reconstruído no `#panel` com 11 módulos, sidebar/header/dashboard, validação e responsividade; o admin paralelo `/admin/` e os placeholders JS foram removidos. Ver **seção 10** e `docs/ADMIN.md`. As seções 1–9 preservam o histórico das etapas anteriores; menções a "sem push"/"sem screenshot" referem-se àquela etapa.
+> **Atualização 2026-12-01 — ADM 2.0 (branch `dev/finalizacao-sem-patinho`):** o painel administrativo foi reconstruído no `#panel` com 11 módulos, menu em quatro grupos, títulos profissionais, sidebar/header/dashboard, validação e responsividade; o admin paralelo `/admin/` e os placeholders JS foram removidos. Ver **seção 10** e `docs/ADMIN.md`. As seções 1–9 preservam o histórico das etapas anteriores; menções a "sem push"/"sem screenshot" referem-se àquela etapa.
 
 ---
 
@@ -125,13 +125,15 @@ Esta etapa entrega uma landing premium dark + scrollytelling + **CMS real estend
 
 ---
 
-## 10. ADM 2.0 — central administrativa (commit `cb56bb9`)
+## 10. ADM 2.0 — central administrativa
 
 **Entrega real**
 
 - `#panel` virou uma central em tela cheia: sidebar navy, header com módulo atual e perfil, área de conteúdo com scroll próprio e barra fixa de salvamento.
 - 11 módulos independentes: Visão geral, Página inicial, Serviços, Equipe, Avaliações, Parceiros, Galeria, Tour 360°, Identidade visual, Contatos e Configurações.
+- Menu organizado em quatro grupos (Principal, Conteúdo, Mídia e Configuração), com títulos visíveis em todos os módulos.
 - Sidebar recolhível no desktop; drawer com backdrop e botão de fechar no celular; navegação por teclado e `aria-current`.
+- Título da aba do navegador acompanha o módulo e volta ao título do site ao fechar o painel.
 - Dashboard com contagens derivadas do CMS (serviços, equipe, parceiros, hotspots, galeria) e atalhos reais. Nenhum KPI/CRM inventado.
 - Prévia ao vivo de serviços, galeria, cores e links de WhatsApp/Mapa/Avaliações.
 - Validação antes de salvar: nome obrigatório, WhatsApp 10–13 dígitos, zoom mín. < máx., linhas de serviço com título.
@@ -151,7 +153,8 @@ Esta etapa entrega uma landing premium dark + scrollytelling + **CMS real estend
 **Testes executados em navegador (Chrome headless/CDP)**
 
 - 1440×1000 e 390×844, servidor `127.0.0.1:8123`.
-- 11 módulos e 11 itens de menu; navegação por todos; um ativo por vez.
+- 11 módulos e 11 itens de menu em 4 grupos; navegação por todos; um ativo por vez.
+- Títulos profissionais visíveis nos 11 módulos e título da aba sincronizado/restaurado.
 - Sidebar recolhe/expande; drawer abre/fecha por botão, backdrop e navegação.
 - Zero overflow horizontal no desktop e no mobile.
 - Zero exceções de runtime e zero erros de console.

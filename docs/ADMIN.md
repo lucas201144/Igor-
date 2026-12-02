@@ -18,7 +18,7 @@ index.html
   #login                      (autenticação existente, intacta)
   #panel                      (painel em tela cheia)
     .admin-shell
-      .admin-sidebar          marca IG/AE, 11 módulos, recolher, drawer mobile
+      .admin-sidebar          marca IG/AE, 4 grupos de menu, recolher, drawer mobile
       .admin-main
         .admin-header         título do módulo + e-mail da sessão + "Ver site"
         .admin-content        11 <section class="admin-module" data-module="...">
@@ -47,6 +47,8 @@ assets/js/site.js             auth, openPanel, saveCloudConfig, uploadImage, app
 ## Comportamentos reais
 
 - Navegação instantânea sem recarregar; item ativo com `aria-current="page"`.
+- Menu organizado em quatro grupos: Principal, Conteúdo, Mídia e Configuração.
+- Cada módulo tem um título próprio visível (ex.: “Catálogo de serviços”, “Equipe e profissionais”) e a aba do navegador acompanha o módulo atual, voltando ao título do site ao fechar o painel.
 - Sidebar recolhível no desktop (estado em `localStorage`).
 - No celular: drawer com backdrop, botão de fechar, `Esc` e fechamento ao navegar.
 - Validação antes de salvar: nome obrigatório, WhatsApp 10–13 dígitos, zoom mín. < máx.,
@@ -68,7 +70,8 @@ assets/js/site.js             auth, openPanel, saveCloudConfig, uploadImage, app
 
 Chrome headless via CDP em `127.0.0.1:8123`, viewport 1440×1000 e 390×844:
 
-- 11 módulos, 11 itens de menu, um ativo por vez; navegação por todos.
+- 11 módulos, 11 itens de menu em 4 grupos, um ativo por vez; navegação por todos.
+- Títulos profissionais visíveis nos 11 módulos e título da aba sincronizado.
 - Sidebar recolhe/expande; drawer abre/fecha por botão, backdrop e navegação.
 - Zero overflow horizontal no desktop e no mobile.
 - Zero exceções de runtime e zero erros de console.

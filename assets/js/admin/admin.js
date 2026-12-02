@@ -18,17 +18,17 @@
   var NS = (window.IgorAdmin = window.IgorAdmin || {});
   var MODULES = ['overview', 'inicio', 'servicos', 'equipe', 'avaliacoes', 'parceiros', 'galeria', 'tour360', 'aparencia', 'contatos', 'configuracoes'];
   var META = {
-    overview:      { title: 'Visão geral',        subtitle: 'Resumo do conteúdo e atalhos para as áreas do site.' },
-    inicio:        { title: 'Página inicial',     subtitle: 'Nome da oficina, logo e banner do topo.' },
-    servicos:      { title: 'Serviços',           subtitle: 'Lista real de serviços exibida no site.' },
-    equipe:        { title: 'Equipe',             subtitle: 'Profissionais reais e textos da seção.' },
-    avaliacoes:    { title: 'Avaliações',         subtitle: 'Link real do Google; nenhuma avaliação fictícia.' },
-    parceiros:     { title: 'Parceiros',          subtitle: 'Empresas autorizadas a aparecer no site.' },
-    galeria:       { title: 'Galeria',            subtitle: 'Fotos reais do espaço e dos serviços.' },
-    tour360:       { title: 'Tour 360°',          subtitle: 'Pano equiretangular e pontos interativos.' },
-    aparencia:     { title: 'Identidade visual',  subtitle: 'Cores da marca aplicadas ao site.' },
-    contatos:      { title: 'Contatos',           subtitle: 'WhatsApp, Instagram, rodapé e endereço.' },
-    configuracoes: { title: 'Configurações',      subtitle: 'Textos, visibilidade, animações e SEO.' }
+    overview:      { title: 'Visão geral',        subtitle: 'Indicadores e atalhos para gerenciar o conteúdo do site.' },
+    inicio:        { title: 'Página inicial',     subtitle: 'Nome da oficina, logotipo e banner principal.' },
+    servicos:      { title: 'Serviços',           subtitle: 'Catálogo de serviços exibido nas páginas do site.' },
+    equipe:        { title: 'Equipe',             subtitle: 'Profissionais reais e textos da seção Nossa equipe.' },
+    avaliacoes:    { title: 'Avaliações',         subtitle: 'Link oficial do Google e orientações sobre as estrelas da equipe.' },
+    parceiros:     { title: 'Parceiros',          subtitle: 'Empresas e marcas autorizadas a aparecer no site.' },
+    galeria:       { title: 'Galeria',            subtitle: 'Fotos reais do espaço e dos serviços prestados.' },
+    tour360:       { title: 'Tour 360°',          subtitle: 'Imagem equiretangular e pontos interativos da oficina.' },
+    aparencia:     { title: 'Identidade visual',  subtitle: 'Cores da marca aplicadas ao site público.' },
+    contatos:      { title: 'Contatos',           subtitle: 'WhatsApp, Instagram, endereço e rodapé do site.' },
+    configuracoes: { title: 'Configurações',      subtitle: 'Textos, visibilidade, animações e SEO da página inicial.' }
   };
 
   NS.modules = MODULES.slice();
@@ -51,6 +51,7 @@
   var sidebarToggle = null;
   var activeModule = 'overview';
   var lastVisible = false;
+  var baseTitle = document.title;
 
   function $(id) { return document.getElementById(id); }
   function qsa(selector, root) { return Array.prototype.slice.call((root || document).querySelectorAll(selector)); }
@@ -99,6 +100,7 @@
     var subtitle = $('adminSubtitle');
     if (title) title.textContent = META[id].title;
     if (subtitle) subtitle.textContent = META[id].subtitle;
+    document.title = META[id].title + ' · Painel | Igor Auto Elétrica';
 
     closeDrawer();
     if (options.scroll !== false && content) content.scrollTop = 0;
@@ -460,6 +462,7 @@
     } else {
       document.body.classList.remove('adm-open');
       closeDrawer();
+      document.title = baseTitle;
     }
   }
 
