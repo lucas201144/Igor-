@@ -77,6 +77,7 @@ const officialPhone = value => {
 defaultCfg.phone = officialPhone(defaultCfg.phone);
 defaultCfg.pano = '';
 defaultCfg.gallery = Array.isArray(defaultCfg.gallery) ? defaultCfg.gallery : [];
+defaultCfg.logoPlacements = Array.isArray(defaultCfg.logoPlacements) ? defaultCfg.logoPlacements : [];
 defaultCfg.blue = '#0b2035';
 defaultCfg.yellow = '#f2a51a';
 
@@ -271,6 +272,7 @@ const PUBLIC_KEYS = [
   'tour360Yaw', 'tour360Pitch', 'tour360ZoomMin', 'tour360ZoomMax',
   'tour360ShowHotspots', 'hotspots',
   'team', 'partners', 'teamKicker', 'teamTitle', 'teamText',
+  'logoPlacements',
   'partnersKicker', 'partnersTitle', 'partnersText'
 ];
 
@@ -301,7 +303,7 @@ function normalizeConfig(raw) {
   });
   if ('sections' in clean) clean.sections = stripNumericKeys(clean.sections);
   if ('animations' in clean) clean.animations = stripNumericKeys(clean.animations);
-  ['team', 'partners', 'hotspots', 'gallery'].forEach(key => {
+  ['team', 'partners', 'hotspots', 'gallery', 'logoPlacements'].forEach(key => {
     if (!(key in clean)) return;
     const parsed = parseJsonValue(clean[key]);
     clean[key] = Array.isArray(parsed) ? parsed.filter(Boolean) : [];
@@ -528,6 +530,107 @@ function renderServices(text) {
   });
 }
 
+/* ---------- Logotipos posicionáveis ---------- */
+const LOGO_POSITIONS = [
+  { id: 'cabecalho', label: 'Cabeçalho', target: 'cabecalho' },
+  { id: 'rodape', label: 'Rodapé', target: 'contato' },
+  { id: 'banner', label: 'Banner principal', target: 'hero' },
+  { id: 'intro', label: 'Seção Sobre', target: 'intro' },
+  { id: 'servicos', label: 'Seção Serviços', target: 'servicos' },
+  { id: 'parceiros', label: 'Seção Parceiros', target: 'parceiros' },
+  { id: 'custom', label: 'Seção personalizada', target: '' }
+];
+
+function clampNumber(value, min, max, fallback) {
+  const number = Number(value);
+  if (!isFinite(number)) return fallback;
+  return Math.max(min, Math.min(max, number));
+}
+
+function normalizeLogoPlacement(item, index = 0) {
+  const source = item && typeof item === 'object' ? item : {};
+  return {
+    id: String(source.id || ('lp-' + index + '-' + Math.random().toString(36).slice(2, 8))),
+    image: safeImageUrl(source.image || source.url || source.logo || ''),
+    alt: String(source.alt || source.name || 'Logotipo'),
+    position: LOGO_POSITIONS.some(p => p.id === source.position) ? source.position : 'cabecalho',
+    customTarget: String(source.customTarget || source.target || '').trim(),
+    size: clampNumber(source.size, 10, 300, 100),
+    maxWidth: clampNumber(source.maxWidth, 16, 1200, 240),
+    maxHeight: clampNumber(source.maxHeight, 16, 800, 120),
+    alignX: ['left', 'center', 'right'].includes(source.alignX) ? source.alignX : 'center',
+    alignY: ['top', 'middle', 'bottom'].includes(source.alignY) ? source.alignY : 'middle',
+    offsetX: clampNumber(source.offsetX, -400, 400, 0),
+    offsetY: clampNumber(source.offsetY, -400, 400, 0),
+    margin: clampNumber(source.margin, 0, 200, 8),
+    spacing: clampNumber(source.spacing, 0, 200, 8),
+    showDesktop: source.showDesktop !== false,
+    showMobile: source.showMobile !== false,
+    active: source.active !== false
+  };
+}
+
+function logoPlacementList(value) {
+  return Array.isArray(value) ? value.map((item, index) => normalizeLogoPlacement(item, index)) : [];
+}
+
+function logoTarget(placement) {
+  const meta = LOGO_POSITIONS.find(p => p.id === placement.position);
+  const id = placement.position === 'custom' ? String(placement.customTarget || '').trim().replace(/^#/, '') : (meta ? meta.target : '');
+  if (!id) return null;
+  const byId = document.getElementById(id);
+  const adminPanel = document.getElementById('panel');
+  const isPublicTarget = el => {
+    if (!el) return false;
+    if (el.id === 'panel' || el.id === 'login') return false;
+    if (adminPanel && (el === adminPanel || adminPanel.contains(el))) return false;
+    if (el.closest && el.closest('#panel,#login')) return false;
+    return true;
+  };
+  if (byId && isPublicTarget(byId)) return byId;
+  let escaped = id;
+  try { escaped = window.CSS && CSS.escape ? CSS.escape(id) : id; } catch (e) { /* ignore */ }
+  const bySection = document.querySelector('[data-section="' + escaped + '"]');
+  return isPublicTarget(bySection) ? bySection : null;
+}
+
+function renderLogoPlacements(list) {
+  // Remove somente slots criados pelo CMS; nunca altera logo principal nem outros logos.
+  document.querySelectorAll('.logo-placement-slot').forEach(slot => slot.remove());
+  logoPlacementList(list).forEach(placement => {
+    if (!placement.active) return;
+    if (!placement.image) return; // sem logo não cria slot
+    const target = logoTarget(placement);
+    if (!target) return; // sem posição real no site
+    const slot = document.createElement('div');
+    slot.className = 'logo-placement-slot';
+    slot.dataset.position = placement.position;
+    slot.dataset.showDesktop = String(placement.showDesktop);
+    slot.dataset.showMobile = String(placement.showMobile);
+    if (!placement.showDesktop) slot.classList.add('lp-desktop-off');
+    if (!placement.showMobile) slot.classList.add('lp-mobile-off');
+    slot.style.setProperty('--lp-size', String(placement.size / 100));
+    slot.style.setProperty('--lp-max-w', placement.maxWidth + 'px');
+    slot.style.setProperty('--lp-max-h', placement.maxHeight + 'px');
+    slot.style.setProperty('--lp-align-x', placement.alignX === 'left' ? 'flex-start' : placement.alignX === 'right' ? 'flex-end' : 'center');
+    slot.style.setProperty('--lp-align-y', placement.alignY === 'top' ? 'flex-start' : placement.alignY === 'bottom' ? 'flex-end' : 'center');
+    slot.style.setProperty('--lp-offset-x', placement.offsetX + 'px');
+    slot.style.setProperty('--lp-offset-y', placement.offsetY + 'px');
+    slot.style.setProperty('--lp-margin', placement.margin + 'px');
+    slot.style.setProperty('--lp-spacing', placement.spacing + 'px');
+
+    const img = document.createElement('img');
+    img.src = placement.image;
+    img.alt = placement.alt || 'Logotipo';
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.draggable = false;
+    img.onerror = () => { slot.hidden = true; };
+    slot.appendChild(img);
+    target.appendChild(slot);
+  });
+}
+
 /* ---------- Aplicar configuração ---------- */
 function apply() {
   const root = document.documentElement.style;
@@ -639,11 +742,9 @@ function apply() {
     }
   });
 
-  const serviceText = Array.isArray(cfg.services)
-    ? cfg.services.filter(item => item && item.active !== false)
-        .map(item => String(item.name || 'Serviço') + ' | ' + String(item.description || '')).join('\n')
-    : (typeof cfg.services === 'string' ? cfg.services : (defaultCfg.services || ''));
-  renderServices(serviceText);
+  // Preservar objetos estruturados (imagem, ordem e active) ao renderizar o site público.
+  renderServices(cfg.services);
+  renderLogoPlacements(cfg.logoPlacements);
 
   // CMS: experiência 360°
   setIf('t360K', cfg.tour360Kicker);
@@ -1307,6 +1408,7 @@ function openPanel() {
   if ($('fAnimIntensity')) $('fAnimIntensity').value = (cfg.animations && cfg.animations.intensity) ?? '';
   if ($('fAnimMode')) $('fAnimMode').value = (cfg.animations && cfg.animations.mode) || 'up';
   renderServicesAdmin(cfg.services);
+  renderLogoPlacementsAdmin(cfg.logoPlacements);
   renderTeamAdmin(Array.isArray(cfg.team) ? cfg.team : []);
   renderPartnersAdmin(Array.isArray(cfg.partners) ? cfg.partners : []);
   for (const id in TOUR360_BOOLS) { const el = $(id); if (el) el.checked = cfg[TOUR360_BOOLS[id]] !== false; }
@@ -1403,6 +1505,9 @@ if ($('save')) $('save').onclick = async () => {
     await uploadCmsRowImages('partnersAdmin', 'pt-logo-file', 'pt-logo', 'partner', msg);
     cfg.team = collectTeam();
     cfg.partners = collectPartners();
+    // Logotipos posicionáveis independentes; não substitui cfg.logo nem parceiros.
+    await uploadCmsRowImages('logoPlacementsAdmin', 'lp-image-file', 'lp-image', 'logo-placement', msg);
+    cfg.logoPlacements = collectLogoPlacements();
     // CMS: experiência 360°
     for (const id in TOUR360_BOOLS) { const el = $(id); if (el) cfg[TOUR360_BOOLS[id]] = el.checked; }
     cfg.tour360Yaw = Number($('fT360Yaw')?.value) || 0;
@@ -1459,15 +1564,17 @@ if ($('save')) $('save').onclick = async () => {
     apply();
     renderServicesAdmin(cfg.services);
     syncServicesField();
+    renderLogoPlacementsAdmin(cfg.logoPlacements);
 
     ['fLogo', 'fBanner', 'fPano', 'fGallery'].forEach(id => { if ($(id)) $(id).value = ''; });
     if ($('fNoBanner')) $('fNoBanner').checked = false;
-    document.querySelectorAll('#teamAdmin .tm-photo-file, #partnersAdmin .pt-logo-file, #servicesAdmin .svc-photo-file').forEach(input => { input.value = ''; });
+    document.querySelectorAll('#teamAdmin .tm-photo-file, #partnersAdmin .pt-logo-file, #servicesAdmin .svc-photo-file, #logoPlacementsAdmin .lp-image-file').forEach(input => { input.value = ''; });
     document.dispatchEvent(new CustomEvent('igor:saved', {
       detail: {
         hasPano: !!cfg.pano,
         galleryCount: Array.isArray(cfg.gallery) ? cfg.gallery.length : 0,
-        servicesCount: Array.isArray(cfg.services) ? cfg.services.length : 0
+        servicesCount: Array.isArray(cfg.services) ? cfg.services.length : 0,
+        logoPlacementsCount: Array.isArray(cfg.logoPlacements) ? cfg.logoPlacements.length : 0
       }
     }));
     if (msg) {
@@ -1908,6 +2015,80 @@ function collectServices() {
   }).filter(service => service.name || service.image);
 }
 
+function logoPlacementRowHTML(p, i) {
+  const options = LOGO_POSITIONS.map(pos =>
+    '<option value="' + pos.id + '"' + (p.position === pos.id ? ' selected' : '') + '>' + pos.label + '</option>'
+  ).join('');
+  const img = p.image || '';
+  return '<div class="cms-row lp-row" data-i="' + i + '">' +
+    '<label class="cms-row-head"><input type="checkbox" class="lp-active" ' + (p.active === false ? '' : 'checked') + '> Logotipo ' + (i + 1) + '</label>' +
+    '<input type="hidden" class="lp-id" value="' + escapeHtml(p.id || '') + '">' +
+    '<input type="hidden" class="lp-image" value="' + escapeHtml(img) + '">' +
+    '<div class="lp-current">' + (img ? '<img class="lp-current-image" src="' + escapeHtml(img) + '" alt="Logo atual" loading="lazy" decoding="async">' : '<span>Nenhuma imagem.</span>') +
+      '<span class="lp-image-state">' + (img ? 'Imagem atual · transparência preservada' : 'Sem imagem') + '</span></div>' +
+    '<label>Logo com fundo transparente (PNG/WebP)</label><input type="file" class="lp-image-file" accept="image/png,image/webp,image/jpeg,image/gif,image/avif">' +
+    '<small class="admin-hint">Computador ou celular. Não corta, não deforma, não adiciona fundo, não altera a imagem original.</small>' +
+    '<div class="lp-local-preview" hidden><img class="lp-local-preview-img" alt="Prévia local"><span>Prévia antes de salvar</span></div>' +
+    '<label>Posição</label><select class="lp-position">' + options + '</select>' +
+    '<div class="lp-custom-field"' + (p.position === 'custom' ? '' : ' hidden') + '><label>ID ou data-section real</label><input type="text" class="lp-custom-target" value="' + escapeHtml(p.customTarget || '') + '" placeholder="ex.: id-da-secao">' +
+      '<small class="admin-hint">Só aceita elemento existente na estrutura real do site.</small></div>' +
+    '<div class="lp-preview" role="img" aria-label="Prévia da posição"><span class="lp-preview-label">' + escapeHtml((LOGO_POSITIONS.find(x => x.id === p.position) || {}).label || 'Seção') + '</span><img class="lp-preview-img" src="' + escapeHtml(img) + '" alt="Prévia da logo"><span class="lp-preview-empty">Sem imagem</span></div>' +
+    '<div class="row">' +
+      '<div><label>Tamanho (%)</label><input type="number" class="lp-size" min="10" max="300" value="' + p.size + '"></div>' +
+      '<div><label>Largura máx. (px)</label><input type="number" class="lp-width" min="16" max="1200" value="' + p.maxWidth + '"></div>' +
+      '<div><label>Altura máx. (px)</label><input type="number" class="lp-height" min="16" max="800" value="' + p.maxHeight + '"></div></div>' +
+    '<div class="row">' +
+      '<div><label>Alinhamento horizontal</label><select class="lp-align-x"><option value="left"' + (p.alignX === 'left' ? ' selected' : '') + '>Esquerda</option><option value="center"' + (p.alignX === 'center' ? ' selected' : '') + '>Centro</option><option value="right"' + (p.alignX === 'right' ? ' selected' : '') + '>Direita</option></select></div>' +
+      '<div><label>Alinhamento vertical</label><select class="lp-align-y"><option value="top"' + (p.alignY === 'top' ? ' selected' : '') + '>Topo</option><option value="middle"' + (p.alignY === 'middle' ? ' selected' : '') + '>Meio</option><option value="bottom"' + (p.alignY === 'bottom' ? ' selected' : '') + '>Base</option></select></div></div>' +
+    '<div class="row">' +
+      '<div><label>Posição X (px)</label><input type="number" class="lp-offset-x" min="-400" max="400" value="' + p.offsetX + '"></div>' +
+      '<div><label>Posição Y (px)</label><input type="number" class="lp-offset-y" min="-400" max="400" value="' + p.offsetY + '"></div></div>' +
+    '<div class="row">' +
+      '<div><label>Margem (px)</label><input type="number" class="lp-margin" min="0" max="200" value="' + p.margin + '"></div>' +
+      '<div><label>Espaçamento (px)</label><input type="number" class="lp-spacing" min="0" max="200" value="' + p.spacing + '"></div></div>' +
+    '<label class="admin-check"><input type="checkbox" class="lp-desktop" ' + (p.showDesktop ? 'checked' : '') + '> Visível no computador</label>' +
+    '<label class="admin-check"><input type="checkbox" class="lp-mobile" ' + (p.showMobile ? 'checked' : '') + '> Visível no celular</label>' +
+    '<p class="admin-help">Arraste a prévia para ajustar X/Y. Proporção original preservada.</p>' +
+    '<div class="cms-row-actions">' +
+      '<button type="button" class="btn" data-move="-1" aria-label="Mover posição para cima">↑</button>' +
+      '<button type="button" class="btn" data-move="1" aria-label="Mover posição para baixo">↓</button>' +
+      '<button type="button" class="btn lp-duplicate">Duplicar posição</button>' +
+      '<button type="button" class="btn lp-remove">Remover posição</button></div></div>';
+}
+
+function renderLogoPlacementsAdmin(list) {
+  const host = $('logoPlacementsAdmin'); if (!host) return;
+  const source = logoPlacementList(list);
+  host.replaceChildren();
+  source.forEach((p, i) => host.insertAdjacentHTML('beforeend', logoPlacementRowHTML(p, i)));
+  wireCmsRows(host, 'lp', 'lp-remove');
+  const empty = $('logoPlacementsEmpty'); if (empty) empty.hidden = source.length > 0;
+  document.dispatchEvent(new CustomEvent('igor:logos-admin-rendered'));
+}
+
+function collectLogoPlacements() {
+  const host = $('logoPlacementsAdmin'); if (!host) return [];
+  return [...host.querySelectorAll('.lp-row')].map((row, index) => normalizeLogoPlacement({
+    id: row.querySelector('.lp-id').value || ('lp-' + Date.now() + '-' + index),
+    image: row.querySelector('.lp-image').value.trim(),
+    alt: 'Logotipo',
+    position: row.querySelector('.lp-position').value,
+    customTarget: row.querySelector('.lp-custom-target').value.trim(),
+    size: row.querySelector('.lp-size').value,
+    maxWidth: row.querySelector('.lp-width').value,
+    maxHeight: row.querySelector('.lp-height').value,
+    alignX: row.querySelector('.lp-align-x').value,
+    alignY: row.querySelector('.lp-align-y').value,
+    offsetX: row.querySelector('.lp-offset-x').value,
+    offsetY: row.querySelector('.lp-offset-y').value,
+    margin: row.querySelector('.lp-margin').value,
+    spacing: row.querySelector('.lp-spacing').value,
+    showDesktop: row.querySelector('.lp-desktop').checked,
+    showMobile: row.querySelector('.lp-mobile').checked,
+    active: row.querySelector('.lp-active').checked
+  }, index)).filter(p => p.image);
+}
+
 function renderTeamAdmin(list) {
   const host = $('teamAdmin'); if (!host) return; host.replaceChildren();
   list.forEach((t, i) => host.insertAdjacentHTML('beforeend', teamRowHTML(t, i)));
@@ -1949,7 +2130,7 @@ async function uploadCmsRowImages(hostId, fileClass, urlClass, kind, msg) {
     const input = rows[i].querySelector('.' + fileClass);
     const file = input && input.files && input.files[0];
     if (!file) continue;
-    if (msg) msg.textContent = 'Enviando ' + (kind === 'team' ? 'foto do profissional' : kind === 'service' ? 'imagem do serviço' : 'logo do parceiro') +
+    if (msg) msg.textContent = 'Enviando ' + (kind === 'team' ? 'foto do profissional' : kind === 'service' ? 'imagem do serviço' : kind === 'logo-placement' ? 'logo posicionável' : 'logo do parceiro') +
       ' (' + (i + 1) + '/' + rows.length + ')…';
     const url = await uploadImage(file, kind);
     const field = rows[i].querySelector('.' + urlClass);

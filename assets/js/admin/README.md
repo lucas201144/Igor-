@@ -14,6 +14,7 @@ O painel é o `#panel` embutido em `index.html`. Não existe um segundo admin.
   - **MAPA DO SITE** com estrutura real e atalhos;
   - **ONDE APARECE NO SITE** em toda configuração editável: prévia, página, seção, `VISUALIZAR NO SITE`, `EDITAR ESTA SEÇÃO`, `PRÉ-VISUALIZAR`, `Voltar para edição`;
   - prévias de serviços, galeria, cores, logo/banner, pano 360° e links de contato;
+  - **GERENCIAR LOGOTIPOS** independente de `cfg.logo`, com `cfg.logoPlacements`, upload PNG/WebP transparente, preview/drag/reorder/duplicate/remove/undo, posições reais, responsividade;
   - validação de formulário, confirmação de exclusão e mensagens;
   - restauração de cores e exportação de backup JSON.
 - `../site.js` — continua sendo a camada de dados/autenticação:
@@ -21,6 +22,7 @@ O painel é o `#panel` embutido em `index.html`. Não existe um segundo admin.
   - `openPanel`, `saveCloudConfig`, `uploadImage`, `apply`, `fields`;
   - leitura/gravação de `site_config` (`id=main`) e upload em `site-assets`;
   - serviços estruturados com imagem/previousImage/ordem/active, preservando fallback legado;
+  - logotipos posicionáveis `logoPlacements`, `kind="logo-placement"`, sem tocar `cfg.logo`/parceiros;
   - evento `igor:saved` após Supabase confirmar; `motion` evento `igor:motion`.
 
 ## Serviços

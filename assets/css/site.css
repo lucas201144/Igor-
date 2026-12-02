@@ -1306,3 +1306,31 @@ html[data-motion="off"] .team-card,.team-card:hover{transform:none!important}
 
 /* Destaque temporário vindo da ADM (ONDE APARECE NO SITE) */
 .is-adm-target{outline:3px solid var(--amber);outline-offset:4px;transition:outline-color .2s ease;scroll-margin-top:90px}
+
+/* Logotipos posicionáveis: proporção original, transparente, sem cortar/deformar. */
+.logo-placement-slot{
+  position:relative;
+  display:flex;
+  flex:0 0 auto;
+  min-width:0;
+  max-width:100%;
+  margin:var(--lp-margin,8px);
+  padding:var(--lp-spacing,8px);
+  justify-content:var(--lp-align-x,center);
+  align-items:var(--lp-align-y,center);
+  z-index:3;
+  pointer-events:none;
+  background:transparent;
+}
+.logo-placement-slot img{
+  display:block;
+  width:auto;
+  height:auto;
+  max-width:calc(var(--lp-max-w,240px) * var(--lp-size,1));
+  max-height:calc(var(--lp-max-h,120px) * var(--lp-size,1));
+  object-fit:contain;
+  background:transparent;
+  transform:translate(var(--lp-offset-x,0px),var(--lp-offset-y,0px));
+}
+@media(max-width:860px){.logo-placement-slot.lp-mobile-off{display:none!important}}
+@media(min-width:861px){.logo-placement-slot.lp-desktop-off{display:none!important}}

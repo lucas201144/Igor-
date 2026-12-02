@@ -40,7 +40,7 @@ assets/js/site.js             auth, openPanel, saveCloudConfig, uploadImage, app
 | Parceiros | textos, empresas autorizadas, upload de logo ou URL |
 | Galeria | upload múltiplo + gerenciamento das fotos publicadas: descrição, ordem e remoção |
 | Tour 360° | pano equiretangular, opções, yaw/pitch/zoom, hotspots |
-| Identidade visual | cor principal e cor de destaque, prévia e restauração das cores da marca |
+| Identidade visual | cor principal e cor de destaque, prévia e restauração das cores da marca, **GERENCIAR LOGOTIPOS** |
 | Contatos | WhatsApp, Instagram, rodapé, endereço, links de teste |
 | Configurações | textos das seções, visibilidade, animações, SEO e backup JSON da configuração |
 
@@ -61,6 +61,7 @@ assets/js/site.js             auth, openPanel, saveCloudConfig, uploadImage, app
 - Equipe e parceiros aceitam URL ou upload de imagem. O upload substitui a URL do campo ao salvar.
 - Serviços: a lista salva é a fonte da verdade. Se ficar vazia, os cinco serviços padrão voltam como proteção.
 - Identidade visual: “Restaurar cores da marca” repõe os valores padrão no formulário; nada muda no site antes de salvar.
+- **GERENCIAR LOGOTIPOS**: PNG transparente/WebP transparente, preview, proporção intacta, `object-fit:contain`, sem fundo/corte/deformação; posições reais Cabeçalho/Rodapé/Banner/Seção Sobre/Seção Serviços/Seção Parceiros/Seção personalizada; múltiplas posições independentes; `size`, `maxWidth`, `maxHeight`, `alignX`, `alignY`, `offsetX`, `offsetY`, `margin`, `spacing`, `showDesktop`, `showMobile`, `active`; arrastar prévia; duplicar; remover; desfazer; salvar `cfg.logoPlacements`; `kind="logo-placement"`; não substitui `cfg.logo`, parceiros, serviços nem imagem original.
 - Configurações: “Baixar backup (.json)” exporta textos, listas e URLs da última configuração carregada. As imagens continuam no Storage.
 - Página inicial mostra a imagem publicada do logo/banner e a prévia local do arquivo selecionado antes de salvar.
 - Upload aceita JPG, PNG, WebP, GIF ou AVIF até 25 MB; o Tour 360° aceita apenas JPG, PNG ou WebP em proporção 2:1.

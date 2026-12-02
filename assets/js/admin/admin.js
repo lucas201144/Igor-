@@ -869,6 +869,158 @@
     return btn;
   }
 
+  var logoUndoStack = [];
+
+  function snapshotLogoPlacements() {
+    try { return JSON.parse(JSON.stringify(typeof collectLogoPlacements === 'function' ? collectLogoPlacements() : [])); }
+    catch (e) { return []; }
+  }
+
+  function pushLogoUndo() {
+    var snapshot = snapshotLogoPlacements();
+    logoUndoStack.push(snapshot);
+    if (logoUndoStack.length > 50) logoUndoStack.shift();
+    var undo = $('logosUndo'); if (undo) undo.disabled = logoUndoStack.length === 0;
+  }
+
+  function undoLogoPlacements() {
+    if (!logoUndoStack.length) return;
+    var snapshot = logoUndoStack.pop();
+    if (typeof renderLogoPlacementsAdmin === 'function') renderLogoPlacementsAdmin(snapshot);
+    refreshLogoPreviews();
+    var undo = $('logosUndo'); if (undo) undo.disabled = logoUndoStack.length === 0;
+    setMessage('Alteração da logo desfeita. Clique em Salvar alterações para publicar.', 'neutral');
+  }
+
+  function setRowValue(row, selector, value) {
+    var field = row.querySelector(selector);
+    if (field) { field.value = value; field.dispatchEvent(new Event('input', { bubbles: true })); }
+  }
+
+  function refreshLogoPreviews() {
+    qsa('#logoPlacementsAdmin .lp-row').forEach(function (row) {
+      var image = text(row.querySelector('.lp-image').value).trim();
+      var file = row.querySelector('.lp-image-file').files && row.querySelector('.lp-image-file').files[0];
+      var preview = row.querySelector('.lp-preview');
+      var previewImg = row.querySelector('.lp-preview-img');
+      var empty = row.querySelector('.lp-preview-empty');
+      var size = Number(row.querySelector('.lp-size').value) || 100;
+      var maxW = Number(row.querySelector('.lp-width').value) || 240;
+      var maxH = Number(row.querySelector('.lp-height').value) || 120;
+      var margin = Number(row.querySelector('.lp-margin').value) || 0;
+      var spacing = Number(row.querySelector('.lp-spacing').value) || 0;
+      var offsetX = Number(row.querySelector('.lp-offset-x').value) || 0;
+      var offsetY = Number(row.querySelector('.lp-offset-y').value) || 0;
+      var alignX = row.querySelector('.lp-align-x').value;
+      var alignY = row.querySelector('.lp-align-y').value;
+      var position = row.querySelector('.lp-position').value;
+      var scale = size / 100;
+      preview.style.justifyContent = alignX === 'left' ? 'flex-start' : alignX === 'right' ? 'flex-end' : 'center';
+      preview.style.alignItems = alignY === 'top' ? 'flex-start' : alignY === 'bottom' ? 'flex-end' : 'center';
+      preview.style.padding = spacing + 'px';
+      preview.style.margin = margin + 'px';
+      preview.style.setProperty('--lp-preview-size', String(scale));
+      previewImg.style.maxWidth = Math.max(16, maxW * scale) + 'px';
+      previewImg.style.maxHeight = Math.max(16, maxH * scale) + 'px';
+      previewImg.style.transform = 'translate(' + offsetX + 'px,' + offsetY + 'px)';
+      previewImg.draggable = false;
+      preview.hidden = false;
+      var showImage = !!image;
+      if (previewImg) previewImg.hidden = !showImage;
+      if (empty) empty.hidden = showImage;
+      var current = row.querySelector('.lp-preview-label');
+      var localImg = row.querySelector('.lp-local-preview-img');
+      var localUrl = localImg ? (localImg.getAttribute('src') || '') : '';
+      var shownImage = image || localUrl;
+      if (previewImg) {
+        if (shownImage) previewImg.src = shownImage; else previewImg.removeAttribute('src');
+        previewImg.hidden = !showImage && !localUrl;
+      }
+      if (empty) empty.hidden = !!shownImage;
+      if (current) current.textContent = (position === 'custom' ? 'Seção personalizada' : position) + (file ? ' · arquivo local' : '');
+      var customField = row.querySelector('.lp-custom-field');
+      if (customField) customField.hidden = position !== 'custom';
+    });
+  }
+
+  function wireLogoPreviewDrag() {
+    var host = $('logoPlacementsAdmin'); if (!host) return;
+    host.addEventListener('pointerdown', function (event) {
+      var img = event.target.closest('.lp-preview-img'); if (!img) return;
+      var row = img.closest('.lp-row'); if (!row) return;
+      var offsetX = row.querySelector('.lp-offset-x');
+      var offsetY = row.querySelector('.lp-offset-y');
+      pushLogoUndo();
+      var startX = event.clientX, startY = event.clientY;
+      var origX = Number(offsetX.value) || 0, origY = Number(offsetY.value) || 0;
+      img.setPointerCapture && img.setPointerCapture(event.pointerId);
+      event.preventDefault();
+      function move(ev) {
+        offsetX.value = String(Math.round(origX + (ev.clientX - startX)));
+        offsetY.value = String(Math.round(origY + (ev.clientY - startY)));
+        refreshLogoPreviews();
+      }
+      function up() {
+        host.removeEventListener('pointermove', move);
+        host.removeEventListener('pointerup', up);
+        host.removeEventListener('pointercancel', up);
+      }
+      host.addEventListener('pointermove', move);
+      host.addEventListener('pointerup', up);
+      host.addEventListener('pointercancel', up);
+    });
+  }
+
+  function wireLogoPlacementsAdmin() {
+    var host = $('logoPlacementsAdmin'); if (!host || host._logoAdminWired) return;
+    host._logoAdminWired = true;
+    host.addEventListener('input', function (event) { pushLogoUndo(); refreshLogoPreviews(); }, true);
+    host.addEventListener('change', function (event) {
+      pushLogoUndo();
+      if (event.target.closest('.lp-image-file')) { /* preview local abaixo */ }
+      if (event.target.closest('.lp-position')) refreshLogoPreviews();
+      refreshLogoPreviews();
+    }, true);
+    host.addEventListener('change', function (event) {
+      var input = event.target;
+      if (!input || !input.matches || !input.matches('.lp-image-file')) return;
+      var file = input.files && input.files[0]; var row = input.closest('.lp-row'); if (!row) return;
+      var preview = row.querySelector('.lp-local-preview'); var img = row.querySelector('.lp-local-preview-img');
+      if (!file) {
+        if (row._lpLocalUrl) URL.revokeObjectURL(row._lpLocalUrl);
+        row._lpLocalUrl = '';
+        if (preview) preview.hidden = true;
+        if (img) img.removeAttribute('src');
+        refreshLogoPreviews();
+        return;
+      }
+      try {
+        if (row._lpLocalUrl) URL.revokeObjectURL(row._lpLocalUrl);
+        var url = URL.createObjectURL(file);
+        row._lpLocalUrl = url;
+        img.src = url;
+        if (preview) preview.hidden = false;
+        refreshLogoPreviews();
+      } catch (e) { if (preview) preview.hidden = true; }
+    });
+    host.addEventListener('click', function (event) {
+      if (!event.target.closest('.lp-duplicate')) return;
+      var row = event.target.closest('.lp-row'); if (!row) return;
+      pushLogoUndo();
+      var clone = row.cloneNode(true);
+      clone.querySelectorAll('input[type="file"]').forEach(function (f) { f.value = ''; });
+      clone.querySelectorAll('.lp-local-preview').forEach(function (p) { p.hidden = true; });
+      var id = clone.querySelector('.lp-id'); if (id) id.value = 'lp-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+      host.insertBefore(clone, row.nextSibling);
+      refreshLogoPreviews();
+    });
+    host.addEventListener('click', function (event) { if (event.target.closest('.lp-remove')) pushLogoUndo(); }, true);
+    host.addEventListener('click', function (event) { if (event.target.closest('[data-move]')) pushLogoUndo(); }, true);
+    wireLogoPreviewDrag();
+    document.addEventListener('igor:logos-admin-rendered', refreshLogoPreviews);
+    document.addEventListener('igor:saved', refreshLogoPreviews);
+  }
+
   function refreshAll() {
     refreshStats();
     refreshServicesPreview();
@@ -879,6 +1031,7 @@
     refreshContactLinks();
     refreshEmptyStates();
     renderSiteMap();
+    renderLogoPlacementsAdmin(getCfg('logoPlacements'));
     injectWhereButtons();
   }
 
@@ -982,6 +1135,20 @@
       }
     }
 
+    var lpRows = qsa('#logoPlacementsAdmin .lp-row');
+    for (var lp = 0; lp < lpRows.length; lp += 1) {
+      var row = lpRows[lp];
+      var lpImage = row.querySelector('.lp-image').value.trim();
+      var lpFile = row.querySelector('.lp-image-file').files && row.querySelector('.lp-image-file').files[0];
+      if (!lpImage && !lpFile) return fail('Logotipo ' + (lp + 1) + ': envie uma imagem PNG/WebP ou remova a posição.', null);
+      if (row.querySelector('.lp-position').value === 'custom') {
+        var customTarget = row.querySelector('.lp-custom-target').value.trim();
+        var targetExists = false;
+        try { targetExists = !!(typeof logoTarget === 'function' && logoTarget({ position: 'custom', customTarget: customTarget })); } catch (e) { targetExists = false; }
+        if (!targetExists) return fail('Seção personalizada inexistente: informe um ID ou data-section real.', null);
+      }
+    }
+
     var fileInputs = ['fLogo', 'fBanner', 'fPano', 'fGallery'];
     for (var f = 0; f < fileInputs.length; f += 1) {
       var input = $(fileInputs[f]);
@@ -992,7 +1159,7 @@
       }
     }
 
-    var rowFileInputs = qsa('.tm-photo-file, .pt-logo-file, .svc-photo-file');
+    var rowFileInputs = qsa('.tm-photo-file, .pt-logo-file, .svc-photo-file, .lp-image-file');
     for (var r = 0; r < rowFileInputs.length; r += 1) {
       var rowFiles = rowFileInputs[r].files ? Array.prototype.slice.call(rowFileInputs[r].files) : [];
       for (var k = 0; k < rowFiles.length; k += 1) {
@@ -1015,7 +1182,7 @@
     }, true);
 
     document.addEventListener('click', function (event) {
-      var remove = event.target && event.target.closest ? event.target.closest('.tm-remove, .pt-remove, .hs-remove, .svc-remove') : null;
+      var remove = event.target && event.target.closest ? event.target.closest('.tm-remove, .pt-remove, .hs-remove, .svc-remove, .lp-remove') : null;
       if (!remove) return;
       var confirmed = window.confirm('Remover este item? A alteração só será publicada depois de clicar em Salvar alterações.');
       if (!confirmed) {
@@ -1107,12 +1274,12 @@
       });
     });
 
-    ['teamAdmin', 'partnersAdmin', 'servicesAdmin'].forEach(function (hostId) {
+    ['teamAdmin', 'partnersAdmin', 'servicesAdmin', 'logoPlacementsAdmin'].forEach(function (hostId) {
       var host = $(hostId);
       if (!host) return;
       host.addEventListener('change', function (event) {
         var input = event.target;
-        if (!input || !input.matches || !input.matches('.tm-photo-file, .pt-logo-file, .svc-photo-file')) return;
+        if (!input || !input.matches || !input.matches('.tm-photo-file, .pt-logo-file, .svc-photo-file, .lp-image-file')) return;
         var file = input.files && input.files[0];
         if (!file) return;
         var error = fileValidationError('row', file);
@@ -1249,6 +1416,24 @@
     if (exportButton) exportButton.addEventListener('click', exportBackup);
     var noBanner = $('fNoBanner');
     if (noBanner) noBanner.addEventListener('change', refreshBrandPreviews);
+
+    wireLogoPlacementsAdmin();
+    var logoAdd = $('logoPlacementAdd');
+    if (logoAdd) logoAdd.addEventListener('click', function () {
+      var host = $('logoPlacementsAdmin'); if (!host || typeof renderLogoPlacementsAdmin !== 'function') return;
+      pushLogoUndo();
+      var current = typeof collectLogoPlacements === 'function' ? collectLogoPlacements() : [];
+      current.push({
+        id: 'lp-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
+        image: '', alt: 'Logotipo', position: 'cabecalho', customTarget: '',
+        size: 100, maxWidth: 240, maxHeight: 120, alignX: 'center', alignY: 'middle',
+        offsetX: 0, offsetY: 0, margin: 8, spacing: 8, showDesktop: true, showMobile: true, active: true
+      });
+      renderLogoPlacementsAdmin(current);
+      refreshLogoPreviews();
+    });
+    var logosUndo = $('logosUndo');
+    if (logosUndo) logosUndo.addEventListener('click', undoLogoPlacements);
 
     document.addEventListener('igor:saved', function () {
       refreshAll();
