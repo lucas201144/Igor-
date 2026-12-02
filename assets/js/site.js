@@ -255,7 +255,7 @@ async function uploadImage(file, kind) {
 // é fixo e a foto 360° é buscada separadamente quando o visitante chega na seção.
 const PUBLIC_KEYS = [
   'name', 'blue', 'yellow', 'phone', 'banner', 'heroTitle', 'heroText', 'btn',
-  'btnLink', 'insta', 'reviewsUrl', 'footer', 'services',
+  'btnLink', 'insta', 'reviewsUrl', 'footer', 'services', 'servicesComplete',
   // Campos das seções da landing page
   'heroKicker', 'introKicker', 'introTitle', 'introText',
   'servicesKicker', 'servicesTitle', 'servicesText',
@@ -317,7 +317,7 @@ function normalizeConfig(raw) {
 
 async function loadCloudConfig() {
   // "->" preserva objetos e arrays como JSON; "->>" transformava tudo em texto.
-  const select = PUBLIC_KEYS.map(key => `${key}:config->${key}`)
+  const select = ['updated_at'].concat(PUBLIC_KEYS.map(key => `${key}:config->${key}`))
     .concat(['gallery:config->gallery', 'pano:config->pano'])
     .join(',');
   const endpoint = `${SUPABASE_URL}/rest/v1/${CONFIG_TABLE}?id=eq.main&select=${encodeURIComponent(select)}`;
@@ -328,7 +328,13 @@ async function loadCloudConfig() {
   if (!response.ok) throw new Error('HTTP ' + response.status);
   const rows = await response.json();
   const row = Array.isArray(rows) ? rows[0] : null;
-  if (!row) return null;
+  if (!row) {
+    window.siteMeta = { updatedAt: '' };
+    return null;
+  }
+  const updatedAt = row.updated_at || '';
+  delete row.updated_at;
+  window.siteMeta = { updatedAt };
   return normalizeConfig(row);
 }
 async function saveCloudConfig(config) {
@@ -400,7 +406,10 @@ function renderServices(text) {
   const host = $('svc');
   if (!host) return;
   host.replaceChildren();
-  const lines = mergeServices(text);
+  const rawLines = String(text || '').split('\n').map(line => line.trim()).filter(Boolean);
+  // Configurações antigas (sem servicesComplete) continuam recebendo os cinco
+  // serviços canônicos. Depois que o admin salva a lista, ela é a fonte da verdade.
+  const lines = (cfg.servicesComplete === true && rawLines.length) ? rawLines : mergeServices(text);
   lines.forEach((line, index) => {
     const parts = line.split('|');
     const name = (parts.shift() || 'Serviço').trim();
@@ -1312,6 +1321,7 @@ if ($('save')) $('save').onclick = async () => {
     }
     cfg.name = String(cfg.name || '').trim() || 'Igor Auto Elétrica';
     cfg.phone = String(cfg.phone || '').replace(/\D/g, '');
+    cfg.servicesComplete = String(cfg.services || '').trim().length > 0;
     cfg.reviews = { ...(cfg.reviews || {}), url: cfg.reviewsUrl || cfg.reviews?.url || '' };
     // CMS: seções visíveis e animações. stripNumericKeys remove a poluição
     // deixada por versões antigas que salvavam esses objetos como texto.
@@ -1325,6 +1335,8 @@ if ($('save')) $('save').onclick = async () => {
       intensity: clamp($('fAnimIntensity')?.value, 0, 2, 1),
       mode: $('fAnimMode') ? $('fAnimMode').value : 'up'
     };
+    await uploadCmsRowImages('teamAdmin', 'tm-photo-file', 'tm-photo', 'team', msg);
+    await uploadCmsRowImages('partnersAdmin', 'pt-logo-file', 'pt-logo', 'partner', msg);
     cfg.team = collectTeam();
     cfg.partners = collectPartners();
     // CMS: experiência 360°
@@ -1354,11 +1366,22 @@ if ($('save')) $('save').onclick = async () => {
       galleryUrls.push(await uploadImage(galleryFiles[i], 'gallery'));
     }
 
+    const galleryHost = $('galleryPreview');
+    const galleryManaged = !!(galleryHost && galleryHost.getAttribute('data-gallery-ready') === '1');
+    let galleryItems = Array.isArray(cfg.gallery) ? cfg.gallery.slice() : [];
+    if (galleryManaged) {
+      galleryItems = [...galleryHost.querySelectorAll('figure[data-url]')].map(figure => ({
+        url: figure.getAttribute('data-url'),
+        alt: (figure.querySelector('.gallery-alt')?.value || '').trim()
+      })).filter(item => item.url);
+    }
     if (galleryUrls.length) {
       cfg.gallery = [
-        ...(Array.isArray(cfg.gallery) ? cfg.gallery : []),
-        ...galleryUrls.map(url => ({ url, alt: 'Foto da Igor Auto Elétrica' }))
+        ...galleryItems,
+        ...galleryUrls.map(url => ({ url, alt: '' }))
       ];
+    } else if (galleryManaged) {
+      cfg.gallery = galleryItems;
     }
     if (logo) cfg.logo = logo;
     if (banner) cfg.banner = banner;
@@ -1368,9 +1391,17 @@ if ($('save')) $('save').onclick = async () => {
     if (msg) msg.textContent = 'Publicando configurações no Supabase…';
     await saveCloudConfig(cfg);
     await dbSet('config', cfg);
+    window.siteMeta = { ...(window.siteMeta || {}), updatedAt: new Date().toISOString() };
     apply();
 
     ['fLogo', 'fBanner', 'fPano', 'fGallery'].forEach(id => { if ($(id)) $(id).value = ''; });
+    document.querySelectorAll('#teamAdmin .tm-photo-file, #partnersAdmin .pt-logo-file').forEach(input => { input.value = ''; });
+    document.dispatchEvent(new CustomEvent('igor:saved', {
+      detail: {
+        hasPano: !!cfg.pano,
+        galleryCount: Array.isArray(cfg.gallery) ? cfg.gallery.length : 0
+      }
+    }));
     if (msg) {
       msg.style.color = '#0f7a3d';
       msg.textContent = 'Salvo no Supabase! As configurações e imagens foram publicadas para todos os visitantes.' +
@@ -1583,6 +1614,8 @@ function teamRowHTML(t, i) {
     '<div class="row"><div style="flex:1"><label>Nome completo</label><input type="text" class="tm-name" value="' + escapeHtml(t.name || '') + '"></div>' +
     '<div><label>Cargo/especialidade</label><input type="text" class="tm-role" value="' + escapeHtml(t.role || '') + '"></div></div>' +
     '<label>Foto (URL https)</label><input type="text" class="tm-photo" value="' + escapeHtml(t.photo || '') + '">' +
+    '<label>Ou envie uma foto</label><input type="file" class="tm-photo-file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif">' +
+    '<small class="admin-hint">O upload substitui a URL ao salvar. JPG, PNG, WebP, GIF ou AVIF até 25 MB.</small>' +
     '<label>Pequena descrição</label><input type="text" class="tm-short" value="' + escapeHtml(t.short || '') + '">' +
     '<label>Biografia personalizada</label><textarea class="tm-bio" rows="2">' + escapeHtml(t.bio || '') + '</textarea>' +
     '<div class="row"><div><label>Estrelas (0–5, informado por você)</label><input type="number" class="tm-stars" min="0" max="5" step="1" value="' + (Number(t.stars) || 0) + '"></div></div>' +
@@ -1598,6 +1631,8 @@ function partnerRowHTML(p, i) {
     '<div class="row"><div style="flex:1"><label>Nome</label><input type="text" class="pt-name" value="' + escapeHtml(p.name || '') + '"></div>' +
     '<div><label>Link (opcional)</label><input type="text" class="pt-url" value="' + escapeHtml(p.url || '') + '"></div></div>' +
     '<label>Logo (URL https, proporção preservada)</label><input type="text" class="pt-logo" value="' + escapeHtml(p.logo || '') + '">' +
+    '<label>Ou envie um logo</label><input type="file" class="pt-logo-file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif">' +
+    '<small class="admin-hint">O upload substitui a URL ao salvar. Use uma imagem com fundo transparente quando possível.</small>' +
     '<div class="cms-row-actions">' +
       '<button type="button" class="btn" data-move="-1" aria-label="Mover para cima">↑</button>' +
       '<button type="button" class="btn" data-move="1" aria-label="Mover para baixo">↓</button>' +
@@ -1647,6 +1682,22 @@ function collectPartners() {
     url: r.querySelector('.pt-url').value.trim(),
     logo: r.querySelector('.pt-logo').value.trim()
   })).filter(p => p.name || p.logo);
+}
+
+async function uploadCmsRowImages(hostId, fileClass, urlClass, kind, msg) {
+  const host = $(hostId);
+  if (!host) return;
+  const rows = [...host.querySelectorAll('.cms-row')];
+  for (let i = 0; i < rows.length; i++) {
+    const input = rows[i].querySelector('.' + fileClass);
+    const file = input && input.files && input.files[0];
+    if (!file) continue;
+    if (msg) msg.textContent = 'Enviando ' + (kind === 'team' ? 'foto do profissional' : 'logo do parceiro') +
+      ' (' + (i + 1) + '/' + rows.length + ')…';
+    const url = await uploadImage(file, kind);
+    const field = rows[i].querySelector('.' + urlClass);
+    if (field && url) field.value = url;
+  }
 }
 
 if ($('teamAdd')) $('teamAdd').addEventListener('click', () => {

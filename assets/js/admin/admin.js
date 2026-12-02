@@ -192,11 +192,99 @@
 
   function refreshStats() {
     var format = $('fSvc');
-    setStat('services', format ? parseServiceLines(format.value).length : 0);
+    var serviceCount = format ? parseServiceLines(format.value).length : 0;
+    setStat('services', serviceCount || 5);
     setStat('team', qsa('#teamAdmin .cms-row').length);
     setStat('partners', qsa('#partnersAdmin .cms-row').length);
     setStat('hotspots', qsa('#hotspotsAdmin .hotspot-row').length);
     setStat('gallery', countGallery());
+    refreshSiteStatus();
+  }
+
+  function formatDateTime(value) {
+    if (!value) return '';
+    var date = new Date(value);
+    if (isNaN(date.getTime())) return '';
+    try {
+      return date.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+    } catch (e) {
+      return date.toLocaleString();
+    }
+  }
+
+  function setStatus(name, value, hint, tone) {
+    var item = document.querySelector('#siteStatus [data-status="' + name + '"]');
+    if (!item) return;
+    var strong = item.querySelector('[data-status-value]');
+    var small = item.querySelector('[data-status-hint]');
+    if (strong) strong.textContent = value;
+    if (small) small.textContent = hint || '';
+    item.classList.remove('is-ok', 'is-warn', 'is-off');
+    if (tone) item.classList.add(tone);
+  }
+
+  function refreshSiteStatus() {
+    var pano = text(getCfg('pano')).trim();
+    var tourEnabled = getCfg('tour360Enabled') !== false;
+    setStatus(
+      'pano',
+      pano ? (tourEnabled ? 'Publicado' : 'Desativado') : 'Sem foto',
+      pano ? (tourEnabled ? 'Tour ativo no site' : 'Foto salva, tour desativado') : 'Envie uma foto equiretangular 2:1',
+      pano && tourEnabled ? 'is-ok' : 'is-warn'
+    );
+
+    var galleryCount = countGallery();
+    setStatus(
+      'gallery',
+      galleryCount + (galleryCount === 1 ? ' foto' : ' fotos'),
+      galleryCount ? 'Publicadas no site' : 'Adicione fotos reais da oficina',
+      galleryCount ? 'is-ok' : 'is-warn'
+    );
+
+    var teamList = Array.isArray(getCfg('team')) ? getCfg('team').filter(function (person) {
+      return person && person.active !== false && (person.name || person.photo);
+    }) : [];
+    var teamCount = teamList.length;
+    setStatus(
+      'team',
+      teamCount + (teamCount === 1 ? ' profissional' : ' profissionais'),
+      teamCount ? 'Publicados no site' : 'Cadastre a equipe real',
+      teamCount ? 'is-ok' : 'is-off'
+    );
+
+    var phone = text(getCfg('phone')).replace(/\D/g, '');
+    var phoneOk = phone.length >= 10 && phone.length <= 13;
+    setStatus(
+      'whatsapp',
+      phoneOk ? 'Configurado' : 'Revisar',
+      phoneOk ? 'Link do WhatsApp ativo' : 'Informe DDD + número em Contatos',
+      phoneOk ? 'is-ok' : 'is-warn'
+    );
+
+    var reviews = text(getCfg('reviewsUrl')).trim();
+    var reviewsOk = /^https?:\/\//i.test(reviews);
+    setStatus(
+      'reviews',
+      reviewsOk ? 'Link ativo' : 'Sem link',
+      reviewsOk ? 'Botão do Google no site' : 'Cole o link real em Avaliações',
+      reviewsOk ? 'is-ok' : 'is-off'
+    );
+
+    var banner = text(getCfg('banner')).trim();
+    setStatus(
+      'banner',
+      banner ? 'Personalizado' : 'Imagem padrão',
+      banner ? 'Imagem enviada pelo painel' : 'Envie um banner em Página inicial',
+      banner ? 'is-ok' : 'is-off'
+    );
+
+    var info = $('sitePublishInfo');
+    var formatted = formatDateTime(window.siteMeta && window.siteMeta.updatedAt);
+    if (info) {
+      info.textContent = formatted
+        ? 'Última publicação confirmada no Supabase: ' + formatted + '.'
+        : 'Última publicação: ainda não confirmada nesta sessão.';
+    }
   }
 
   function refreshServicesPreview() {
@@ -226,6 +314,16 @@
     if (empty) empty.hidden = services.length > 0;
   }
 
+  function galleryButton(label, aria, handler) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'gallery-action';
+    button.textContent = label;
+    button.setAttribute('aria-label', aria);
+    button.addEventListener('click', handler);
+    return button;
+  }
+
   function refreshGallery() {
     var host = $('galleryPreview');
     var empty = $('galleryAdminEmpty');
@@ -233,29 +331,71 @@
 
     var gallery = getCfg('gallery');
     host.replaceChildren();
-    var rendered = 0;
+    host.setAttribute('data-gallery-ready', '1');
 
-    (Array.isArray(gallery) ? gallery : []).forEach(function (item) {
-      var url = text(typeof item === 'string' ? item : item && item.url).trim();
-      if (!url) return;
-
-      var figure = document.createElement('figure');
-      var image = document.createElement('img');
-      image.src = url;
-      image.alt = text(item && item.alt).trim() || 'Foto da galeria';
-      image.loading = 'lazy';
-      image.decoding = 'async';
-      image.addEventListener('error', function () { figure.remove(); updateEmpty(); });
-      figure.appendChild(image);
-      host.appendChild(figure);
-      rendered += 1;
+    var items = (Array.isArray(gallery) ? gallery : []).filter(function (item) {
+      return text(typeof item === 'string' ? item : item && item.url).trim() !== '';
     });
 
     function updateEmpty() {
       var remaining = host.querySelectorAll('figure').length;
       if (empty) empty.hidden = remaining > 0;
     }
-    if (empty) empty.hidden = rendered > 0;
+
+    items.forEach(function (item, index) {
+      var url = text(typeof item === 'string' ? item : item && item.url).trim();
+      if (!url) return;
+
+      var figure = document.createElement('figure');
+      figure.setAttribute('data-url', url);
+
+      var image = document.createElement('img');
+      image.src = url;
+      image.alt = text(item && item.alt).trim() || 'Foto da galeria';
+      image.loading = 'lazy';
+      image.decoding = 'async';
+      image.addEventListener('error', function () {
+        figure.classList.add('is-broken');
+        image.alt = 'Imagem indisponível. Remova a foto ou envie outra.';
+      });
+      figure.appendChild(image);
+
+      var meta = document.createElement('div');
+      meta.className = 'gallery-meta';
+
+      var alt = document.createElement('input');
+      alt.type = 'text';
+      alt.className = 'gallery-alt';
+      alt.value = text(item && item.alt).trim();
+      alt.placeholder = 'Descrição da foto (opcional)';
+      alt.setAttribute('aria-label', 'Descrição da foto ' + (index + 1));
+      meta.appendChild(alt);
+
+      var actions = document.createElement('div');
+      actions.className = 'gallery-actions';
+
+      actions.appendChild(galleryButton('◀', 'Mover foto ' + (index + 1) + ' para a esquerda', function () {
+        var previous = figure.previousElementSibling;
+        if (previous) host.insertBefore(figure, previous);
+      }));
+      actions.appendChild(galleryButton('▶', 'Mover foto ' + (index + 1) + ' para a direita', function () {
+        var next = figure.nextElementSibling;
+        if (next) host.insertBefore(next, figure);
+      }));
+      var remove = galleryButton('Remover', 'Remover foto ' + (index + 1) + ' da galeria', function () {
+        if (!window.confirm('Remover esta foto da galeria? A remoção será publicada ao salvar.')) return;
+        figure.remove();
+        updateEmpty();
+      });
+      remove.className += ' gallery-remove';
+      actions.appendChild(remove);
+
+      meta.appendChild(actions);
+      figure.appendChild(meta);
+      host.appendChild(figure);
+    });
+
+    updateEmpty();
   }
 
   /* ------------------------------------------------------------------------
@@ -433,6 +573,54 @@
     refreshEmptyStates();
   }
 
+  function resetColors() {
+    var blue = $('fBlue');
+    var yellow = $('fYellow');
+    if (blue) blue.value = '#0b2035';
+    if (yellow) yellow.value = '#f2a51a';
+    refreshColors();
+    setMessage('Cores padrão da marca restauradas no formulário. Clique em Salvar alterações para publicar.', 'neutral');
+  }
+
+  function exportBackup() {
+    var snapshot;
+    try {
+      snapshot = JSON.parse(JSON.stringify(typeof cfg !== 'undefined' && cfg ? cfg : {}));
+    } catch (e) {
+      setMessage('Não foi possível montar o backup da configuração.', 'error');
+      return;
+    }
+
+    var payload = {
+      app: 'Igor Auto Elétrica CMS',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      updatedAt: (window.siteMeta && window.siteMeta.updatedAt) || '',
+      config: snapshot
+    };
+    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement('a');
+    var now = new Date();
+    var stamp = now.getFullYear() + '-' +
+      String(now.getMonth() + 1).padStart(2, '0') + '-' +
+      String(now.getDate()).padStart(2, '0');
+    link.href = url;
+    link.download = 'igor-auto-config-' + stamp + '.json';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+
+    var info = $('exportInfo');
+    if (info) {
+      info.textContent = 'Backup gerado em ' + new Date().toLocaleString('pt-BR') +
+        '. Inclui ' + (snapshot.gallery ? snapshot.gallery.length : 0) + ' foto(s) da galeria e ' +
+        (snapshot.team ? snapshot.team.length : 0) + ' profissional(is).';
+    }
+    setMessage('Backup da configuração gerado. O download foi iniciado pelo navegador.', 'success');
+  }
+
   /* ------------------------------------------------------------------------
      Mensagens e validação (sem alterar o salvamento existente)
      ------------------------------------------------------------------------ */
@@ -495,6 +683,15 @@
       for (var g = 0; g < files.length; g += 1) {
         var fileError = fileValidationError(fileInputs[f], files[g]);
         if (fileError) return fail(fileError, fileInputs[f]);
+      }
+    }
+
+    var rowFileInputs = qsa('.tm-photo-file, .pt-logo-file');
+    for (var r = 0; r < rowFileInputs.length; r += 1) {
+      var rowFiles = rowFileInputs[r].files ? Array.prototype.slice.call(rowFileInputs[r].files) : [];
+      for (var k = 0; k < rowFiles.length; k += 1) {
+        var rowError = fileValidationError('row', rowFiles[k]);
+        if (rowError) return fail(rowError, null);
       }
     }
 
@@ -598,6 +795,24 @@
         } else {
           setMessage('Imagem selecionada. Ela será enviada ao salvar as alterações.', 'neutral');
         }
+      });
+    });
+
+    ['teamAdmin', 'partnersAdmin'].forEach(function (hostId) {
+      var host = $(hostId);
+      if (!host) return;
+      host.addEventListener('change', function (event) {
+        var input = event.target;
+        if (!input || !input.matches || !input.matches('.tm-photo-file, .pt-logo-file')) return;
+        var file = input.files && input.files[0];
+        if (!file) return;
+        var error = fileValidationError('row', file);
+        if (error) {
+          input.value = '';
+          setMessage(error, 'error');
+          return;
+        }
+        setMessage('Imagem selecionada. Ela será enviada ao salvar as alterações.', 'neutral');
       });
     });
   }
@@ -714,6 +929,15 @@
     ['fBlue', 'fYellow'].forEach(function (id) {
       var field = $(id);
       if (field) field.addEventListener('input', refreshColors);
+    });
+
+    var resetButton = $('colorsReset');
+    if (resetButton) resetButton.addEventListener('click', resetColors);
+    var exportButton = $('exportConfig');
+    if (exportButton) exportButton.addEventListener('click', exportBackup);
+
+    document.addEventListener('igor:saved', function () {
+      refreshAll();
     });
 
     ['teamAdd', 'partnerAdd', 'hotspotAdd'].forEach(function (id) {

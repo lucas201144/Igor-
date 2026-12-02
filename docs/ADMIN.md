@@ -32,17 +32,17 @@ assets/js/site.js             auth, openPanel, saveCloudConfig, uploadImage, app
 
 | Módulo | Conteúdo |
 | --- | --- |
-| Visão geral | contagens reais (serviços, equipe, parceiros, hotspots, galeria) + atalhos |
-| Página inicial | nome, logo, banner, título, texto, botão |
-| Serviços | lista `Título \| Descrição` + prévia ao vivo |
-| Equipe | textos, profissionais, estrelas manuais (não são reviews) |
+| Visão geral | contagens reais (serviços, equipe, parceiros, hotspots, galeria), estado do conteúdo com atalhos clicáveis e última publicação confirmada |
+| Página inicial | nome, logo, banner, título, texto, botão, remoção do banner |
+| Serviços | lista `Título \| Descrição` editável (adicionar/remover) + prévia ao vivo; lista vazia restaura os cinco serviços padrão |
+| Equipe | textos, profissionais, upload de foto ou URL, estrelas manuais (não são reviews) |
 | Avaliações | link real do Google + aviso sobre estrelas manuais |
-| Parceiros | textos, empresas autorizadas |
-| Galeria | upload múltiplo + prévia das fotos publicadas |
+| Parceiros | textos, empresas autorizadas, upload de logo ou URL |
+| Galeria | upload múltiplo + gerenciamento das fotos publicadas: descrição, ordem e remoção |
 | Tour 360° | pano equiretangular, opções, yaw/pitch/zoom, hotspots |
-| Identidade visual | cor principal e cor de destaque + prévia |
+| Identidade visual | cor principal e cor de destaque, prévia e restauração das cores da marca |
 | Contatos | WhatsApp, Instagram, rodapé, endereço, links de teste |
-| Configurações | textos das seções, visibilidade, animações, SEO |
+| Configurações | textos das seções, visibilidade, animações, SEO e backup JSON da configuração |
 
 ## Comportamentos reais
 
@@ -52,9 +52,15 @@ assets/js/site.js             auth, openPanel, saveCloudConfig, uploadImage, app
 - Sidebar recolhível no desktop (estado em `localStorage`).
 - No celular: drawer com backdrop, botão de fechar, `Esc` e fechamento ao navegar.
 - Validação antes de salvar: nome obrigatório, WhatsApp 10–13 dígitos, zoom mín. < máx.,
-  linhas de serviço com título.
+  linhas de serviço com título e arquivos de imagem permitidos.
 - Exclusão de profissional/parceiro/hotspot pede confirmação.
-- Upload recusa arquivo que não seja imagem.
+- Galeria publicada: editar descrição, mover com ◀/▶ e remover com confirmação. A remoção tira a foto do site, mas não apaga o arquivo do Storage.
+- Novas fotos da galeria são somadas às publicadas; após salvar, a prévia é atualizada com o que foi confirmado no Supabase.
+- Equipe e parceiros aceitam URL ou upload de imagem. O upload substitui a URL do campo ao salvar.
+- Serviços: a lista salva é a fonte da verdade. Se ficar vazia, os cinco serviços padrão voltam como proteção.
+- Identidade visual: “Restaurar cores da marca” repõe os valores padrão no formulário; nada muda no site antes de salvar.
+- Configurações: “Baixar backup (.json)” exporta textos, listas e URLs da última configuração carregada. As imagens continuam no Storage.
+- Upload aceita JPG, PNG, WebP, GIF ou AVIF até 25 MB; o Tour 360° aceita apenas JPG, PNG ou WebP em proporção 2:1.
 - Mensagens de sucesso/erro com cor adequada e `aria-live`.
 - `prefers-reduced-motion` remove animações/transições.
 
@@ -66,7 +72,7 @@ assets/js/site.js             auth, openPanel, saveCloudConfig, uploadImage, app
 - RLS, banco e bucket.
 - Nada foi publicado em produção.
 
-## Testes executados (2026-12-01)
+## Testes executados (2026-12-02)
 
 Chrome headless via CDP em `127.0.0.1:8123`, viewport 1440×1000 e 390×844:
 
@@ -75,10 +81,15 @@ Chrome headless via CDP em `127.0.0.1:8123`, viewport 1440×1000 e 390×844:
 - Sidebar recolhe/expande; drawer abre/fecha por botão, backdrop e navegação.
 - Zero overflow horizontal no desktop e no mobile.
 - Zero exceções de runtime e zero erros de console.
-- Estatísticas preenchidas a partir do CMS.
-- Prévia de serviços, prévia de cor, link de WhatsApp.
-- Validação bloqueia nome vazio; arquivo não-imagem é recusado.
-- Confirmação de exclusão: cancelar preserva, confirmar remove.
+- 61/61 verificações de desktop e 11/11 de mobile no auditor do painel.
+- Estatísticas preenchidas a partir do CMS; estado do conteúdo navega para o módulo correspondente.
+- Galeria: 3 fotos renderizadas; descrição editada, ordem alterada e foto removida foram gravadas no objeto salvo; nova foto foi somada e a prévia atualizou após o salvamento.
+- Equipe e parceiros: arquivo inválido recusado; upload simulado preencheu a URL e o objeto salvo.
+- Serviços: remoção de linha refletiu 3 cartões; lista vazia restaurou os 5 serviços padrão.
+- Identidade visual: restauração repôs `#0B2035` e `#F2A51A`.
+- Backup: JSON gerado com `app`, `version`, `config`, galeria e equipe.
+- Tour 360°: canvas 1158×560, pano 1774×887 carregado, overlay de carregamento oculto e sem erros.
+- Smoke test do site público: painel fechado, 5 serviços renderizados, login abre/fecha, sem overflow e sem erros de console.
 - Screenshots em `docs/screenshots/`.
 
 **Não testado:** gravação real no Supabase, RLS, upload real, sessão admin real e deploy.

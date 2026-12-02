@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/site.css?v=20261220">
-<link rel="stylesheet" href="assets/css/admin/admin.css?v=20261220">
+<link rel="stylesheet" href="assets/css/admin/admin.css?v=20261222">
 <link rel="preload" as="image" href="assets/images/hero-oficina.jpg" fetchpriority="high">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230B2035'/%3E%3Crect x='1.5' y='1.5' width='61' height='61' rx='10' fill='none' stroke='%23ffffff' stroke-opacity='.18'/%3E%3Ctext x='50%25' y='33' text-anchor='middle' font-family='Manrope,sans-serif' font-weight='800' font-size='24' fill='%23ffffff'%3EIG%3C/text%3E%3Ctext x='50%25' y='50' text-anchor='middle' font-family='Manrope,sans-serif' font-weight='800' font-size='11' letter-spacing='1.5' fill='%23F2A51A'%3EAE%3C/text%3E%3C/svg%3E">
 
@@ -529,7 +529,7 @@
             <article class="admin-stat">
               <span class="admin-stat-label">Serviços</span>
               <strong data-stat="services">—</strong>
-              <small>linhas em Serviços</small>
+              <small>serviços publicados</small>
             </article>
             <article class="admin-stat">
               <span class="admin-stat-label">Equipe</span>
@@ -551,6 +551,43 @@
               <strong data-stat="gallery">—</strong>
               <small>fotos publicadas</small>
             </article>
+          </div>
+
+          <div class="admin-group">
+            <h5>Estado do conteúdo</h5>
+            <div class="admin-status-grid" id="siteStatus">
+              <button type="button" class="admin-status-item" data-status="pano" data-goto="tour360">
+                <span class="admin-status-label">Tour 360°</span>
+                <strong data-status-value>—</strong>
+                <small data-status-hint></small>
+              </button>
+              <button type="button" class="admin-status-item" data-status="gallery" data-goto="galeria">
+                <span class="admin-status-label">Galeria</span>
+                <strong data-status-value>—</strong>
+                <small data-status-hint></small>
+              </button>
+              <button type="button" class="admin-status-item" data-status="team" data-goto="equipe">
+                <span class="admin-status-label">Equipe</span>
+                <strong data-status-value>—</strong>
+                <small data-status-hint></small>
+              </button>
+              <button type="button" class="admin-status-item" data-status="whatsapp" data-goto="contatos">
+                <span class="admin-status-label">WhatsApp</span>
+                <strong data-status-value>—</strong>
+                <small data-status-hint></small>
+              </button>
+              <button type="button" class="admin-status-item" data-status="reviews" data-goto="avaliacoes">
+                <span class="admin-status-label">Google</span>
+                <strong data-status-value>—</strong>
+                <small data-status-hint></small>
+              </button>
+              <button type="button" class="admin-status-item" data-status="banner" data-goto="inicio">
+                <span class="admin-status-label">Banner</span>
+                <strong data-status-value>—</strong>
+                <small data-status-hint></small>
+              </button>
+            </div>
+            <p class="admin-help" id="sitePublishInfo">Última publicação: consultando…</p>
           </div>
 
           <div class="admin-group">
@@ -585,7 +622,7 @@
               <div class="admin-field">
                 <label for="fLogo">Logo</label>
                 <input type="file" id="fLogo" accept="image/jpeg,image/png,image/webp,image/gif,image/avif">
-                <small class="admin-hint">PNG, JPG, WebP ou SVG. Enviado ao bucket do site ao salvar.</small>
+                <small class="admin-hint">PNG, JPG, WebP, GIF ou AVIF até 25 MB. O logo é enviado ao bucket do site ao salvar.</small>
               </div>
             </div>
           </div>
@@ -621,7 +658,7 @@
           <div class="admin-module-head">
             <div>
               <h4 id="adm-t-servicos">Catálogo de serviços</h4>
-              <p>Lista exibida na página inicial e na página de serviços. Um serviço por linha.</p>
+              <p>Cartões de serviço exibidos na página inicial. A página de serviços tem conteúdo editorial próprio.</p>
             </div>
           </div>
           <div class="admin-group">
@@ -630,7 +667,7 @@
               <div class="admin-field admin-field-wide">
                 <label for="fSvc">Formato: Título | Descrição</label>
                 <textarea id="fSvc" rows="7"></textarea>
-                <small class="admin-hint">O site mantém automaticamente os cinco serviços principais se algum for removido da lista.</small>
+                <small class="admin-hint">Ao salvar, esta lista é a publicada no site. Remover uma linha remove o serviço. Se a lista ficar vazia, os cinco serviços padrão voltam como segurança.</small>
               </div>
             </div>
             <div class="admin-preview">
@@ -743,7 +780,7 @@
               <div class="admin-field admin-field-wide">
                 <label for="fGallery">Selecionar fotos (várias de uma vez)</label>
                 <input type="file" id="fGallery" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple>
-                <small class="admin-hint">As fotos novas são somadas às existentes ao salvar.</small>
+                <small class="admin-hint">Novas fotos são somadas ao salvar. Nas fotos publicadas você pode editar a descrição, reordenar ou remover. Remover tira a foto do site, mas não apaga o arquivo do Storage.</small>
               </div>
             </div>
           </div>
@@ -848,6 +885,7 @@
               </div>
             </div>
             <p class="admin-help">As cores são aplicadas ao site público depois que o salvamento no Supabase for confirmado.</p>
+            <p class="admin-reset-row"><button type="button" class="btn admin-btn-ghost" id="colorsReset">Restaurar cores da marca</button></p>
           </div>
         </section>
 
@@ -976,6 +1014,12 @@
               </div>
             </div>
           </div>
+          <div class="admin-group">
+            <h5>Backup da configuração</h5>
+            <p class="admin-help">Baixe um JSON com os textos, listas e URLs da última configuração carregada. As imagens continuam no Storage do Supabase e não são copiadas.</p>
+            <p><button type="button" class="btn admin-btn-ghost" id="exportConfig">Baixar backup (.json)</button></p>
+            <p class="admin-help" id="exportInfo">O backup fica disponível depois que o painel carrega os dados.</p>
+          </div>
         </section>
 
       </div>
@@ -994,8 +1038,8 @@
 
 <script type="application/json" id="cfg">{"name":"Igor Auto Elétrica","blue":"#0b2035","yellow":"#f2a51a","phone":"5584981303652","logo":"","pano":"","banner":"","heroTitle":"ENERGIA PARA SEGUIR EM FRENTE.","heroText":"Diagnóstico cuidadoso, serviço de confiança e atenção aos detalhes para seu veículo continuar em movimento.","btn":"Fale conosco","btnLink":"","insta":"@igor_auto.eletrica","reviewsUrl":"","footer":"Atendimento em elétrica automotiva em Nova Esperança, Parnamirim - RN.","services":"Elétrica automotiva | Diagnóstico e reparos nos sistemas elétricos do veículo.\nAlternadores | Verificação e manutenção do sistema de carga.\nMotor de partida | Diagnóstico e manutenção do sistema de partida.\nFaróis e iluminação | Verificação e reparos na iluminação automotiva.\nPeças automotivas | Peças e componentes para o sistema elétrico."}</script>
 
-<script src="assets/js/site.js?v=20261220" defer></script>
-<script src="assets/js/admin/admin.js?v=20261220" defer></script>
+<script src="assets/js/site.js?v=20261222" defer></script>
+<script src="assets/js/admin/admin.js?v=20261222" defer></script>
 <script src="assets/js/motion.js?v=20261211" defer></script>
 <script>document.getElementById('year').textContent=new Date().getFullYear();</script>
 </body>

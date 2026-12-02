@@ -176,3 +176,43 @@ Para testar a interface sem credenciais e sem alterar o código, o navegador de 
 **Acesso**
 
 `http://127.0.0.1:8123/index.html` → **Área restrita** → login admin → painel. Não existe mais `/admin/`.
+
+## 11. Auditoria e upgrade do CMS (2026-12-02)
+
+**Objetivo**
+
+Fechar lacunas funcionais do painel sem trocar a arquitetura: `#panel` continua sendo a única central, `site.js` continua dono de autenticação, configuração, upload e `apply`, e `admin.js` continua apenas com interface, prévias e validação.
+
+**Entregas**
+
+- **Galeria gerenciável:** cada foto publicada permite editar a descrição, mover para a esquerda/direita e remover com confirmação. A ordem e as descrições são gravadas no objeto `gallery`; remover tira a foto do site sem apagar o arquivo do Storage.
+- **Galeria com pós-salvamento:** novas fotos são somadas às existentes e a prévia do painel é atualizada depois que o Supabase confirma o salvamento.
+- **Equipe com upload:** cada profissional aceita URL ou arquivo de imagem; o upload substitui a URL ao salvar. Arquivos inválidos são recusados antes do envio.
+- **Parceiros com upload:** mesma lógica para logos, com preferência por imagens de fundo transparente.
+- **Serviços realmente editáveis:** a lista salva passa a ser a fonte da verdade (flag `servicesComplete`). Remover uma linha remove o serviço. Lista vazia restaura os cinco serviços padrão como proteção, e o dashboard mostra a contagem efetiva publicada.
+- **Visão geral operacional:** o estado do conteúdo mostra Tour 360°, galeria, equipe, WhatsApp, Google e banner com dados reais; cada cartão é um atalho para o módulo correspondente. A última publicação confirmada no Supabase aparece no painel.
+- **Identidade visual:** botão para restaurar as cores padrão da marca no formulário, sem publicar automaticamente.
+- **Backup:** exportação JSON da última configuração carregada, com textos, listas e URLs. As imagens permanecem no Storage e não são copiadas.
+- **Consistência de upload:** imagens até 25 MB; Tour 360° restrito a JPG/PNG/WebP em proporção 2:1. O texto do logo foi corrigido para refletir os formatos realmente aceitos.
+
+**Arquivos alterados nesta etapa**
+
+- `index.html` — cartões de estado navegáveis, ações da galeria, restauração de cores e grupo de backup.
+- `assets/js/site.js` — fonte da verdade dos serviços, upload de equipe/parceiros, coleta da galeria gerenciada, limpeza dos inputs e evento `igor:saved`.
+- `assets/js/admin/admin.js` — prévia gerenciável da galeria, estado do conteúdo, restauração de cores, exportação de backup e validação dos uploads por linha.
+- `assets/css/admin/admin.css` — controles da galeria, cartões de estado e ajustes responsivos.
+- `docs/ADMIN.md` — módulos, comportamentos e testes atualizados.
+
+**Testes executados em navegador**
+
+- `adm-audit.mjs`: 61/61 verificações no desktop e 11/11 no mobile; zero exceções e zero erros de console.
+- `admin-cms-test.mjs`: galeria com descrição, reordenação, remoção e inclusão de nova foto; upload simulado de equipe e parceiro; remoção de serviço e fallback dos cinco padrões; atalhos do estado do conteúdo; restauração de cores; geração do backup JSON; zero exceções e zero erros de console.
+- `tour360-audit.mjs`: panorama 1774×887, canvas 1158×560, overlay de carregamento oculto, sem erros.
+- `public-smoke.mjs`: painel fechado no site público, cinco serviços, login abre/fecha, sem overflow e sem erros.
+
+**Limites e honestidade**
+
+- A gravação real em `site_config`, o upload real em `site-assets`, o RLS e a sessão admin real continuam dependendo da conta do proprietário e **não foram validados** nesta etapa.
+- A remoção de fotos da galeria não apaga o arquivo do Storage; isso evita perda definitiva e mantém a operação reversível.
+- O backup não inclui os binários das imagens, apenas as URLs publicadas.
+- Nada foi enviado para `main` nem publicado em produção. O trabalho permanece na branch `dev/finalizacao-sem-patinho`.
