@@ -15,8 +15,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/site.css?v=20261211">
-<link rel="stylesheet" href="assets/css/admin/admin.css?v=20261219">
+<link rel="stylesheet" href="assets/css/site.css?v=20261220">
+<link rel="stylesheet" href="assets/css/admin/admin.css?v=20261220">
 <link rel="preload" as="image" href="assets/images/hero-oficina.jpg" fetchpriority="high">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230B2035'/%3E%3Crect x='1.5' y='1.5' width='61' height='61' rx='10' fill='none' stroke='%23ffffff' stroke-opacity='.18'/%3E%3Ctext x='50%25' y='33' text-anchor='middle' font-family='Manrope,sans-serif' font-weight='800' font-size='24' fill='%23ffffff'%3EIG%3C/text%3E%3Ctext x='50%25' y='50' text-anchor='middle' font-family='Manrope,sans-serif' font-weight='800' font-size='11' letter-spacing='1.5' fill='%23F2A51A'%3EAE%3C/text%3E%3C/svg%3E">
 
@@ -229,9 +229,15 @@
       <p class="lede" id="t360X">Conheça nossa oficina em uma experiência imersiva.</p>
     </div>
 
-    <div class="pano-box tour360-frame" id="panoBox">
+    <div class="pano-box tour360-frame" id="panoBox" hidden>
       <div id="panoWrap" class="tour360-stage">
-        <div id="pano" role="img" aria-label="Panorama 360° da oficina. Arraste para olhar, use + e − para dar zoom."></div>
+        <div id="pano" role="img" tabindex="0" aria-label="Panorama 360° interativo da oficina. Arraste com o mouse ou deslize com o dedo. Use as setas para girar, + e − para zoom e 0 para voltar ao início."></div>
+
+        <div class="tour360-loading" id="tour360Loading" role="status" aria-live="polite" hidden>
+          <span class="tour360-spinner" aria-hidden="true"></span>
+          <span id="tour360LoadingText">Carregando panorama 360°…</span>
+          <button type="button" class="tour360-retry" id="tour360Retry" hidden>Recarregar panorama</button>
+        </div>
 
         <div class="tour360-topbar" aria-hidden="true">
           <span class="tour360-badge">360°</span>
@@ -578,7 +584,7 @@
               </div>
               <div class="admin-field">
                 <label for="fLogo">Logo</label>
-                <input type="file" id="fLogo" accept="image/*">
+                <input type="file" id="fLogo" accept="image/jpeg,image/png,image/webp,image/gif,image/avif">
                 <small class="admin-hint">PNG, JPG, WebP ou SVG. Enviado ao bucket do site ao salvar.</small>
               </div>
             </div>
@@ -588,7 +594,7 @@
             <div class="admin-fields">
               <div class="admin-field admin-field-wide">
                 <label for="fBanner">Imagem do banner (fundo)</label>
-                <input type="file" id="fBanner" accept="image/*">
+                <input type="file" id="fBanner" accept="image/jpeg,image/png,image/webp,image/gif,image/avif">
               </div>
               <div class="admin-field">
                 <label for="fHTitle">Título do banner</label>
@@ -736,7 +742,7 @@
             <div class="admin-fields">
               <div class="admin-field admin-field-wide">
                 <label for="fGallery">Selecionar fotos (várias de uma vez)</label>
-                <input type="file" id="fGallery" accept="image/*" multiple>
+                <input type="file" id="fGallery" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple>
                 <small class="admin-hint">As fotos novas são somadas às existentes ao salvar.</small>
               </div>
             </div>
@@ -760,8 +766,8 @@
             <div class="admin-fields">
               <div class="admin-field admin-field-wide">
                 <label for="fPano">Foto 360° (equiretangular)</label>
-                <input type="file" id="fPano" accept="image/*">
-                <small class="admin-hint">Proporção 2:1. O viewer usa a imagem real, sem simulação.</small>
+                <input type="file" id="fPano" accept="image/jpeg,image/png,image/webp">
+                <small class="admin-hint">Proporção 2:1 · JPG, PNG ou WebP · até 25 MB. A imagem publicada aparece abaixo.</small>
               </div>
               <label class="admin-check"><input type="checkbox" id="t360Enabled"> <span>Ativar experiência 360°</span></label>
               <label class="admin-check"><input type="checkbox" id="secTour360"> <span>Mostrar a seção 360° na página inicial</span></label>
@@ -795,6 +801,15 @@
                 <input type="number" id="fT360ZoomMax" step="1" min="20" max="140" placeholder="100">
               </div>
             </div>
+            <div class="admin-pano-preview" id="panoAdminPreview" hidden>
+              <img id="panoAdminImg" alt="Prévia da foto 360° publicada" loading="lazy" decoding="async">
+              <div class="admin-pano-meta">
+                <strong id="panoAdminState">Foto publicada</strong>
+                <span id="panoAdminInfo"></span>
+                <a id="panoAdminLink" class="admin-test-link" href="#" target="_blank" rel="noopener" hidden>Abrir imagem ↗</a>
+              </div>
+            </div>
+            <p class="admin-empty" id="panoAdminEmpty">Nenhuma foto 360° publicada ainda. Envie uma imagem equiretangular 2:1.</p>
           </div>
           <div class="admin-group">
             <h5>Pontos interativos</h5>
@@ -979,8 +994,8 @@
 
 <script type="application/json" id="cfg">{"name":"Igor Auto Elétrica","blue":"#0b2035","yellow":"#f2a51a","phone":"5584981303652","logo":"","pano":"","banner":"","heroTitle":"ENERGIA PARA SEGUIR EM FRENTE.","heroText":"Diagnóstico cuidadoso, serviço de confiança e atenção aos detalhes para seu veículo continuar em movimento.","btn":"Fale conosco","btnLink":"","insta":"@igor_auto.eletrica","reviewsUrl":"","footer":"Atendimento em elétrica automotiva em Nova Esperança, Parnamirim - RN.","services":"Elétrica automotiva | Diagnóstico e reparos nos sistemas elétricos do veículo.\nAlternadores | Verificação e manutenção do sistema de carga.\nMotor de partida | Diagnóstico e manutenção do sistema de partida.\nFaróis e iluminação | Verificação e reparos na iluminação automotiva.\nPeças automotivas | Peças e componentes para o sistema elétrico."}</script>
 
-<script src="assets/js/site.js?v=20261211" defer></script>
-<script src="assets/js/admin/admin.js?v=20261219" defer></script>
+<script src="assets/js/site.js?v=20261220" defer></script>
+<script src="assets/js/admin/admin.js?v=20261220" defer></script>
 <script src="assets/js/motion.js?v=20261211" defer></script>
 <script>document.getElementById('year').textContent=new Date().getFullYear();</script>
 </body>

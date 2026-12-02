@@ -109,6 +109,7 @@
     if (id === 'overview') refreshStats();
     if (id === 'servicos') refreshServicesPreview();
     if (id === 'galeria') refreshGallery();
+    if (id === 'tour360') refreshPanoPreview();
     if (id === 'aparencia') refreshColors();
     if (id === 'contatos' || id === 'avaliacoes') refreshContactLinks();
   }
@@ -257,6 +258,107 @@
     if (empty) empty.hidden = rendered > 0;
   }
 
+  /* ------------------------------------------------------------------------
+     Prévia e validação da foto 360°
+     ------------------------------------------------------------------------ */
+  var panoLocalUrl = '';
+  var panoPreviewToken = 0;
+
+  function formatBytes(bytes) {
+    if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1).replace('.0', '') + ' MB';
+    return Math.max(1, Math.round(bytes / 1024)) + ' kB';
+  }
+
+  function readImageFile(file) {
+    return new Promise(function (resolve, reject) {
+      var objectUrl = URL.createObjectURL(file);
+      var image = new Image();
+      image.onload = function () {
+        var dimensions = { width: image.naturalWidth, height: image.naturalHeight };
+        URL.revokeObjectURL(objectUrl);
+        if (!dimensions.width || !dimensions.height) reject(new Error('A imagem selecionada está vazia ou corrompida.'));
+        else resolve(dimensions);
+      };
+      image.onerror = function () {
+        URL.revokeObjectURL(objectUrl);
+        reject(new Error('Não foi possível abrir a imagem. Use um arquivo JPG, PNG ou WebP válido.'));
+      };
+      image.src = objectUrl;
+    });
+  }
+
+  function setPanoPreview(url, local, file) {
+    var preview = $('panoAdminPreview');
+    var image = $('panoAdminImg');
+    var empty = $('panoAdminEmpty');
+    var state = $('panoAdminState');
+    var info = $('panoAdminInfo');
+    var link = $('panoAdminLink');
+    if (!preview || !image) return;
+
+    var token = ++panoPreviewToken;
+    preview.hidden = false;
+    preview.classList.toggle('is-local', !!local);
+    if (empty) { empty.hidden = true; empty.textContent = 'Nenhuma foto 360° publicada ainda. Envie uma imagem equiretangular 2:1.'; }
+    if (state) state.textContent = local ? 'Nova foto selecionada (ainda não publicada)' : 'Foto publicada';
+    if (info) info.textContent = local ? 'Validando imagem…' : 'Carregando prévia…';
+
+    if (link) {
+      if (!local && /^https?:\/\//i.test(url)) {
+        link.href = url;
+        link.hidden = false;
+      } else {
+        link.removeAttribute('href');
+        link.hidden = true;
+      }
+    }
+
+    image.onload = function () {
+      if (token !== panoPreviewToken) return;
+      var ratio = image.naturalWidth / image.naturalHeight;
+      var details = image.naturalWidth + '×' + image.naturalHeight + ' px · ' + ratio.toFixed(2) + ':1';
+      if (local && file) details += ' · ' + formatBytes(file.size) + ' · será enviada ao salvar';
+      if (info) info.textContent = details;
+    };
+    image.onerror = function () {
+      if (token !== panoPreviewToken) return;
+      preview.hidden = true;
+      if (empty) {
+        empty.hidden = false;
+        empty.textContent = local
+          ? 'Não foi possível ler a imagem selecionada. Escolha outro arquivo JPG, PNG ou WebP.'
+          : 'A foto 360° publicada não pôde ser carregada. Envie novamente pelo painel.';
+      }
+    };
+    image.src = url;
+  }
+
+  function refreshPanoPreview() {
+    var input = $('fPano');
+    var file = input && input.files && input.files[0];
+    if (file) {
+      if (panoLocalUrl) URL.revokeObjectURL(panoLocalUrl);
+      panoLocalUrl = URL.createObjectURL(file);
+      setPanoPreview(panoLocalUrl, true, file);
+      return;
+    }
+
+    if (panoLocalUrl) { URL.revokeObjectURL(panoLocalUrl); panoLocalUrl = ''; }
+    var url = text(getCfg('pano')).trim();
+    var preview = $('panoAdminPreview');
+    var empty = $('panoAdminEmpty');
+    if (!url) {
+      panoPreviewToken += 1;
+      if (preview) preview.hidden = true;
+      if (empty) {
+        empty.hidden = false;
+        empty.textContent = 'Nenhuma foto 360° publicada ainda. Envie uma imagem equiretangular 2:1.';
+      }
+      return;
+    }
+    setPanoPreview(url, false, null);
+  }
+
   function refreshColors() {
     var blue = $('fBlue');
     var yellow = $('fYellow');
@@ -325,6 +427,7 @@
     refreshStats();
     refreshServicesPreview();
     refreshGallery();
+    refreshPanoPreview();
     refreshColors();
     refreshContactLinks();
     refreshEmptyStates();
@@ -385,6 +488,16 @@
       }
     }
 
+    var fileInputs = ['fLogo', 'fBanner', 'fPano', 'fGallery'];
+    for (var f = 0; f < fileInputs.length; f += 1) {
+      var input = $(fileInputs[f]);
+      var files = input && input.files ? Array.prototype.slice.call(input.files) : [];
+      for (var g = 0; g < files.length; g += 1) {
+        var fileError = fileValidationError(fileInputs[f], files[g]);
+        if (fileError) return fail(fileError, fileInputs[f]);
+      }
+    }
+
     return true;
   }
 
@@ -409,16 +522,81 @@
     }, true);
   }
 
+  function fileValidationError(id, file) {
+    var ext = (text(file.name).split('.').pop() || '').toLowerCase();
+    var allowed = id === 'fPano'
+      ? ['jpg', 'jpeg', 'png', 'webp']
+      : ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'];
+    if (allowed.indexOf(ext) === -1) {
+      return id === 'fPano'
+        ? 'A foto 360° deve ser JPG, PNG ou WebP. Formatos como HEIC e SVG não são exibidos no tour.'
+        : 'Formato não suportado. Selecione apenas arquivos de imagem JPG, PNG, WebP, GIF ou AVIF.';
+    }
+    if (file.size > 25 * 1024 * 1024) {
+      return 'A imagem ' + file.name + ' tem ' + formatBytes(file.size) + ' e ultrapassa o limite de 25 MB.';
+    }
+    return '';
+  }
+
+  function handlePanoSelection(input) {
+    var file = input.files && input.files[0];
+    if (!file) { refreshPanoPreview(); return; }
+
+    var error = fileValidationError('fPano', file);
+    if (error) {
+      input.value = '';
+      setMessage(error, 'error');
+      refreshPanoPreview();
+      return;
+    }
+
+    setMessage('Validando a foto 360°…', 'neutral');
+    readImageFile(file).then(function (dimensions) {
+      if (!input.files || input.files[0] !== file) return;
+      var ratio = dimensions.width / dimensions.height;
+      if (dimensions.width < 1024 || dimensions.height < 512 || Math.abs(ratio - 2) > 0.16) {
+        input.value = '';
+        setMessage('A foto 360° precisa ser equiretangular na proporção 2:1 e ter pelo menos 1024×512 px. A imagem tem ' +
+          dimensions.width + '×' + dimensions.height + ' px (' + ratio.toFixed(2) + ':1).', 'error');
+        refreshPanoPreview();
+        return;
+      }
+      setMessage('Foto 360° validada: ' + dimensions.width + '×' + dimensions.height + ' px (' +
+        ratio.toFixed(2) + ':1). Clique em Salvar alterações para publicar.', 'success');
+      refreshPanoPreview();
+    }).catch(function (readError) {
+      input.value = '';
+      setMessage(readError.message || 'Não foi possível ler a foto 360°.', 'error');
+      refreshPanoPreview();
+    });
+  }
+
   function wireFileValidation() {
     ['fLogo', 'fBanner', 'fPano', 'fGallery'].forEach(function (id) {
       var input = $(id);
       if (!input) return;
       input.addEventListener('change', function () {
         var files = Array.prototype.slice.call(input.files || []);
-        var invalid = files.filter(function (file) { return !/^image\//i.test(file.type || ''); });
-        if (invalid.length) {
-          input.value = '';
-          setMessage('Selecione apenas arquivos de imagem (PNG, JPG, WebP, SVG ou similar).', 'error');
+        if (!files.length) {
+          if (id === 'fPano') refreshPanoPreview();
+          return;
+        }
+
+        for (var i = 0; i < files.length; i += 1) {
+          var error = fileValidationError(id, files[i]);
+          if (error) {
+            input.value = '';
+            setMessage(error, 'error');
+            if (id === 'fPano') refreshPanoPreview();
+            return;
+          }
+        }
+
+        if (id === 'fPano') { handlePanoSelection(input); return; }
+        if (id === 'fGallery') {
+          setMessage(files.length + ' foto(s) selecionada(s). Elas serão somadas às existentes ao salvar.', 'neutral');
+        } else {
+          setMessage('Imagem selecionada. Ela será enviada ao salvar as alterações.', 'neutral');
         }
       });
     });

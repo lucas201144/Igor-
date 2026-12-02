@@ -117,23 +117,136 @@ async function dbSet(key, value) {
 }
 
 /* ---------- Upload ---------- */
+const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'];
+const PANO_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
+const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
+const MIME_BY_EXTENSION = {
+  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
+  webp: 'image/webp', gif: 'image/gif', avif: 'image/avif'
+};
+
 function fileExtension(file) {
-  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
-  return ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'].includes(ext) ? ext : 'jpg';
+  const ext = (file.name.split('.').pop() || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  return IMAGE_EXTENSIONS.includes(ext) ? ext : '';
 }
+
+function randomUploadId() {
+  try {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
+  } catch (error) { /* fallback abaixo */ }
+  return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+}
+
+function fileSizeLabel(bytes) {
+  if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1).replace('.0', '') + ' MB';
+  return Math.max(1, Math.round(bytes / 1024)) + ' kB';
+}
+
+function readImageDimensions(file) {
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      const dimensions = { width: image.naturalWidth, height: image.naturalHeight };
+      URL.revokeObjectURL(objectUrl);
+      if (!dimensions.width || !dimensions.height) reject(new Error('A imagem selecionada está vazia ou corrompida.'));
+      else resolve(dimensions);
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error('Não foi possível abrir a imagem. Use um arquivo JPG, PNG ou WebP válido.'));
+    };
+    image.src = objectUrl;
+  });
+}
+
+function probeImageUrl(url) {
+  return new Promise((resolve, reject) => {
+    const probe = new Image();
+    let settled = false;
+    const finish = error => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      probe.onload = probe.onerror = null;
+      if (error) reject(error); else resolve();
+    };
+    const timer = setTimeout(() => finish(new Error('tempo esgotado ao abrir a imagem')), 20000);
+    probe.onload = () => finish();
+    probe.onerror = () => finish(new Error('a imagem não abriu no navegador'));
+    probe.src = url + (url.includes('?') ? '&' : '?') + 'probe=' + Date.now();
+  });
+}
+
+async function verifyImageUrl(url) {
+  try {
+    const response = await fetch(url, { method: 'HEAD', cache: 'no-store' });
+    if (response.ok) {
+      const type = (response.headers.get('content-type') || '').toLowerCase();
+      if (!type || type.indexOf('image/') === 0) return;
+    }
+  } catch (error) { /* HEAD pode ser bloqueado por CORS; validamos pela imagem */ }
+  await probeImageUrl(url);
+}
+
+async function validatePanoFile(file) {
+  const type = String(file.type || '').toLowerCase();
+  if (type && !/^image\/(jpeg|jpg|png|webp)$/.test(type)) {
+    throw new Error('A foto 360° deve ser JPG, PNG ou WebP. Formatos como HEIC e SVG não são exibidos no tour.');
+  }
+  const dimensions = await readImageDimensions(file);
+  if (dimensions.width < 1024 || dimensions.height < 512) {
+    throw new Error('A foto 360° é pequena demais (' + dimensions.width + '×' + dimensions.height + ' px). Use pelo menos 1024×512 px.');
+  }
+  const ratio = dimensions.width / dimensions.height;
+  if (Math.abs(ratio - 2) > 0.16) {
+    throw new Error('A foto 360° precisa ser equiretangular na proporção 2:1 (ex.: 4096×2048). A imagem selecionada tem ' +
+      dimensions.width + '×' + dimensions.height + ' px (proporção ' + ratio.toFixed(2) + ':1).');
+  }
+  return dimensions;
+}
+
 async function uploadImage(file, kind) {
   if (!file) return null;
   if (!adminAuthorized) throw new Error('Apenas administrador autorizado pode enviar imagens.');
   if (!supabaseClient) throw new Error('A biblioteca do Supabase não carregou. Verifique a conexão com a internet.');
+  if (!file.size) throw new Error('O arquivo selecionado está vazio.');
+
+  const ext = fileExtension(file);
+  if (!ext) throw new Error('Formato não suportado. Envie JPG, PNG, WebP, GIF ou AVIF.');
+  if (kind === 'pano' && !PANO_EXTENSIONS.includes(ext)) {
+    throw new Error('A foto 360° deve ser JPG, PNG ou WebP. Formatos como GIF, HEIC e SVG não são exibidos no tour.');
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    throw new Error('A imagem tem ' + fileSizeLabel(file.size) + ' e ultrapassa o limite de 25 MB. Reduza o arquivo e tente novamente.');
+  }
+  if (kind === 'pano') await validatePanoFile(file);
+
   const { data: sessionData } = await supabaseClient.auth.getSession();
   if (!sessionData?.session) throw new Error('Faça login do administrador antes de enviar imagens.');
-  const path = `${kind}/${Date.now()}-${crypto.randomUUID()}.${fileExtension(file)}`;
+
+  const folder = String(kind || 'files').replace(/[^a-z0-9-]/gi, '') || 'files';
+  const path = `${folder}/${Date.now()}-${randomUploadId()}.${ext}`;
   const { error } = await supabaseClient.storage
     .from(STORAGE_BUCKET)
-    .upload(path, file, { upsert: false, contentType: file.type || 'image/jpeg', cacheControl: '3600' });
-  if (error) throw error;
+    .upload(path, file, {
+      upsert: false,
+      contentType: file.type || MIME_BY_EXTENSION[ext] || 'application/octet-stream',
+      cacheControl: '3600'
+    });
+  if (error) throw new Error('Falha no upload para o bucket ' + STORAGE_BUCKET + ': ' + (error.message || error));
+
   const { data } = supabaseClient.storage.from(STORAGE_BUCKET).getPublicUrl(path);
-  return data.publicUrl;
+  const publicUrl = data && data.publicUrl;
+  if (!publicUrl) throw new Error('O upload foi concluído, mas o Supabase não retornou a URL pública da imagem.');
+
+  try {
+    await verifyImageUrl(publicUrl);
+  } catch (error) {
+    throw new Error('O upload foi concluído, mas a imagem não ficou acessível publicamente (' + (error.message || error) +
+      '). Verifique se o bucket ' + STORAGE_BUCKET + ' é público e se as políticas de leitura permitem acesso.');
+  }
+  return publicUrl;
 }
 
 /* ---------- Configuração na nuvem ---------- */
@@ -161,23 +274,62 @@ const PUBLIC_KEYS = [
   'partnersKicker', 'partnersTitle', 'partnersText'
 ];
 
+function parseJsonValue(value) {
+  if (typeof value !== 'string') return value;
+  const raw = value.trim();
+  if (!raw || (raw[0] !== '{' && raw[0] !== '[')) return value;
+  try { return JSON.parse(raw); } catch { return value; }
+}
+
+// Versões antigas do painel espalharam uma string JSON em objetos com chaves
+// numéricas ("0", "1", ...). Ignoramos essas chaves ao normalizar.
+function stripNumericKeys(value) {
+  const parsed = parseJsonValue(value);
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+  const clean = {};
+  Object.keys(parsed).forEach(key => {
+    if (!/^\d+$/.test(key)) clean[key] = parsed[key];
+  });
+  return clean;
+}
+
+function normalizeConfig(raw) {
+  const clean = {};
+  if (!raw || typeof raw !== 'object') return clean;
+  Object.keys(raw).forEach(key => {
+    if (raw[key] !== null && raw[key] !== undefined) clean[key] = raw[key];
+  });
+  if ('sections' in clean) clean.sections = stripNumericKeys(clean.sections);
+  if ('animations' in clean) clean.animations = stripNumericKeys(clean.animations);
+  ['team', 'partners', 'hotspots', 'gallery'].forEach(key => {
+    if (!(key in clean)) return;
+    const parsed = parseJsonValue(clean[key]);
+    clean[key] = Array.isArray(parsed) ? parsed.filter(Boolean) : [];
+  });
+  if ('pano' in clean) {
+    const pano = parseJsonValue(clean.pano);
+    clean.pano = typeof pano === 'string'
+      ? pano.trim()
+      : (pano && typeof pano.url === 'string' ? pano.url.trim() : '');
+  }
+  return clean;
+}
+
 async function loadCloudConfig() {
-  const select = PUBLIC_KEYS.map(key => `${key}:config->>${key}`)
-    .concat(['gallery:config->gallery', 'pano:config->>pano'])
+  // "->" preserva objetos e arrays como JSON; "->>" transformava tudo em texto.
+  const select = PUBLIC_KEYS.map(key => `${key}:config->${key}`)
+    .concat(['gallery:config->gallery', 'pano:config->pano'])
     .join(',');
   const endpoint = `${SUPABASE_URL}/rest/v1/${CONFIG_TABLE}?id=eq.main&select=${encodeURIComponent(select)}`;
   const response = await fetch(endpoint, {
-    headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` }
+    headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+    cache: 'no-store'
   });
   if (!response.ok) throw new Error('HTTP ' + response.status);
   const rows = await response.json();
   const row = Array.isArray(rows) ? rows[0] : null;
   if (!row) return null;
-  const clean = {};
-  for (const key of Object.keys(row)) {
-    if (row[key] !== null && row[key] !== undefined) clean[key] = row[key];
-  }
-  return clean;
+  return normalizeConfig(row);
 }
 async function saveCloudConfig(config) {
   if (!adminAuthorized) throw new Error('Apenas administrador autorizado pode salvar alterações.');
@@ -433,17 +585,26 @@ function apply() {
   const panoBox = $('panoBox');
   const noPano = $('noPano');
   const tourLink = $('tourLink');
-  const tourSection = $('visita360');
   const tour360Enabled = cfg.tour360Enabled !== false;
   const hasPano = !!cfg.pano && tour360Enabled;
   if (tourLink) tourLink.hidden = !hasPano;
-  if (panoBox) panoBox.style.display = hasPano ? '' : 'none';
-  if (noPano) { noPano.style.display = hasPano ? 'none' : 'block'; noPano.hidden = hasPano; }
+  if (panoBox) panoBox.hidden = !hasPano;
+  if (noPano) {
+    noPano.hidden = hasPano;
+    if (!hasPano) {
+      noPano.textContent = tour360Enabled
+        ? 'A visita panorâmica 360° estará disponível em breve. Envie uma imagem equiretangular pelo painel.'
+        : 'A experiência 360° está desativada no painel. Ative a opção no módulo Tour 360° para publicá-la.';
+    }
+  }
   const hotspotListEl = $('hotspotList');
-  if (hotspotListEl) hotspotListEl.style.display = (hasPano && cfg.tour360ShowHotspots !== false) ? '' : 'none';
-  if (tourSection) tourSection.hidden = tourSection.hidden || !tour360Enabled;
-  if (hasPano) initTour360(cfg.pano, currentTour360Options());
-  else if (tour360) { tour360.dispose(); tour360 = null; }
+  if (hotspotListEl) hotspotListEl.hidden = !(hasPano && cfg.tour360ShowHotspots !== false);
+  if (hasPano) {
+    initTour360(cfg.pano, currentTour360Options()).catch(error => {
+      console.error('Tour 360°:', error);
+      showTour360Error(error);
+    });
+  } else if (tour360) { tour360.dispose(); tour360 = null; }
 
   // CMS: textos das seções (campo vazio preserva o texto do design)
   setIf('heroKicker', cfg.heroKicker);
@@ -554,38 +715,100 @@ function hotspotMarkerTexture() {
 }
 
 let tour360 = null;
+let tour360InitToken = 0;
+
+function setTour360Overlay(state, message) {
+  const overlay = $('tour360Loading');
+  const label = $('tour360LoadingText');
+  const retry = $('tour360Retry');
+  const pano = $('pano');
+  if (label) label.textContent = message || '';
+  if (overlay) {
+    overlay.hidden = state === 'ready';
+    overlay.classList.toggle('is-error', state === 'error');
+    overlay.setAttribute('aria-live', state === 'error' ? 'assertive' : 'polite');
+  }
+  if (retry) retry.hidden = state !== 'error';
+  if (pano) pano.setAttribute('aria-busy', state === 'loading' ? 'true' : 'false');
+}
+
+function tour360ErrorMessage(error) {
+  const message = String((error && error.message) || error || '');
+  if (/three-load|failed to fetch|networkerror|load failed|tempo esgotado/i.test(message)) {
+    return 'Não foi possível carregar o visualizador 360°. Verifique a conexão e tente novamente.';
+  }
+  if (/webgl|context/i.test(message)) {
+    return 'Este navegador não conseguiu iniciar o visualizador 3D. Atualize o navegador ou ative a aceleração de hardware.';
+  }
+  if (/foto 360|404|not found|imagem não abriu/i.test(message)) {
+    return 'Não foi possível carregar a foto 360°. Confira se a imagem publicada ainda existe no Supabase.';
+  }
+  return 'Não foi possível exibir o tour 360°. Tente novamente em instantes.';
+}
+
+function showTour360Error(error) {
+  setTour360Overlay('error', tour360ErrorMessage(error));
+}
 
 async function initTour360(url, options) {
   const opts = Object.assign({}, TOUR360_DEFAULTS, options || {});
   const el = $('pano');
   const noPano = $('noPano');
   const popup = $('tour360Popup');
-  if (!el || !url) return;
+  if (!el) return;
+  if (!url) { showTour360Error(new Error('foto 360 ausente')); return; }
 
-  if (tour360 && tour360.url === url) {
+  if (tour360 && tour360.url === url && !tour360.hasFailed()) {
+    if (tour360.isReady()) setTour360Overlay('ready', '');
     tour360.setHotspots(opts.showHotspots ? (opts.hotspots || []) : []);
     return;
   }
   if (tour360) { tour360.dispose(); tour360 = null; }
 
-  try { await loadThree(); } catch {
-    if (noPano) { noPano.textContent = 'O visualizador 360° precisa de conexão para carregar. O restante do site funciona normalmente.'; noPano.style.display = 'block'; noPano.hidden = false; }
-    return;
+  const token = ++tour360InitToken;
+  const retry = $('tour360Retry');
+  if (retry) {
+    retry.onclick = () => {
+      if (tour360) { tour360.dispose(); tour360 = null; }
+      initTour360(url, opts).catch(showTour360Error);
+    };
   }
 
+  setTour360Overlay('loading', 'Carregando panorama 360°…');
+
+  try { await loadThree(); } catch (error) {
+    if (token === tour360InitToken) showTour360Error(error);
+    return;
+  }
+  if (token !== tour360InitToken) return;
+  if ($('panoBox') && $('panoBox').hidden) return;
+
   el.replaceChildren();
+
+  let disposed = false;
+  let raf = 0;
+  let auto = true;
 
   const width = () => Math.max(el.clientWidth, 1);
   const height = () => Math.max(el.clientHeight, 1);
 
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(75, width() / height(), 1, 1100);
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  } catch (error) {
+    showTour360Error(error);
+    return;
+  }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(width(), height());
+  renderer.setClearColor(0x050b12, 1);
+  if ('outputEncoding' in renderer && THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.domElement.style.touchAction = 'none';
+  renderer.domElement.setAttribute('aria-hidden', 'true');
   el.appendChild(renderer.domElement);
 
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(75, width() / height(), 1, 1100);
   const geometry = new THREE.SphereGeometry(500, 60, 40);
   geometry.scale(-1, 1, 1);
   const sphere = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: 0x0b2035 }));
@@ -635,34 +858,59 @@ async function initTour360(url, options) {
   }
 
   function openPopup(h) {
-    if (!popup) return;
-    $('tour360PopupTitle').textContent = h.title || '';
-    $('tour360PopupText').textContent = h.text || '';
+    if (!popup || !h) return;
+    const title = $('tour360PopupTitle');
+    const text = $('tour360PopupText');
+    if (title) title.textContent = h.title || '';
+    if (text) text.textContent = h.text || '';
     const media = $('tour360PopupMedia');
     const img = String(h.image || '').trim();
-    media.replaceChildren(); media.hidden = true;
-    if (/^https?:\/\//i.test(img) || img.startsWith('/') || img.startsWith('assets/')) {
-      const im = document.createElement('img'); im.src = img; im.alt = h.title || ''; im.loading = 'lazy';
-      im.onerror = () => { media.hidden = true; };
-      media.appendChild(im); media.hidden = false;
+    if (media) {
+      media.replaceChildren();
+      media.hidden = true;
+      if (/^https?:\/\//i.test(img) || img.startsWith('/') || img.startsWith('assets/')) {
+        const im = document.createElement('img');
+        im.src = img;
+        im.alt = h.title || '';
+        im.loading = 'lazy';
+        im.onerror = () => { media.hidden = true; };
+        media.appendChild(im);
+        media.hidden = false;
+      }
     }
     popup.hidden = false;
   }
   function closePopup() { if (popup) popup.hidden = true; }
   if ($('tour360PopupClose')) $('tour360PopupClose').onclick = closePopup;
 
-  let lon = opts.yaw || 0, lat = Math.max(-85, Math.min(85, opts.pitch || 0));
+  let lon = Number(opts.yaw) || 0;
+  let lat = clamp(opts.pitch, -85, 85, 0);
   const zoomMin = clamp(opts.zoomMin, 10, 120, TOUR360_DEFAULTS.zoomMin);
   const zoomMax = clamp(opts.zoomMax, 20, 140, TOUR360_DEFAULTS.zoomMax);
   function clampFov(v) { return Math.max(zoomMin, Math.min(zoomMax, v)); }
   let fov = clampFov(75);
   const initial = { lon: lon, lat: lat, fov: fov };
   let dragging = false, moved = false, lastX = 0, lastY = 0, downX = 0, downY = 0;
+  const activePointers = new Map();
+  let pinchDistance = 0, pinchFov = fov;
 
-  function setZoom(delta) { fov = clampFov(fov + delta); camera.fov = fov; camera.updateProjectionMatrix(); updateZoomLabel(); }
+  function setZoom(delta) {
+    fov = clampFov(fov + delta);
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+    updateZoomLabel();
+  }
   function updateZoomLabel() { setText('zoomLabel', 'Zoom ' + (75 / fov).toFixed(1).replace('.0', '') + '×'); }
   function goTo(yaw, pitch) { lon = yaw; lat = Math.max(-85, Math.min(85, pitch)); }
-  function resetView() { lon = initial.lon; lat = initial.lat; fov = initial.fov; camera.fov = fov; camera.updateProjectionMatrix(); updateZoomLabel(); closePopup(); }
+  function resetView() {
+    lon = initial.lon;
+    lat = initial.lat;
+    fov = initial.fov;
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+    updateZoomLabel();
+    closePopup();
+  }
 
   if ($('zoomIn')) $('zoomIn').onclick = () => setZoom(-7);
   if ($('zoomOut')) $('zoomOut').onclick = () => setZoom(7);
@@ -671,28 +919,114 @@ async function initTour360(url, options) {
   const stage = $('panoWrap') || el;
   function toggleFullscreen() {
     const d = document;
-    if (!d.fullscreenElement) { (stage.requestFullscreen || stage.webkitRequestFullscreen || (function () {})).call(stage); }
-    else { (d.exitFullscreen || d.webkitExitFullscreen || (function () {})).call(d); }
+    if (!d.fullscreenElement) {
+      const request = stage.requestFullscreen || stage.webkitRequestFullscreen;
+      if (request) request.call(stage);
+    } else {
+      const exit = d.exitFullscreen || d.webkitExitFullscreen;
+      if (exit) exit.call(d);
+    }
   }
   if (fullBtn) fullBtn.onclick = toggleFullscreen;
-  document.addEventListener('fullscreenchange', resize);
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closePopup(); });
 
   let hintHidden = false;
-  function hideHint() { if (hintHidden) return; hintHidden = true; const hint = $('tour360Hint'); if (hint) hint.classList.add('is-hidden'); }
+  function hideHint() {
+    if (hintHidden) return;
+    hintHidden = true;
+    const hint = $('tour360Hint');
+    if (hint) hint.classList.add('is-hidden');
+  }
 
-  el.addEventListener('wheel', e => { e.preventDefault(); setZoom(e.deltaY < 0 ? -4 : 4); hideHint(); }, { passive: false });
-  el.addEventListener('pointerdown', e => { dragging = true; moved = false; downX = lastX = e.clientX; downY = lastY = e.clientY; el.setPointerCapture(e.pointerId); hideHint(); });
-  el.addEventListener('pointerup', e => { dragging = false; if (!moved) pickHotspot(e.clientX, e.clientY); });
-  el.addEventListener('pointercancel', () => { dragging = false; });
-  el.addEventListener('pointermove', e => {
+  function onWheel(event) {
+    event.preventDefault();
+    setZoom(event.deltaY < 0 ? -4 : 4);
+    auto = false;
+    hideHint();
+  }
+  function onPointerDown(event) {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    try { el.setPointerCapture(event.pointerId); } catch (error) { /* alguns navegadores antigos */ }
+    auto = false;
+    hideHint();
+    if (activePointers.size === 1) {
+      dragging = true;
+      moved = false;
+      downX = lastX = event.clientX;
+      downY = lastY = event.clientY;
+    } else if (activePointers.size === 2) {
+      const points = [...activePointers.values()];
+      pinchDistance = Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
+      pinchFov = fov;
+      dragging = false;
+    }
+  }
+  function onPointerMove(event) {
+    if (!activePointers.has(event.pointerId)) return;
+    activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (activePointers.size >= 2) {
+      const points = [...activePointers.values()];
+      const distance = Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
+      if (pinchDistance > 0 && distance > 0) {
+        fov = clampFov(pinchFov * (pinchDistance / distance));
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+        updateZoomLabel();
+      }
+      return;
+    }
     if (!dragging) return;
-    const dx = e.clientX - lastX, dy = e.clientY - lastY;
-    if (Math.abs(e.clientX - downX) + Math.abs(e.clientY - downY) > 4) moved = true;
-    lon -= dx * 0.2; lat = Math.max(-85, Math.min(85, lat + dy * 0.2));
-    lastX = e.clientX; lastY = e.clientY;
-  });
-  el.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+    const dx = event.clientX - lastX, dy = event.clientY - lastY;
+    if (Math.abs(event.clientX - downX) + Math.abs(event.clientY - downY) > 4) moved = true;
+    lon -= dx * 0.2;
+    lat = Math.max(-85, Math.min(85, lat + dy * 0.2));
+    lastX = event.clientX;
+    lastY = event.clientY;
+  }
+  function releasePointer(event, cancelled) {
+    if (!activePointers.delete(event.pointerId)) return;
+    if (activePointers.size === 0) {
+      const shouldPick = dragging && !moved && !cancelled;
+      dragging = false;
+      if (shouldPick) pickHotspot(event.clientX, event.clientY);
+    } else if (activePointers.size === 1) {
+      const point = [...activePointers.values()][0];
+      dragging = true;
+      moved = true;
+      lastX = point.x;
+      lastY = point.y;
+    } else {
+      dragging = false;
+    }
+  }
+  function onPointerUp(event) { releasePointer(event, false); }
+  function onPointerCancel(event) { releasePointer(event, true); }
+  function onTouchMove(event) { if (event.touches.length > 1) event.preventDefault(); }
+
+  el.addEventListener('wheel', onWheel, { passive: false });
+  el.addEventListener('pointerdown', onPointerDown);
+  el.addEventListener('pointermove', onPointerMove);
+  el.addEventListener('pointerup', onPointerUp);
+  el.addEventListener('pointercancel', onPointerCancel);
+  el.addEventListener('touchmove', onTouchMove, { passive: false });
+
+  function onKeyDown(event) {
+    if (document.activeElement !== el) return;
+    const step = event.shiftKey ? 10 : 3;
+    let handled = true;
+    switch (event.key) {
+      case 'ArrowLeft': lon -= step; break;
+      case 'ArrowRight': lon += step; break;
+      case 'ArrowUp': lat = Math.min(85, lat + step); break;
+      case 'ArrowDown': lat = Math.max(-85, lat - step); break;
+      case '+': case '=': setZoom(-5); break;
+      case '-': case '_': setZoom(5); break;
+      case '0': resetView(); break;
+      default: handled = false;
+    }
+    if (handled) { event.preventDefault(); hideHint(); }
+  }
+  el.addEventListener('keydown', onKeyDown);
 
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
@@ -707,33 +1041,84 @@ async function initTour360(url, options) {
   }
 
   function resize() {
-    if (!el.isConnected) return;
-    camera.aspect = width() / height(); camera.updateProjectionMatrix();
+    if (disposed || !el.isConnected) return;
+    if (!el.clientWidth || !el.clientHeight) return;
+    camera.aspect = width() / height();
+    camera.updateProjectionMatrix();
     renderer.setSize(width(), height());
   }
   window.addEventListener('resize', resize);
+  let resizeObserver = null;
+  if ('ResizeObserver' in window) {
+    resizeObserver = new ResizeObserver(resize);
+    resizeObserver.observe(el);
+  }
+  document.addEventListener('fullscreenchange', resize);
 
-  let disposed = false;
-  let raf = 0;
-  new THREE.TextureLoader().load(url, texture => {
+  function onDocumentKeyDown(event) { if (event.key === 'Escape') closePopup(); }
+  document.addEventListener('keydown', onDocumentKeyDown);
+
+  function motionOff() {
+    return document.documentElement.dataset.motion === 'off' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+  auto = !motionOff();
+  function onMotion(event) {
+    auto = !(event.detail && !event.detail.enabled) && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+  document.addEventListener('igor:motion', onMotion);
+
+  let isVisible = true;
+  let intersectionObserver = null;
+  if ('IntersectionObserver' in window) {
+    intersectionObserver = new IntersectionObserver(entries => {
+      isVisible = entries.some(entry => entry.isIntersecting);
+    }, { rootMargin: '160px' });
+    intersectionObserver.observe(el);
+  }
+
+  const loader = new THREE.TextureLoader();
+  loader.setCrossOrigin('anonymous');
+  let viewerReady = false;
+  let viewerFailed = false;
+  loader.load(url, texture => {
     if (disposed) { texture.dispose(); return; }
-    texture.minFilter = THREE.LinearFilter; texture.magFilter = THREE.LinearFilter;
-    sphere.material.map = texture; sphere.material.color.set(0xffffff); sphere.material.needsUpdate = true;
-    if (noPano) { noPano.style.display = 'none'; noPano.hidden = true; }
+    if (THREE.sRGBEncoding) texture.encoding = THREE.sRGBEncoding;
+    texture.minFilter = THREE.LinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+    texture.generateMipmaps = false;
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.ClampToEdgeWrapping;
+    texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    sphere.material.map = texture;
+    sphere.material.color.set(0xffffff);
+    sphere.material.needsUpdate = true;
+    viewerReady = true;
+    viewerFailed = false;
+    if (noPano) noPano.hidden = true;
+    setTour360Overlay('ready', '');
   }, undefined, () => {
-    if (noPano) { noPano.textContent = 'Não foi possível carregar a foto 360°. Envie novamente uma imagem equiretangular pelo painel.'; noPano.style.display = 'block'; noPano.hidden = false; }
+    if (disposed) return;
+    viewerFailed = true;
+    showTour360Error(new Error('Não foi possível carregar a foto 360°.'));
   });
 
-  const motionOff = () => document.documentElement.dataset.motion === 'off' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let auto = !motionOff();
-  el.addEventListener('pointerdown', () => { auto = false; });
-  document.addEventListener('igor:motion', e => { auto = !(e.detail && !e.detail.enabled) && !window.matchMedia('(prefers-reduced-motion: reduce)').matches; });
+  renderer.domElement.addEventListener('webglcontextlost', event => {
+    event.preventDefault();
+    if (!disposed) {
+      viewerFailed = true;
+      showTour360Error(new Error('O contexto WebGL foi perdido.'));
+    }
+  });
 
-  setZoom(0); resetView(); setHotspots(opts.hotspots || []);
+  setZoom(0);
+  resetView();
+  setHotspots(opts.hotspots || []);
 
   (function render() {
     if (disposed) return;
     raf = requestAnimationFrame(render);
+    if (!isVisible || document.hidden) return;
     if (auto && !dragging) lon += 0.02;
     const phi = THREE.MathUtils.degToRad(90 - lat);
     const theta = THREE.MathUtils.degToRad(lon);
@@ -745,12 +1130,30 @@ async function initTour360(url, options) {
     url,
     setHotspots,
     resetView,
+    isReady: () => viewerReady,
+    hasFailed: () => viewerFailed,
     dispose() {
-      disposed = true; cancelAnimationFrame(raf);
+      if (disposed) return;
+      disposed = true;
+      cancelAnimationFrame(raf);
       window.removeEventListener('resize', resize);
       document.removeEventListener('fullscreenchange', resize);
-      geometry.dispose(); sphere.material.dispose(); renderer.dispose();
+      document.removeEventListener('keydown', onDocumentKeyDown);
+      document.removeEventListener('igor:motion', onMotion);
+      el.removeEventListener('keydown', onKeyDown);
+      el.removeEventListener('wheel', onWheel);
+      el.removeEventListener('pointerdown', onPointerDown);
+      el.removeEventListener('pointermove', onPointerMove);
+      el.removeEventListener('pointerup', onPointerUp);
+      el.removeEventListener('pointercancel', onPointerCancel);
+      el.removeEventListener('touchmove', onTouchMove);
+      if (resizeObserver) resizeObserver.disconnect();
+      if (intersectionObserver) intersectionObserver.disconnect();
+      try { if (renderer.forceContextLoss) renderer.forceContextLoss(); } catch (error) { /* ignore */ }
       if (sphere.material.map) sphere.material.map.dispose();
+      geometry.dispose();
+      sphere.material.dispose();
+      renderer.dispose();
       if (markerTexture) markerTexture.dispose();
       el.replaceChildren();
     }
@@ -901,7 +1304,7 @@ if ($('save')) $('save').onclick = async () => {
   const msg = $('msg');
   const saveButton = $('save');
   saveButton.disabled = true;
-  if (msg) msg.textContent = 'Enviando imagens e salvando no Supabase…';
+  if (msg) msg.textContent = 'Salvando configurações no Supabase…';
   try {
     for (const id in fields) {
       const el = $(id);
@@ -910,12 +1313,13 @@ if ($('save')) $('save').onclick = async () => {
     cfg.name = String(cfg.name || '').trim() || 'Igor Auto Elétrica';
     cfg.phone = String(cfg.phone || '').replace(/\D/g, '');
     cfg.reviews = { ...(cfg.reviews || {}), url: cfg.reviewsUrl || cfg.reviews?.url || '' };
-    // CMS: seções visíveis e animações
+    // CMS: seções visíveis e animações. stripNumericKeys remove a poluição
+    // deixada por versões antigas que salvavam esses objetos como texto.
     const sectionsCfg = {};
     for (const id in sectionToggles) sectionsCfg[sectionToggles[id]] = $(id) ? $(id).checked : true;
-    cfg.sections = { ...(cfg.sections || {}), ...sectionsCfg };
+    cfg.sections = { ...stripNumericKeys(cfg.sections), ...sectionsCfg };
     cfg.animations = {
-      ...(cfg.animations || {}),
+      ...stripNumericKeys(cfg.animations),
       enabled: $('fAnim') ? $('fAnim').checked : true,
       speed: clamp($('fAnimSpeed')?.value, 0.3, 3, 1),
       intensity: clamp($('fAnimIntensity')?.value, 0, 2, 1),
@@ -930,22 +1334,38 @@ if ($('save')) $('save').onclick = async () => {
     cfg.tour360ZoomMin = clamp($('fT360ZoomMin')?.value, 10, 120, 35);
     cfg.tour360ZoomMax = clamp($('fT360ZoomMax')?.value, 20, 140, 100);
     cfg.hotspots = collectHotspots();
-    if ($('fNoBanner')?.checked) cfg.banner = '';
 
-    const logo = await uploadImage($('fLogo').files[0], 'logo');
-    const banner = await uploadImage($('fBanner').files[0], 'banner');
-    const pano = await uploadImage($('fPano').files[0], 'pano');
-    const galleryFiles = [...($('fGallery').files || [])];
+    const noBanner = !!$('fNoBanner')?.checked;
+    const logoFile = $('fLogo')?.files?.[0] || null;
+    const bannerFile = noBanner ? null : ($('fBanner')?.files?.[0] || null);
+    const panoFile = $('fPano')?.files?.[0] || null;
+    const galleryFiles = [...($('fGallery')?.files || [])];
+
+    if (logoFile && msg) msg.textContent = 'Enviando logotipo…';
+    const logo = await uploadImage(logoFile, 'logo');
+    if (bannerFile && msg) msg.textContent = 'Enviando banner…';
+    const banner = await uploadImage(bannerFile, 'banner');
+    if (panoFile && msg) msg.textContent = 'Validando e enviando foto 360° (proporção 2:1)…';
+    const pano = await uploadImage(panoFile, 'pano');
+
     const galleryUrls = [];
-    for (const file of galleryFiles) galleryUrls.push(await uploadImage(file, 'gallery'));
+    for (let i = 0; i < galleryFiles.length; i++) {
+      if (msg) msg.textContent = 'Enviando foto ' + (i + 1) + ' de ' + galleryFiles.length + ' da galeria…';
+      galleryUrls.push(await uploadImage(galleryFiles[i], 'gallery'));
+    }
 
     if (galleryUrls.length) {
-      cfg.gallery = [...(cfg.gallery || []), ...galleryUrls.map(url => ({ url, alt: 'Foto da Igor Auto Elétrica' }))];
+      cfg.gallery = [
+        ...(Array.isArray(cfg.gallery) ? cfg.gallery : []),
+        ...galleryUrls.map(url => ({ url, alt: 'Foto da Igor Auto Elétrica' }))
+      ];
     }
     if (logo) cfg.logo = logo;
     if (banner) cfg.banner = banner;
+    if (noBanner) cfg.banner = '';
     if (pano) cfg.pano = pano;
 
+    if (msg) msg.textContent = 'Publicando configurações no Supabase…';
     await saveCloudConfig(cfg);
     await dbSet('config', cfg);
     apply();
@@ -953,12 +1373,13 @@ if ($('save')) $('save').onclick = async () => {
     ['fLogo', 'fBanner', 'fPano', 'fGallery'].forEach(id => { if ($(id)) $(id).value = ''; });
     if (msg) {
       msg.style.color = '#0f7a3d';
-      msg.textContent = 'Salvo no Supabase! As imagens foram enviadas ao Storage e as configurações foram publicadas para todos os visitantes.';
+      msg.textContent = 'Salvo no Supabase! As configurações e imagens foram publicadas para todos os visitantes.' +
+        (pano ? ' A foto 360° foi enviada, verificada e já está no tour.' : '');
     }
   } catch (err) {
     if (msg) {
       msg.style.color = '#b42318';
-      msg.textContent = 'Não foi possível salvar no Supabase: ' + (err.message || err) + '. Confira a tabela, o bucket e as políticas SQL indicadas na conversa.';
+      msg.textContent = 'Não foi possível salvar: ' + (err.message || err) + '. Confira a conexão, a sessão de administrador e as permissões do Supabase.';
     }
   } finally {
     saveButton.disabled = false;
@@ -977,7 +1398,7 @@ apply();
     try { saved = await loadCloudConfig(); }
     catch (cloudError) { console.warn('Não foi possível carregar do Supabase; tentando cache local:', cloudError); }
     if (!saved) saved = await dbGet('config');
-    if (saved) cfg = { ...defaultCfg, ...saved };
+    if (saved) cfg = normalizeConfig({ ...defaultCfg, ...saved });
     cfg.phone = officialPhone(cfg.phone);
   } catch (e) {
     console.warn('Usando configurações padrão:', e);

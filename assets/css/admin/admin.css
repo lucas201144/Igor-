@@ -765,6 +765,44 @@ body.adm-open { overflow: hidden; }
   object-fit: cover;
 }
 
+#panel .admin-pano-preview {
+  margin-top: 14px;
+  border: 1px solid var(--adm-line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #050b12;
+}
+#panel .admin-pano-preview[hidden] { display: none; }
+#panel .admin-pano-preview img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  object-fit: contain;
+  background: #050b12;
+}
+#panel .admin-pano-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--adm-line);
+  background: var(--adm-surface-2);
+}
+#panel .admin-pano-meta strong {
+  color: var(--adm-amber-soft);
+  font-size: .75rem;
+  font-weight: 800;
+  letter-spacing: .02em;
+}
+#panel .admin-pano-meta span {
+  color: var(--adm-muted);
+  font-size: .72rem;
+}
+#panel .admin-pano-meta .admin-test-link { margin-left: auto; }
+#panel .admin-pano-preview.is-local { border-color: rgba(242, 165, 26, .55); }
+#panel .admin-pano-preview.is-local .admin-pano-meta strong { color: #ffd166; }
+
 #panel .admin-color-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
