@@ -1395,6 +1395,7 @@ if ($('save')) $('save').onclick = async () => {
     apply();
 
     ['fLogo', 'fBanner', 'fPano', 'fGallery'].forEach(id => { if ($(id)) $(id).value = ''; });
+    if ($('fNoBanner')) $('fNoBanner').checked = false;
     document.querySelectorAll('#teamAdmin .tm-photo-file, #partnersAdmin .pt-logo-file').forEach(input => { input.value = ''; });
     document.dispatchEvent(new CustomEvent('igor:saved', {
       detail: {
