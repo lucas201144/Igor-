@@ -660,6 +660,20 @@ function renderLogoPlacements(list) {
   });
 }
 
+function applyFavicon(candidate) {
+  const href = safeImageUrl(candidate);
+  if (!href) return;
+  const links = [...document.querySelectorAll('link[rel~="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]')];
+  const type = href.endsWith('.svg') ? 'image/svg+xml' : href.endsWith('.webp') ? 'image/webp' : href.endsWith('.jpg') || href.endsWith('.jpeg') ? 'image/jpeg' : 'image/png';
+  if (!links.length) {
+    const link = document.createElement('link'); link.rel = 'icon'; link.href = href; link.type = type; document.head.appendChild(link); return;
+  }
+  links.forEach(link => {
+    if (!link.dataset.cmsOriginal) link.dataset.cmsOriginal = link.getAttribute('href') || '';
+    link.href = href; link.type = type;
+  });
+}
+
 /* ---------- Aplicar configuração ---------- */
 function apply() {
   const root = document.documentElement.style;
@@ -701,27 +715,39 @@ function apply() {
   setText('fText', cfg.footer || '');
   if (cfg.name) document.title = cfg.name + ' · Elétrica automotiva';
 
-  // O símbolo quadrado IG/AE é permanente. Um logo enviado pelo painel é
-  // exibido dentro do mesmo quadrado (nunca substitui a marca).
-  const logo = $('logo');
-  const brandMark = $('brandMark');
-  const logoSrc = String(cfg.logo || '').trim();
-  const isRemoteLogo = /^https?:\/\//i.test(logoSrc);
-  if (brandMark) brandMark.hidden = false;
-  if (logo) {
-    if (isRemoteLogo) {
-      logo.src = logoSrc;
-      logo.style.display = 'block';
-      logo.onerror = () => { logo.style.display = 'none'; brandMark?.classList.remove('has-logo'); };
-      if (brandMark && !brandMark.contains(logo)) brandMark.appendChild(logo);
-      brandMark?.classList.add('has-logo');
-    } else {
-      logo.removeAttribute('src');
-      logo.style.display = 'none';
-      brandMark?.classList.remove('has-logo');
-      if (logoSrc) console.warn('Logo salvo como base64 foi ignorado por performance. Envie novamente pelo painel para que fique no Supabase Storage.');
+  // Logo enviada substitui IG/AE; não cria marca inventada. `IG AE` fica oculto quando há logo.
+  const logoSrc = safeImageUrl(cfg.logo);
+  const hasLogo = !!logoSrc;
+  applyFavicon(cfg.favicon || logoSrc);
+  document.querySelectorAll('.brand-mark').forEach(mark => {
+    mark.hidden = false;
+    mark.classList.toggle('has-logo', hasLogo);
+    mark.classList.toggle('logo-only', hasLogo);
+    mark.querySelectorAll('strong, small').forEach(el => { el.style.display = hasLogo ? 'none' : ''; });
+    let img = mark.querySelector('img');
+    if (!img) {
+      img = document.createElement('img');
+      img.alt = cfg.name || 'Igor Auto Elétrica';
+      img.loading = 'eager';
+      img.decoding = 'async';
+      img.draggable = false;
+      mark.appendChild(img);
+      if (mark.id === 'brandMark' && !document.getElementById('logo')) img.id = 'logo';
     }
-  }
+    if (hasLogo) {
+      img.src = logoSrc;
+      img.alt = cfg.name || 'Igor Auto Elétrica';
+      img.style.display = 'block';
+      img.onerror = () => {
+        img.style.display = 'none';
+        mark.classList.remove('has-logo', 'logo-only');
+        mark.querySelectorAll('strong, small').forEach(el => { el.style.display = ''; });
+      };
+    } else {
+      img.removeAttribute('src');
+      img.style.display = 'none';
+    }
+  });
 
   // A capa é fotográfica (arquivo local substituível). cfg.banner permanece
   // disponível no painel para compatibilidade, mas não sobrescreve a capa.

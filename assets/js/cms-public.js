@@ -120,9 +120,22 @@
       }
       if (!applied && img.dataset.cmsOriginal && !(img.id === 'logo' && safe(cfg.logo))) { img.src = img.dataset.cmsOriginal; img.hidden = false; img.style.display = ''; }
     });
-    // Logo principal não quebra `GERENCIAR LOGOTIPOS`.
-    const logo = safe(cfg.logo); const el = document.querySelector('#logo, .brand-mark img');
-    if (el && logo) { el.src = logo; el.style.display = 'block'; }
+    // Logo principal não quebra `GERENCIAR LOGOTIPOS`; substitui IG/AE quando há logo.
+    const logo = safe(cfg.logo);
+    const hasLogo = !!logo;
+    document.querySelectorAll('.brand-mark').forEach(mark => {
+      mark.classList.toggle('has-logo', hasLogo); mark.classList.toggle('logo-only', hasLogo);
+      mark.querySelectorAll('strong,small').forEach(el => { el.style.display = hasLogo ? 'none' : ''; });
+      let el = mark.querySelector('img');
+      if (!el) { el = document.createElement('img'); el.alt = cfg.name || 'Igor Auto Elétrica'; el.loading = 'eager'; mark.appendChild(el); }
+      el.src = hasLogo ? logo : ''; el.style.display = hasLogo ? 'block' : 'none';
+    });
+    const favicon = safe(cfg.favicon || cfg.logo);
+    if (favicon) {
+      let link = document.querySelector('link[rel~="icon"],link[rel="shortcut icon"]');
+      if (!link) { link = document.createElement('link'); link.rel = 'icon'; document.head.appendChild(link); }
+      link.href = favicon;
+    }
   }
 
   function navItems(cfg) {
