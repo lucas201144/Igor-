@@ -451,6 +451,36 @@
     });
   }
 
+  function imageSizeLabel(dimensions) { return dimensions.width + ' × ' + dimensions.height + ' px'; }
+
+  function sizeInfoFor(input) {
+    var scope = input.closest('label') || input.closest('.admin-field') || input.closest('.cms-row') || input.parentElement;
+    var info = scope ? scope.querySelector('.image-size-info') : null;
+    if (!info) {
+      info = document.createElement('small');
+      info.className = 'image-size-info';
+      if (input.id) info.setAttribute('data-size-for', input.id);
+      input.insertAdjacentElement('afterend', info);
+    }
+    return info;
+  }
+
+  function showImageDimensions(input) {
+    var info = sizeInfoFor(input);
+    var files = input.files ? Array.prototype.slice.call(input.files) : [];
+    if (!files.length) { info.textContent = 'Nenhum arquivo selecionado.'; return; }
+    info.textContent = 'Lendo dimensões exatas…';
+    Promise.all(files.map(function (file) {
+      return readImageFile(file).then(function (d) {
+        return (file.name || 'imagem') + ': ' + imageSizeLabel(d) + ' · ' + formatBytes(file.size);
+      }).catch(function () {
+        return (file.name || 'imagem') + ': não foi possível ler dimensões';
+      });
+    })).then(function (lines) {
+      info.textContent = lines.join('\n');
+    });
+  }
+
   function setPanoPreview(url, local, file) {
     var preview = $('panoAdminPreview');
     var image = $('panoAdminImg');
@@ -1418,6 +1448,7 @@
     setMessage('Validando a foto 360°…', 'neutral');
     readImageFile(file).then(function (dimensions) {
       if (!input.files || input.files[0] !== file) return;
+      sizeInfoFor(input).textContent = (file.name || 'imagem') + ': ' + imageSizeLabel(dimensions) + ' · ' + formatBytes(file.size);
       var ratio = dimensions.width / dimensions.height;
       if (dimensions.width < 1024 || dimensions.height < 512 || Math.abs(ratio - 2) > 0.16) {
         input.value = '';
@@ -1541,6 +1572,13 @@
     if (!panel || !shell || !content || !nav) return;
     if (shell.getAttribute('data-adm-ready') === '1') return;
     shell.setAttribute('data-adm-ready', '1');
+
+    document.addEventListener('change', function (event) {
+      var input = event.target;
+      if (!input || !input.matches || !input.matches('input[type="file"]')) return;
+      if (!panel.contains(input)) return;
+      showImageDimensions(input);
+    }, true);
 
     nav.addEventListener('click', function (event) {
       var button = event.target.closest ? event.target.closest('.admin-nav[data-module]') : null;

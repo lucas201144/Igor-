@@ -578,6 +578,7 @@ body.adm-open { overflow: hidden; }
 #panel input[type="file"]::file-selector-button:hover { background: rgba(255, 255, 255, .09); }
 
 #panel .admin-hint { font-size: .71rem; line-height: 1.5; color: var(--adm-muted); }
+#panel .image-size-info { display: block; margin-top: 5px; color: var(--adm-amber-soft); font-size: .68rem; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
 #panel .admin-help {
   margin: 10px 0 0;
   font-size: .75rem;
