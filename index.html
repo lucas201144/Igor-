@@ -15,8 +15,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/site.css?v=20261225">
-<link rel="stylesheet" href="assets/css/admin/admin.css?v=20261225">
+<link rel="stylesheet" href="assets/css/site.css?v=20261226">
+<link rel="stylesheet" href="assets/css/admin/admin.css?v=20261226">
 <link rel="preload" as="image" href="assets/images/hero-oficina.jpg" fetchpriority="high">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230B2035'/%3E%3Crect x='1.5' y='1.5' width='61' height='61' rx='10' fill='none' stroke='%23ffffff' stroke-opacity='.18'/%3E%3Ctext x='50%25' y='33' text-anchor='middle' font-family='Manrope,sans-serif' font-weight='800' font-size='24' fill='%23ffffff'%3EIG%3C/text%3E%3Ctext x='50%25' y='50' text-anchor='middle' font-family='Manrope,sans-serif' font-weight='800' font-size='11' letter-spacing='1.5' fill='%23F2A51A'%3EAE%3C/text%3E%3C/svg%3E">
 
@@ -481,6 +481,10 @@
           <button type="button" class="admin-nav" data-module="configuracoes">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10"/><path d="M18 6h2"/><circle cx="16" cy="6" r="2"/><path d="M4 12h4"/><path d="M12 12h8"/><circle cx="10" cy="12" r="2"/><path d="M4 18h10"/><path d="M18 18h2"/><circle cx="16" cy="18" r="2"/></svg>
             <span class="admin-nav-label">Configurações</span>
+          </button>
+          <button type="button" class="admin-nav" data-module="conteudo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M4 11h16M4 17h10"/><path d="M18 17h2"/></svg>
+            <span class="admin-nav-label">GERENCIAR TUDO</span>
           </button>
         </div>
       </nav>
@@ -1050,6 +1054,61 @@
           </div>
         </section>
 
+        <section class="admin-module" data-module="conteudo" aria-labelledby="adm-t-conteudo">
+          <div class="admin-module-head">
+            <div>
+              <h4 id="adm-t-conteudo">GERENCIAR TUDO</h4>
+              <p>Administração total de textos e imagens reais, navegação, rodapé, contato, pré-visualização, rascunho, cancelamento e restauração. Salvar publica no Supabase.</p>
+            </div>
+          </div>
+
+          <div class="admin-group">
+            <h5>Publicar / rascunho / cancelar</h5>
+            <div class="cms-row-actions">
+              <button type="button" class="btn admin-btn-primary" id="cmsSaveDraft">Salvar rascunho local</button>
+              <button type="button" class="btn admin-btn-primary" id="cmsPublish">Salvar alterações / publicar</button>
+              <button type="button" class="btn admin-btn-ghost" id="cmsPreview">Pré-visualizar sem publicar</button>
+              <button type="button" class="btn admin-btn-ghost" id="cmsCancel">Cancelar alterações</button>
+              <button type="button" class="btn admin-btn-ghost" id="cmsUndo" disabled>Desfazer</button>
+            </div>
+            <p class="admin-help" id="cmsDirty">Sem alterações locais detectadas.</p>
+            <p class="admin-help" id="cmsPreviewInfo">Prévia não salva abre `index.html?cmsPreview=1` com rascunho local; nada é publicado.</p>
+          </div>
+
+          <div class="admin-group">
+            <h5>Textos do site</h5>
+            <p class="admin-help">Lista derivada da estrutura real. Editar grava `contentOverrides[key]`; chave `data-cms`/`data-cms-text`, `page#id`, `id`; restaurar remove override. Sem dados inventados.</p>
+            <div id="cmsTextList" class="cms-total-list"></div>
+          </div>
+
+          <div class="admin-group">
+            <h5>Imagens do site</h5>
+            <p class="admin-help">Qualquer `img` real. Editar `imageOverrides[key]`: `src`, `alt`, `hidden`, `original`. Restaurar original / remover. Upload existente `uploadImage` + Supabase `site-assets`. JPG/PNG/WebP/GIF/AVIF ≤25 MB; SVG rejeitado. `object-fit:contain` não é aplicado aqui; módulos específicos preservam layout. `data-cms-image`.</p>
+            <div id="cmsImageList" class="cms-total-list"></div>
+          </div>
+
+          <div class="admin-group">
+            <h5>Cabeçalho e navegação</h5>
+            <p class="admin-help">`cfg.navigation` / `cfg.navLinks`, se presente. `label`, `href`, `target`, `visible`, `order`. Campo vazio preserva navegação real; links inexistentes não são criados. Nome da oficina `fName`; logo `fLogo`; `GERENCIAR LOGOTIPOS`.</p>
+          </div>
+
+          <div class="admin-group">
+            <h5>Rodapé, contato, SEO</h5>
+            <p class="admin-help">`cfg.footerText`, `cfg.footer`, `cfg.copyright`, `cfg.footerLinks`, `cfg.footerTitle`, `#fText`, `#fFoot`, `cfg.phone`, `cfg.insta`, `cfg.address`, `cfg.addressMap`, `cfg.hours`, `cfg.contactHours`, `cfg.email`, `cfg.mapQuery`, `seoTitle`, `seoDescription`, `seoImage`, `favicon`, `og:image`, `og:title`, `og:description`. `applyCmsOverrides` sincroniza páginas públicas reais; contato pages carregam `cms-public.js`. `contentOverrides` pode editar `#fText`, `#contactHours`, `#contactEmail`, `#adrT`, `#adrB`, `#fName` real.</p>
+          </div>
+
+          <div class="admin-group">
+            <h5>Categorias reais</h5>
+            <p class="admin-help">Identidade visual; cabeçalho e navegação; página inicial; serviços; imagens e galerias; sobre; equipe; parceiros; avaliações; contatos e localização; rodapé; configurações gerais. `MAPA DO SITE`. `ONDE APARECE NO SITE`. `EDITAR ESTA SEÇÃO`. `VISUALIZAR NO SITE`. `PRÉ-VISUALIZAR`. `Voltar para edição`. `Editar no ADM`.</p>
+          </div>
+
+          <div class="admin-group">
+            <h5>Versões anteriores</h5>
+            <p class="admin-help">Snapshots reais gravados antes de publicar em `cfg.versions` (máx. 12), salvos no Supabase. Restaurar aplica no painel; clique Salvar para publicar. `cfg.draft`, `cfg.published`, `cfg.changeLog` preservados. Rascunho local não publica.</p>
+            <div id="cmsVersions" class="cms-total-list"></div>
+          </div>
+        </section>
+
       </div>
 
       <dialog class="where-card" id="whereCard" aria-labelledby="whereTitle">
@@ -1081,8 +1140,8 @@
 
 <script type="application/json" id="cfg">{"name":"Igor Auto Elétrica","blue":"#0b2035","yellow":"#f2a51a","phone":"5584981303652","logo":"","pano":"","banner":"","heroTitle":"ENERGIA PARA SEGUIR EM FRENTE.","heroText":"Diagnóstico cuidadoso, serviço de confiança e atenção aos detalhes para seu veículo continuar em movimento.","btn":"Fale conosco","btnLink":"","insta":"@igor_auto.eletrica","reviewsUrl":"","footer":"Atendimento em elétrica automotiva em Nova Esperança, Parnamirim - RN.","services":"Elétrica automotiva | Diagnóstico e reparos nos sistemas elétricos do veículo.\nAlternadores | Verificação e manutenção do sistema de carga.\nMotor de partida | Diagnóstico e manutenção do sistema de partida.\nFaróis e iluminação | Verificação e reparos na iluminação automotiva.\nPeças automotivas | Peças e componentes para o sistema elétrico."}</script>
 
-<script src="assets/js/site.js?v=20261225" defer></script>
-<script src="assets/js/admin/admin.js?v=20261225" defer></script>
+<script src="assets/js/site.js?v=20261226" defer></script>
+<script src="assets/js/admin/admin.js?v=20261226" defer></script>
 <script src="assets/js/motion.js?v=20261211" defer></script>
 <script>document.getElementById('year').textContent=new Date().getFullYear();</script>
 </body>

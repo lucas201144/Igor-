@@ -16,7 +16,7 @@
   'use strict';
 
   var NS = (window.IgorAdmin = window.IgorAdmin || {});
-  var MODULES = ['overview', 'inicio', 'servicos', 'equipe', 'avaliacoes', 'parceiros', 'galeria', 'tour360', 'aparencia', 'contatos', 'configuracoes'];
+  var MODULES = ['overview', 'inicio', 'servicos', 'equipe', 'avaliacoes', 'parceiros', 'galeria', 'tour360', 'aparencia', 'contatos', 'configuracoes', 'conteudo'];
   var META = {
     overview:      { title: 'Visão geral',        subtitle: 'Indicadores e atalhos para gerenciar o conteúdo do site.' },
     inicio:        { title: 'Página inicial',     subtitle: 'Nome da oficina, logotipo e banner principal.' },
@@ -28,7 +28,8 @@
     tour360:       { title: 'Tour 360°',          subtitle: 'Imagem equiretangular e pontos interativos da oficina.' },
     aparencia:     { title: 'Identidade visual',  subtitle: 'Cores da marca aplicadas ao site público.' },
     contatos:      { title: 'Contatos',           subtitle: 'WhatsApp, Instagram, endereço e rodapé do site.' },
-    configuracoes: { title: 'Configurações',      subtitle: 'Textos, visibilidade, animações e SEO da página inicial.' }
+    configuracoes: { title: 'Configurações',      subtitle: 'Textos, visibilidade, animações e SEO da página inicial.' },
+    conteudo:      { title: 'GERENCIAR TUDO',     subtitle: 'Administração total de textos, imagens, navegação, rodapé, rascunhos e versões.' }
   };
 
   NS.modules = MODULES.slice();
@@ -651,7 +652,8 @@
     { name: 'Tour 360°', page: 'index.html', target: 'visita360', module: 'tour360', note: 'Panorama e hotspots.' },
     { name: 'Contato', page: 'index.html', target: 'contato', module: 'contatos', note: 'WhatsApp, rodapé e canais.' },
     { name: 'Localização', page: 'index.html', target: 'localizacao', module: 'contatos', note: 'Endereço e mapa.' },
-    { name: 'Rodapé', page: 'index.html', target: 'contato', module: 'contatos', note: 'Texto, contato e redes.' }
+    { name: 'Rodapé', page: 'index.html', target: 'contato', module: 'contatos', note: 'Texto, contato e redes.' },
+    { name: 'GERENCIAR TUDO', page: 'index.html', target: '', module: 'conteudo', note: 'Textos, imagens, navegação, rodapé, rascunho, cancelar, versões.' }
   ];
 
   function publicPageForModule(module) {
@@ -760,7 +762,7 @@
       if (el.classList.contains('svc-desc')) return 'Descrição do serviço';
       if (el.classList.contains('svc-active')) return 'Ativar serviço';
       if (el.classList.contains('svc-image')) return 'Imagem do serviço';
-      if (el.classList.contains('svc-photo-file')) return 'Enviar nova imagem';
+      if (el.classList.contains('svc-photo-file') || el.classList.contains('svc-detail-file')) return 'Enviar nova imagem';
       if (el.classList.contains('svc-previous-image')) return 'Imagem anterior';
     }
     if (el && el.parentElement) {
@@ -1021,6 +1023,198 @@
     document.addEventListener('igor:saved', refreshLogoPreviews);
   }
 
+  /* CMS total: inventário real, texto/imagem, rascunho, cancelar, versões. */
+  var cmsUndoStack = [];
+  var cmsDirty = false;
+
+  function getCfgObj(key) { var v = getCfg(key); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
+
+  function cmsPage(el) { return (location.pathname.split('/').pop() || 'index.html').toLowerCase(); }
+
+  function cmsTextKey(el) {
+    if (el.dataset.cms) return el.dataset.cms;
+    if (el.dataset.cmsText) return el.dataset.cmsText;
+    if (el.id) return cmsPage(el) + '#' + el.id;
+    var key = cmsPage(el) + ':text:' + qsa('*').indexOf(el);
+    if (!el.dataset.cmsKey) el.dataset.cmsKey = key;
+    return el.dataset.cmsKey;
+  }
+
+  function cmsImageKey(el) {
+    if (el.dataset.cmsImage) return el.dataset.cmsImage;
+    if (el.dataset.cmsKey) return el.dataset.cmsKey;
+    if (el.id) return cmsPage(el) + '#' + el.id;
+    var key = cmsPage(el) + ':image:' + qsa('img').indexOf(el);
+    if (!el.dataset.cmsKey) el.dataset.cmsKey = key;
+    return el.dataset.cmsKey;
+  }
+
+  function originalText(el) {
+    if (!el.dataset.cmsOriginalText) el.dataset.cmsOriginalText = el.textContent;
+    return el.dataset.cmsOriginalText;
+  }
+
+  function originalImage(el) {
+    var orig = el.getAttribute('data-cms-original') || el.dataset.cmsOriginal || el.dataset.cmsOriginalSrc || el.getAttribute('src') || '';
+    if (!el.dataset.cmsOriginal) el.dataset.cmsOriginal = orig;
+    if (!el.dataset.cmsOriginalSrc) el.dataset.cmsOriginalSrc = orig;
+    return orig;
+  }
+
+  function markCmsDirty(message) {
+    cmsDirty = true;
+    var node = $('cmsDirty'); if (node) node.textContent = message || 'Alterações não salvas. Salvar publica no Supabase; rascunho salva local; Cancelar restaura.';
+    var undo = $('cmsUndo'); if (undo) undo.disabled = cmsUndoStack.length === 0;
+  }
+
+  function pushCmsUndo() {
+    var snap = JSON.parse(JSON.stringify(getCfgObj('contentOverrides')));
+    var img = JSON.parse(JSON.stringify(getCfgObj('imageOverrides')));
+    cmsUndoStack.push({ contentOverrides: snap, imageOverrides: img });
+    if (cmsUndoStack.length > 50) cmsUndoStack.shift();
+    var undo = $('cmsUndo'); if (undo) undo.disabled = false;
+  }
+
+  function applyCmsLive() { try { if (typeof apply === 'function') apply(); } catch (e) { /* cfg no site */ } }
+
+  function cmsText(el) { return el.textContent.trim(); }
+
+  function renderCmsInventory() {
+    renderCmsTexts(); renderCmsImages(); renderCmsVersions();
+  }
+
+  function renderCmsTexts() {
+    var host = $('cmsTextList'); if (!host) return;
+    host.replaceChildren();
+    var content = getCfgObj('contentOverrides');
+    var nodes = qsa('#panel ~ *', document.body).concat(qsa('main, header, footer, section', document.body)).filter(function (el) { return !el.closest('#panel,#login'); });
+    // Usar document real, não só admin.
+    nodes = qsa('[data-cms], [data-cms-text], h1, h2, h3, h4, p, li, .kicker, .btn', document.body).filter(function (el) { return !el.closest('#panel,#login'); });
+    var seen = {};
+    nodes.forEach(function (el) {
+      var key = cmsTextKey(el); if (seen[key]) return; seen[key] = true;
+      var original = originalText(el); var current = cmsText(el);
+      var override = content[key] && typeof content[key] === 'object' ? (content[key].text || '') : (content[key] || '');
+      var row = document.createElement('div'); row.className = 'cms-total-row'; row.setAttribute('data-cms-row', key);
+      var label = document.createElement('label'); label.textContent = key;
+      var input = document.createElement('input'); input.type = 'text'; input.value = override || current; input.setAttribute('data-cms-text-value', key); input.placeholder = original;
+      var actions = document.createElement('div'); actions.className = 'cms-row-actions';
+      var save = document.createElement('button'); save.type = 'button'; save.className = 'btn'; save.textContent = 'Editar no ADM'; save.setAttribute('data-cms-set-text', key);
+      var restore = document.createElement('button'); restore.type = 'button'; restore.className = 'btn'; restore.textContent = 'Restaurar original'; restore.setAttribute('data-cms-restore-text', key);
+      actions.append(save, restore); row.append(label, input, actions); host.appendChild(row);
+    });
+    if (!host.children.length) host.textContent = 'Nenhum texto editável encontrado.';
+  }
+
+  function renderCmsImages() {
+    var host = $('cmsImageList'); if (!host) return;
+    host.replaceChildren();
+    var map = getCfgObj('imageOverrides');
+    qsa('img', document.body).forEach(function (img) {
+      if (img.closest('#panel,#login')) return;
+      var key = cmsImageKey(img); var original = originalImage(img); var src = img.getAttribute('src') || '';
+      var o = map[key] || {};
+      var row = document.createElement('div'); row.className = 'cms-total-row'; row.setAttribute('data-cms-row', key);
+      var preview = document.createElement('img'); preview.className = 'cms-thumb'; preview.src = o.src || src; preview.alt = o.alt || img.alt || '';
+      var label = document.createElement('label'); label.textContent = key + ' · ' + (original || src);
+      var srcInput = document.createElement('input'); srcInput.type = 'url'; srcInput.placeholder = 'https://... ou assets/...'; srcInput.value = o.src || src; srcInput.setAttribute('data-cms-image-src', key);
+      var altInput = document.createElement('input'); altInput.type = 'text'; altInput.placeholder = 'alt'; altInput.value = o.alt != null ? o.alt : img.alt; altInput.setAttribute('data-cms-image-alt', key);
+      var actions = document.createElement('div'); actions.className = 'cms-row-actions';
+      var save = document.createElement('button'); save.type = 'button'; save.className = 'btn'; save.textContent = 'Editar no ADM'; save.setAttribute('data-cms-set-image', key);
+      var restore = document.createElement('button'); restore.type = 'button'; restore.className = 'btn'; restore.textContent = 'Restaurar original'; restore.setAttribute('data-cms-restore-image', key);
+      var remove = document.createElement('button'); remove.type = 'button'; remove.className = 'btn'; remove.textContent = 'Remover imagem'; remove.setAttribute('data-cms-remove-image', key);
+      actions.append(save, restore, remove); row.append(preview, label, srcInput, altInput, actions); host.appendChild(row);
+    });
+    if (!host.children.length) host.textContent = 'Nenhuma imagem encontrada.';
+  }
+
+  function renderCmsVersions() {
+    var host = $('cmsVersions'); if (!host) return; host.replaceChildren();
+    var versions = getCfg('versions'); versions = Array.isArray(versions) ? versions : [];
+    versions.forEach(function (v) {
+      var row = document.createElement('div'); row.className = 'cms-total-row';
+      var label = document.createElement('label'); label.textContent = (v.at || v.id) + ' · ' + (v.label || 'Antes da publicação');
+      var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn'; btn.textContent = 'Restaurar versão'; btn.setAttribute('data-cms-restore-version', v.id || '');
+      row.append(label, btn); host.appendChild(row);
+    });
+    if (!versions.length) host.textContent = 'Nenhuma versão anterior ainda.';
+  }
+
+  function setCmsText(key, value) {
+    pushCmsUndo(); var map = JSON.parse(JSON.stringify(getCfgObj('contentOverrides'))); var el = qsa('[data-cms="' + key + '"], [data-cms-text="' + key + '"]').filter(function (x) { return !x.closest('#panel,#login'); })[0];
+    if (!el && key.indexOf('#') !== -1) el = document.getElementById(key.split('#')[1]);
+    var original = el ? originalText(el) : (map[key] && map[key].original) || '';
+    map[key] = { ...(map[key] && typeof map[key] === 'object' ? map[key] : {}), text: value, original };
+    try { cfg.contentOverrides = map; } catch (e) { /* cfg */ }
+    applyCmsLive(); markCmsDirty(); renderCmsInventory();
+  }
+
+  function restoreCmsText(key) {
+    pushCmsUndo(); var map = JSON.parse(JSON.stringify(getCfgObj('contentOverrides'))); delete map[key]; try { cfg.contentOverrides = map; } catch (e) { /* cfg */ } applyCmsLive(); markCmsDirty(); renderCmsInventory();
+  }
+
+  function setCmsImage(key, src, alt) {
+    pushCmsUndo(); var map = JSON.parse(JSON.stringify(getCfgObj('imageOverrides'))); var img = qsa('img').filter(function (x) { return cmsImageKey(x) === key; })[0];
+    var original = img ? originalImage(img) : ((map[key] && map[key].original) || '');
+    if (src && !(/^https?:\/\//i.test(src) || src.indexOf('/') === 0 || src.indexOf('assets/') === 0)) { setMessage('Imagem: use https, / ou assets/; formatos reais; não cria referência inválida.', 'error'); return; }
+    map[key] = { ...(map[key] && typeof map[key] === 'object' ? map[key] : {}), src: src || '', alt: alt != null ? alt : (img ? img.alt : ''), original, hidden: false };
+    try { cfg.imageOverrides = map; } catch (e) { /* cfg */ } applyCmsLive(); markCmsDirty(); renderCmsInventory();
+  }
+
+  function restoreCmsImage(key) {
+    pushCmsUndo(); var map = JSON.parse(JSON.stringify(getCfgObj('imageOverrides'))); delete map[key]; try { cfg.imageOverrides = map; } catch (e) { /* cfg */ } applyCmsLive(); markCmsDirty(); renderCmsInventory();
+  }
+
+  function removeCmsImage(key) {
+    if (!window.confirm('Remover esta imagem? Pode restaurar original depois. Salvar publica.')) return;
+    pushCmsUndo(); var map = JSON.parse(JSON.stringify(getCfgObj('imageOverrides'))); map[key] = { ...(map[key] || {}), src: '', hidden: true }; try { cfg.imageOverrides = map; } catch (e) { /* cfg */ } applyCmsLive(); markCmsDirty(); renderCmsInventory();
+  }
+
+  function undoCms() {
+    var snap = cmsUndoStack.pop(); if (!snap) return;
+    try { cfg.contentOverrides = snap.contentOverrides; cfg.imageOverrides = snap.imageOverrides; } catch (e) { /* cfg */ }
+    applyCmsLive(); markCmsDirty('Desfazer aplicado localmente; salvar publica.'); renderCmsInventory();
+    var undo = $('cmsUndo'); if (undo) undo.disabled = cmsUndoStack.length === 0;
+  }
+
+  function saveCmsDraft() {
+    try { localStorage.setItem('igor-cms-draft', JSON.stringify(cfg)); } catch (e) { setMessage('Não foi possível salvar rascunho local.', 'error'); return; }
+    markCmsDirty('Rascunho local salvo. Nada publicado no Supabase. Pré-visualizar abre ?cmsPreview=1.');
+  }
+
+  function cancelCms() {
+    try { localStorage.removeItem('igor-cms-draft'); } catch (e) { /* ignore */ }
+    if (typeof window.restoreCmsDraft === 'function') { window.restoreCmsDraft().then(renderCmsInventory); }
+    cmsDirty = false; var node = $('cmsDirty'); if (node) node.textContent = 'Cancelado. Dados publicados restaurados.';
+  }
+
+  function previewCms() {
+    try { localStorage.setItem('igor-cms-draft', JSON.stringify(cfg)); } catch (e) { /* ignore */ }
+    window.open('index.html?cmsPreview=1', '_blank', 'noopener');
+  }
+
+  function wireCmsTotal() {
+    document.addEventListener('click', function (event) {
+      var setT = event.target.closest('[data-cms-set-text]'); var resT = event.target.closest('[data-cms-restore-text]');
+      var setI = event.target.closest('[data-cms-set-image]'); var resI = event.target.closest('[data-cms-restore-image]'); var remI = event.target.closest('[data-cms-remove-image]');
+      var resV = event.target.closest('[data-cms-restore-version]');
+      if (setT) { var key = setT.getAttribute('data-cms-set-text'); var input = document.querySelector('[data-cms-text-value="' + key + '"]'); setCmsText(key, input ? input.value : ''); event.preventDefault(); }
+      if (resT) { restoreCmsText(resT.getAttribute('data-cms-restore-text')); event.preventDefault(); }
+      if (setI) { var ikey = setI.getAttribute('data-cms-set-image'); var src = document.querySelector('[data-cms-image-src="' + ikey + '"]'); var alt = document.querySelector('[data-cms-image-alt="' + ikey + '"]'); setCmsImage(ikey, src ? src.value : '', alt ? alt.value : ''); event.preventDefault(); }
+      if (resI) { restoreCmsImage(resI.getAttribute('data-cms-restore-image')); event.preventDefault(); }
+      if (remI) { removeCmsImage(remI.getAttribute('data-cms-remove-image')); event.preventDefault(); }
+      if (resV) { if (typeof window.restoreCmsVersion === 'function') window.restoreCmsVersion(resV.getAttribute('data-cms-restore-version')); renderCmsInventory(); event.preventDefault(); }
+    });
+    var saveDraft = $('cmsSaveDraft'); if (saveDraft) saveDraft.addEventListener('click', saveCmsDraft);
+    var publish = $('cmsPublish'); if (publish) publish.addEventListener('click', function () { var s = $('save'); if (s) s.click(); });
+    var preview = $('cmsPreview'); if (preview) preview.addEventListener('click', previewCms);
+    var cancel = $('cmsCancel'); if (cancel) cancel.addEventListener('click', cancelCms);
+    var undo = $('cmsUndo'); if (undo) undo.addEventListener('click', undoCms);
+    document.addEventListener('igor:saved', renderCmsInventory); document.addEventListener('igor:cms-restored', renderCmsInventory); document.addEventListener('igor:cms-cancelled', renderCmsInventory);
+    document.addEventListener('igor:saved', function () { cmsDirty = false; var node = $('cmsDirty'); if (node) node.textContent = 'Salvo no Supabase.'; });
+    window.addEventListener('beforeunload', function (e) { if (!cmsDirty) return; e.preventDefault(); e.returnValue = ''; });
+  }
+
   function refreshAll() {
     refreshStats();
     refreshServicesPreview();
@@ -1032,6 +1226,7 @@
     refreshEmptyStates();
     renderSiteMap();
     renderLogoPlacementsAdmin(getCfg('logoPlacements'));
+    renderCmsInventory();
     injectWhereButtons();
   }
 
@@ -1159,7 +1354,7 @@
       }
     }
 
-    var rowFileInputs = qsa('.tm-photo-file, .pt-logo-file, .svc-photo-file, .lp-image-file');
+    var rowFileInputs = qsa('.tm-photo-file, .pt-logo-file, .svc-photo-file, .svc-detail-file, .lp-image-file');
     for (var r = 0; r < rowFileInputs.length; r += 1) {
       var rowFiles = rowFileInputs[r].files ? Array.prototype.slice.call(rowFileInputs[r].files) : [];
       for (var k = 0; k < rowFiles.length; k += 1) {
@@ -1279,7 +1474,7 @@
       if (!host) return;
       host.addEventListener('change', function (event) {
         var input = event.target;
-        if (!input || !input.matches || !input.matches('.tm-photo-file, .pt-logo-file, .svc-photo-file, .lp-image-file')) return;
+        if (!input || !input.matches || !input.matches('.tm-photo-file, .pt-logo-file, .svc-photo-file, .svc-detail-file, .lp-image-file')) return;
         var file = input.files && input.files[0];
         if (!file) return;
         var error = fileValidationError('row', file);
@@ -1418,6 +1613,7 @@
     if (noBanner) noBanner.addEventListener('change', refreshBrandPreviews);
 
     wireLogoPlacementsAdmin();
+    wireCmsTotal();
     var logoAdd = $('logoPlacementAdd');
     if (logoAdd) logoAdd.addEventListener('click', function () {
       var host = $('logoPlacementsAdmin'); if (!host || typeof renderLogoPlacementsAdmin !== 'function') return;

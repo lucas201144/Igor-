@@ -1,0 +1,228 @@
+/* ==========================================================================
+   CMS público total — aplica overrides de texto/imagem, navegação, rodapé,
+   contatos e conteúdo de serviços em qualquer página real.
+   Sem dados inventados. `site.js` permanece dono no painel; este arquivo só
+   renderiza no público. `saveCloudConfig`/`uploadImage` não são chamados aqui.
+   ========================================================================== */
+(() => {
+  'use strict';
+
+  const SUPABASE_URL = 'https://zitqgkmrndmivgkmzuvq.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_PIZUvRRpR8JzfVfFIngvHg_SPDfmZBh';
+  const PUBLIC_KEYS = [
+    'name', 'blue', 'yellow', 'phone', 'insta', 'reviewsUrl', 'footer', 'footerText',
+    'addressBrief', 'address', 'addressMap', 'hours', 'contactHours', 'email', 'mapQuery',
+    'navigation', 'navLinks', 'footerLinks', 'footerTitle', 'copyright',
+    'contentOverrides', 'imageOverrides', 'services', 'servicesComplete', 'serviceDetails',
+    'logo', 'logoPlacements', 'banner', 'pano', 'gallery', 'team', 'partners',
+    'seoTitle', 'seoDescription', 'seoImage', 'contact', 'favicon',
+    'storyKicker', 'storyTitle', 'storyText', 'spaceKicker', 'spaceTitle', 'spaceText',
+    'servicesKicker', 'servicesTitle', 'servicesText', 'reviewsKicker', 'reviewsTitle', 'reviewsText',
+    'locationKicker', 'locationTitle', 'ctaKicker', 'ctaTitle', 'ctaText', 'ctaBtn',
+    'heroKicker', 'heroTitle', 'heroText', 'btn', 'btnLink'
+  ];
+
+  const page = () => (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+  const isIndex = () => page() === 'index.html' || page() === '' || page() === '/';
+  const trim = v => String(v == null ? '' : v).trim();
+  const safe = v => {
+    const s = trim(v);
+    return (/^https?:\/\//i.test(s) || s.startsWith('/') || s.startsWith('assets/')) ? s : '';
+  };
+
+  function parseJson(v) {
+    if (typeof v !== 'string') return v;
+    const s = trim(v); if (!s) return v;
+    if ((s.startsWith('{') && s.endsWith('}')) || (s.startsWith('[') && s.endsWith(']'))) {
+      try { return JSON.parse(s); } catch (e) { /* preserve */ }
+    }
+    return v;
+  }
+
+  async function loadCfg() {
+    try {
+      const select = ['updated_at'].concat(PUBLIC_KEYS.map(k => `${k}:config->${k}`)).join(',');
+      const url = `${SUPABASE_URL}/rest/v1/site_config?id=eq.main&select=${encodeURIComponent(select)}`;
+      const r = await fetch(url, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` }, cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const rows = await r.json(); const row = Array.isArray(rows) ? rows[0] : null;
+      if (!row) return {};
+      const cfg = {}; PUBLIC_KEYS.forEach(k => { if (row[k] !== undefined && row[k] !== null) cfg[k] = parseJson(row[k]); });
+      for (const k of ['contentOverrides', 'imageOverrides', 'navigation', 'navLinks', 'footerLinks', 'serviceDetails', 'team', 'partners', 'gallery', 'logoPlacements']) {
+        if (cfg[k] === undefined) cfg[k] = Array.isArray(cfg[k]) ? [] : {};
+      }
+      return cfg;
+    } catch (e) {
+      console.warn('CMS público indisponível; conteúdo original preservado.', e);
+      return {};
+    }
+  }
+
+  function keyFor(el, type) {
+    if (el.dataset.cms) return el.dataset.cms;
+    if (el.dataset.cmsKey) return el.dataset.cmsKey;
+    if (el.dataset.cmsText) return el.dataset.cmsText;
+    if (el.dataset.cmsImage) return el.dataset.cmsImage;
+    if (el.id) return `${page()}#${el.id}`;
+    const root = document.body || document.documentElement;
+    const all = [...root.querySelectorAll(type === 'image' ? 'img' : '*')];
+    const idx = all.indexOf(el);
+    return `${page()}:${type}:${idx}`;
+  }
+
+  function setTextSafe(el, value) {
+    if (value == null) return;
+    const text = String(value);
+    if (el.textContent !== text) el.textContent = text;
+  }
+
+  function applyTextOverrides(cfg) {
+    const map = (cfg.contentOverrides && typeof cfg.contentOverrides === 'object' && !Array.isArray(cfg.contentOverrides)) ? cfg.contentOverrides : {};
+    // Genérico data-cms, id, e chaves page#id / page:...
+    document.querySelectorAll('[data-cms], [data-cms-text], [id], .kicker, h1, h2, h3, h4, h5, p, li, .btn, .admin-test-link').forEach(el => {
+      if (el.closest('#panel,#login')) return;
+      if (['SCRIPT', 'STYLE', 'IMG', 'INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(el.tagName)) return;
+      const keys = [el.dataset.cms, el.dataset.cmsText, el.id, keyFor(el, 'text'), `${page()}#${el.id}`, el.id ? el.id : null].filter(Boolean);
+      for (const k of keys) {
+        if (map[k] && typeof map[k] === 'object') {
+          if (map[k].text != null) { setTextSafe(el, map[k].text); break; }
+        } else if (typeof map[k] === 'string') { setTextSafe(el, map[k]); break; }
+      }
+    });
+    // Campos simples reais sem `data-cms`.
+    const named = [
+      ['name', '.brand-name b'], ['name', '.footer-brand b'], ['footerText', '#fText'], ['footer', '#fText'],
+      ['hours', '#contactHours'], ['contactHours', '#contactHours'], ['email', '#contactEmail'], ['address', '#adrT'], ['addressBrief', '#adrB']
+    ];
+    named.forEach(([key, sel]) => {
+      const el = document.querySelector(sel); if (!el || el.closest('#panel,#login')) return;
+      const v = cfg[key]; if (v == null) return; setTextSafe(el, Array.isArray(v) ? v.join('\n') : String(v));
+    });
+  }
+
+  function applyImageOverrides(cfg) {
+    const map = (cfg.imageOverrides && typeof cfg.imageOverrides === 'object' && !Array.isArray(cfg.imageOverrides)) ? cfg.imageOverrides : {};
+    document.querySelectorAll('img').forEach(img => {
+      if (img.closest('#panel,#login')) return;
+      const keys = [img.dataset.cmsImage, img.dataset.cmsKey, img.dataset.cms, img.id ? `${page()}#${img.id}` : null, img.id, keyFor(img, 'image')].filter(Boolean);
+      let applied = false;
+      for (const k of keys) {
+        const o = map[k]; if (!o || typeof o !== 'object') continue;
+        applied = true;
+        if (o.original && !img.dataset.cmsOriginal) img.dataset.cmsOriginal = o.original;
+        if (o.alt != null) img.alt = String(o.alt);
+        if (o.hidden) { img.hidden = true; img.style.display = 'none'; break; }
+        img.hidden = false; img.style.display = '';
+        const src = safe(o.src || o.url || o.image);
+        if (src) { img.src = src; break; }
+        // restauração da original sem inventar
+        if (o.original) { img.src = o.original; break; }
+      }
+      if (!applied && img.dataset.cmsOriginal && !(img.id === 'logo' && safe(cfg.logo))) { img.src = img.dataset.cmsOriginal; img.hidden = false; img.style.display = ''; }
+    });
+    // Logo principal não quebra `GERENCIAR LOGOTIPOS`.
+    const logo = safe(cfg.logo); const el = document.querySelector('#logo, .brand-mark img');
+    if (el && logo) { el.src = logo; el.style.display = 'block'; }
+  }
+
+  function navItems(cfg) {
+    const raw = cfg.navigation || cfg.navLinks || [];
+    if (!Array.isArray(raw)) return [];
+    return raw.map((x, i) => ({
+      id: trim(x.id || 'nav-' + i), label: trim(x.label || x.name || x.text), href: trim(x.href || x.url),
+      target: x.target ? '_blank' : '', rel: x.target ? 'noopener' : '', visible: x.visible !== false && x.active !== false, order: Number(x.order) || i
+    })).filter(x => x.label && x.href && x.visible).sort((a, b) => a.order - b.order);
+  }
+
+  function applyNavigation(cfg) {
+    const items = navItems(cfg); if (!items.length) return;
+    document.querySelectorAll('.navlinks').forEach(nav => {
+      if (nav.closest('#panel,#login')) return;
+      [...nav.querySelectorAll('a')].forEach(a => a.remove());
+      items.forEach(item => {
+        const a = document.createElement('a'); a.href = item.href; a.textContent = item.label;
+        if (item.target) { a.target = '_blank'; a.rel = 'noopener'; }
+        nav.appendChild(a);
+      });
+    });
+  }
+
+  function applyFooter(cfg) {
+    if (cfg.footerText != null || cfg.footer != null) setTextSafe(document.querySelector('#fText, .footer-bottom span'), cfg.footerText ?? cfg.footer ?? '');
+    if (cfg.copyright) { const el = document.querySelector('.footer-bottom small'); if (el) setTextSafe(el, cfg.copyright); }
+    const links = Array.isArray(cfg.footerLinks) ? cfg.footerLinks : [];
+    if (links.length) {
+      document.querySelectorAll('footer nav').forEach(nav => {
+        [...nav.querySelectorAll('a')].forEach(a => a.remove());
+        links.filter(x => x.visible !== false).sort((a, b) => (a.order || 0) - (b.order || 0)).forEach(x => {
+          const a = document.createElement('a'); a.href = trim(x.href || x.url); a.textContent = trim(x.label || x.name); if (!a.href) return; nav.appendChild(a);
+        });
+      });
+    }
+    const user = trim(cfg.insta).replace(/^@/, ''); if (!user) return;
+    document.querySelectorAll('.footer-instagram').forEach(a => { a.href = 'https://instagram.com/' + encodeURIComponent(user); a.textContent = 'Instagram @' + user; a.target = '_blank'; a.rel = 'noopener'; a.style.display = ''; });
+  }
+
+  function applyContacts(cfg) {
+    const phone = trim(cfg.phone || cfg.contact?.phone).replace(/\D/g, '');
+    if (phone) {
+      document.querySelectorAll('.floating-wa, a[href^="https://wa.me"], a[href^="tel:"]').forEach(a => {
+        if (a.closest('#panel,#login')) return;
+        if (a.href.startsWith('https://wa.me') || a.classList.contains('floating-wa')) { a.href = 'https://wa.me/' + phone; a.target = '_blank'; a.rel = 'noopener'; }
+      });
+      document.querySelectorAll('[href^="tel:"]').forEach(a => { a.href = 'tel:+' + phone; });
+    }
+    const addr = cfg.address; const mapQuery = trim(cfg.mapQuery || cfg.addressMap || cfg.contact?.addressMap || addr || '');
+    if (mapQuery) document.querySelectorAll('#mapFrame').forEach(f => { f.src = 'https://maps.google.com/maps?q=' + encodeURIComponent(mapQuery) + '&output=embed'; });
+    if (cfg.hours || cfg.contactHours) { const el = document.querySelector('#contactHours, [data-cms="hours"], [data-cms-text="hours"]'); if (el) setTextSafe(el, cfg.hours || cfg.contactHours); }
+  }
+
+  function applySeo(cfg) {
+    if (cfg.seoTitle && !isIndex()) document.title = cfg.seoTitle;
+    const meta = document.querySelector('meta[name="description"]'); if (meta && cfg.seoDescription) meta.content = cfg.seoDescription;
+    const ogImage = document.querySelector('meta[property="og:image"]'); const img = safe(cfg.seoImage); if (ogImage && img) ogImage.content = img;
+  }
+
+  function renderServiceDetails(cfg) {
+    if (!page().endsWith('servicos.html')) return;
+    const host = document.querySelector('.page-content'); if (!host) return;
+    let list = Array.isArray(cfg.services) ? cfg.services.filter(s => s && s.active !== false && (s.name || s.title)) : [];
+    if (!list.length && Array.isArray(cfg.serviceDetails)) list = cfg.serviceDetails.filter(s => s && s.active !== false && (s.name || s.title));
+    if (!list.length || cfg.servicesComplete !== true) return; // não remove editorial real se não há lista estruturada completa
+    const old = host.querySelectorAll('article.service-detail'); old.forEach(x => x.remove());
+    list.forEach((s, i) => {
+      const name = s.name || s.title; const title = s.title || name; const subtitle = s.subtitle || s.kicker || '';
+      const description = s.description || s.text || ''; const details = Array.isArray(s.details) ? s.details : (Array.isArray(s.items) ? s.items : []);
+      const img = safe(s.coverImage || s.cover || s.image || s.detailImage || ''); const detailImg = safe(s.detailImage || s.image || s.coverImage || s.cover || '');
+      const a = document.createElement('article'); a.className = 'service-detail'; a.id = trim(s.id || s.key || s.slug || name.toLowerCase().replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, ''));
+      a.innerHTML = `<div class="service-detail-media"></div><div class="service-detail-body"><span class="kicker"></span><h2></h2><p class="service-subtitle"></p><p class="service-description"></p><ul></ul><div class="page-actions"><a class="service-cta" target="_blank" rel="noopener"><span>↗</span></a></div></div>`;
+      const media = a.querySelector('.service-detail-media');
+      if (detailImg) { const image = document.createElement('img'); image.src = detailImg; image.alt = s.alt || title; image.loading = 'lazy'; image.decoding = 'async'; media.appendChild(image); }
+      a.querySelector('.kicker').textContent = subtitle || `${String(i + 1).padStart(2, '0')} · ${name}`;
+      a.querySelector('h2').textContent = title; a.querySelector('.service-subtitle').textContent = s.subtitleText || s.intro || '';
+      a.querySelector('.service-description').textContent = description; const ul = a.querySelector('ul');
+      details.forEach(d => { const li = document.createElement('li'); li.textContent = String(d); ul.appendChild(li); }); if (!details.length) ul.remove();
+      const cta = a.querySelector('.service-cta'); cta.textContent = s.cta || s.button || 'Falar sobre ' + name + ' '; const span = document.createElement('span'); span.textContent = '↗'; cta.appendChild(span);
+      cta.href = s.ctaLink || s.url || ('https://wa.me/' + (cfg.phone || '').replace(/\D/g, ''));
+      host.insertBefore(a, host.querySelector('.final-cta') || null);
+    });
+  }
+
+  function applyCms(cfg) {
+    applyTextOverrides(cfg); applyImageOverrides(cfg); applyNavigation(cfg); applyFooter(cfg); applyContacts(cfg); applySeo(cfg); renderServiceDetails(cfg);
+    document.documentElement.dataset.cmsReady = '1';
+  }
+
+  async function start() {
+    // Não duplicar site.js no index; `site.js` chama `window.applyCmsOverrides`.
+    const draft = (() => { try { return JSON.parse(localStorage.getItem('igor-cms-draft') || 'null'); } catch (e) { return null; } })();
+    const cloud = await loadCfg(); const cfg = { ...cloud, ...(draft || {}) };
+    if (isIndex()) { window.__cmsPublicConfig = cfg; return; } // site.js principal governa index
+    applyCms(cfg);
+  }
+
+  window.applyCmsOverrides = applyCms;
+  window.applyCmsPublic = applyCms;
+  window.__cmsPublicLoad = loadCfg;
+  start();
+})();

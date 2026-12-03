@@ -78,6 +78,12 @@ defaultCfg.phone = officialPhone(defaultCfg.phone);
 defaultCfg.pano = '';
 defaultCfg.gallery = Array.isArray(defaultCfg.gallery) ? defaultCfg.gallery : [];
 defaultCfg.logoPlacements = Array.isArray(defaultCfg.logoPlacements) ? defaultCfg.logoPlacements : [];
+defaultCfg.contentOverrides = defaultCfg.contentOverrides && typeof defaultCfg.contentOverrides === 'object' ? defaultCfg.contentOverrides : {};
+defaultCfg.imageOverrides = defaultCfg.imageOverrides && typeof defaultCfg.imageOverrides === 'object' ? defaultCfg.imageOverrides : {};
+defaultCfg.navigation = Array.isArray(defaultCfg.navigation) ? defaultCfg.navigation : [];
+defaultCfg.navLinks = Array.isArray(defaultCfg.navLinks) ? defaultCfg.navLinks : [];
+defaultCfg.footerLinks = Array.isArray(defaultCfg.footerLinks) ? defaultCfg.footerLinks : [];
+defaultCfg.versions = Array.isArray(defaultCfg.versions) ? defaultCfg.versions : [];
 defaultCfg.blue = '#0b2035';
 defaultCfg.yellow = '#f2a51a';
 
@@ -257,6 +263,12 @@ async function uploadImage(file, kind) {
 const PUBLIC_KEYS = [
   'name', 'blue', 'yellow', 'phone', 'banner', 'heroTitle', 'heroText', 'btn',
   'btnLink', 'insta', 'reviewsUrl', 'footer', 'services', 'servicesComplete',
+  'logo',
+  // CMS total: textos, imagens, navegação, rodapé, contato, SEO
+  'contentOverrides', 'imageOverrides', 'navigation', 'navLinks', 'footerLinks',
+  'footerText', 'footerTitle', 'copyright', 'hours', 'contactHours', 'email',
+  'mapQuery', 'contact', 'serviceDetails', 'seoImage', 'favicon',
+  'versions', 'changeLog', 'draft', 'published',
   // Campos das seções da landing page
   'heroKicker', 'introKicker', 'introTitle', 'introText',
   'servicesKicker', 'servicesTitle', 'servicesText',
@@ -273,7 +285,7 @@ const PUBLIC_KEYS = [
   'tour360ShowHotspots', 'hotspots',
   'team', 'partners', 'teamKicker', 'teamTitle', 'teamText',
   'logoPlacements',
-  'partnersKicker', 'partnersTitle', 'partnersText'
+  'partnersKicker', 'partnersTitle', 'partnersText',
 ];
 
 function parseJsonValue(value) {
@@ -303,6 +315,13 @@ function normalizeConfig(raw) {
   });
   if ('sections' in clean) clean.sections = stripNumericKeys(clean.sections);
   if ('animations' in clean) clean.animations = stripNumericKeys(clean.animations);
+  if ('contentOverrides' in clean) clean.contentOverrides = parseJsonValue(clean.contentOverrides);
+  if ('imageOverrides' in clean) clean.imageOverrides = parseJsonValue(clean.imageOverrides);
+  if ('navigation' in clean) { const p = parseJsonValue(clean.navigation); clean.navigation = Array.isArray(p) ? p.filter(Boolean) : []; }
+  if ('navLinks' in clean) { const p = parseJsonValue(clean.navLinks); clean.navLinks = Array.isArray(p) ? p.filter(Boolean) : []; }
+  if ('footerLinks' in clean) { const p = parseJsonValue(clean.footerLinks); clean.footerLinks = Array.isArray(p) ? p.filter(Boolean) : []; }
+  if ('contact' in clean) clean.contact = parseJsonValue(clean.contact);
+  if ('serviceDetails' in clean) clean.serviceDetails = parseJsonValue(clean.serviceDetails);
   ['team', 'partners', 'hotspots', 'gallery', 'logoPlacements'].forEach(key => {
     if (!(key in clean)) return;
     const parsed = parseJsonValue(clean[key]);
@@ -414,14 +433,24 @@ function normalizeService(item, index = 0) {
     const parts = item.split('|');
     const name = (parts.shift() || 'Serviço').trim();
     const description = parts.join('|').trim();
-    return { name, description, image: '', previousImage: '', active: true };
+    return { name, title: name, subtitle: '', description, image: '', coverImage: '', detailImage: '', details: [], previousImage: '', active: true };
   }
   const source = item && typeof item === 'object' ? item : {};
   const name = String(source.name || source.title || 'Serviço').trim();
+  const title = String(source.title || source.name || name).trim();
   const description = String(source.description || source.text || '').trim();
-  const image = safeImageUrl(source.image || source.img || source.photo || source.picture || '');
+  const image = safeImageUrl(source.image || source.img || source.photo || source.picture || source.coverImage || source.cover || '');
+  const coverImage = safeImageUrl(source.coverImage || source.cover || source.image || '');
+  const detailImage = safeImageUrl(source.detailImage || source.detail || source.image || source.coverImage || '');
   const previousImage = safeImageUrl(source.previousImage || source.previous_image || '');
-  return { name, description, image, previousImage, active: source.active !== false };
+  const details = Array.isArray(source.details) ? source.details.filter(Boolean).map(String) : (Array.isArray(source.items) ? source.items.filter(Boolean).map(String) : []);
+  return {
+    name, title, subtitle: String(source.subtitle || source.kicker || '').trim(), description,
+    image, coverImage, detailImage, details, previousImage,
+    subtitleText: String(source.subtitleText || source.intro || '').trim(),
+    cta: String(source.cta || source.button || '').trim(), ctaLink: String(source.ctaLink || source.url || '').trim(),
+    alt: String(source.alt || '').trim(), active: source.active !== false
+  };
 }
 
 function serviceKey(service) {
@@ -473,7 +502,7 @@ function renderServices(text) {
     const description = service.description || '';
     const key = norm(name);
     const visual = visualFor(key);
-    const customImage = safeImageUrl(service.image);
+    const customImage = safeImageUrl(service.image || service.coverImage);
     const imageSrc = customImage || visual.img;
 
     const card = document.createElement('article');
@@ -847,6 +876,11 @@ function apply() {
   );
   if (mapFrame) mapFrame.src = 'https://maps.google.com/maps?q=' + mapQuery + '&t=&z=13&ie=UTF8&iwloc=&output=embed';
   if (mapRoute) mapRoute.href = 'https://www.google.com/maps/dir/?api=1&destination=' + mapQuery;
+
+  // CMS total: overrides reais, navegação, rodapé, contato, SEO. `site.js` continua dono de dados.
+  if (window.applyCmsOverrides) {
+    try { window.applyCmsOverrides(cfg); } catch (e) { console.warn('Overrides CMS não aplicados:', e); }
+  }
 }
 
 /* ---------- Visita 360° (Three.js sob demanda) ---------- */
@@ -1470,6 +1504,43 @@ function updateScrollUI() {
 window.addEventListener('scroll', updateScrollUI, { passive: true });
 updateScrollUI();
 
+function appendCmsVersion(config, previous) {
+  const history = Array.isArray(config.versions) ? config.versions.slice() : [];
+  const snapshot = { ...(previous || {}) }; delete snapshot.versions; delete snapshot.draft;
+  const entry = { id: 'v-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7), at: new Date().toISOString(), label: 'Antes da publicação', snapshot };
+  config.versions = [entry, ...history].slice(0, 12);
+  return config.versions;
+}
+
+function restoreCmsVersion(versionId) {
+  const list = Array.isArray(cfg.versions) ? cfg.versions : [];
+  const version = list.find(v => v.id === versionId); if (!version || !version.snapshot) return false;
+  const snapshot = JSON.parse(JSON.stringify(version.snapshot));
+  const versions = list.slice();
+  cfg = normalizeConfig({ ...cfg, ...snapshot, versions });
+  apply();
+  try { if ($('panel') && $('panel').style.display !== 'none') openPanel(); } catch (e) { /* preserve */ }
+  document.dispatchEvent(new CustomEvent('igor:cms-restored', { detail: { versionId } }));
+  return true;
+}
+
+function restoreCmsDraft() {
+  try { localStorage.removeItem('igor-cms-draft'); } catch (e) { /* ignore */ }
+  // Cancela alterações não salvas recarregando publicado + re-abrindo.
+  return (async () => {
+    let saved = null;
+    try { saved = await loadCloudConfig(); } catch (e) { saved = await dbGet('config'); }
+    if (!saved) saved = await dbGet('config');
+    cfg = normalizeConfig({ ...defaultCfg, ...(saved || {}) }); cfg.phone = officialPhone(cfg.phone); apply();
+    try { if ($('panel') && $('panel').style.display !== 'none') openPanel(); } catch (e) { /* preserve */ }
+    document.dispatchEvent(new CustomEvent('igor:cms-cancelled'));
+    return true;
+  })();
+}
+
+window.restoreCmsVersion = restoreCmsVersion;
+window.restoreCmsDraft = restoreCmsDraft;
+
 if ($('save')) $('save').onclick = async () => {
   const msg = $('msg');
   const saveButton = $('save');
@@ -1498,6 +1569,7 @@ if ($('save')) $('save').onclick = async () => {
     // Serviços estruturados: imagem, texto, ordem e estado individual por card.
     prepareServiceImagePrevious();
     await uploadCmsRowImages('servicesAdmin', 'svc-photo-file', 'svc-image', 'service', msg);
+    await uploadCmsRowImages('servicesAdmin', 'svc-detail-file', 'svc-detail-image', 'service', msg);
     cfg.services = collectServices();
     cfg.servicesComplete = cfg.services.length > 0;
     // CMS: catálogo
@@ -1558,6 +1630,7 @@ if ($('save')) $('save').onclick = async () => {
     if (pano) cfg.pano = pano;
 
     if (msg) msg.textContent = 'Publicando configurações no Supabase…';
+    appendCmsVersion(cfg, JSON.parse(JSON.stringify(cfg)));
     await saveCloudConfig(cfg);
     await dbSet('config', cfg);
     window.siteMeta = { ...(window.siteMeta || {}), updatedAt: new Date().toISOString() };
@@ -1568,7 +1641,7 @@ if ($('save')) $('save').onclick = async () => {
 
     ['fLogo', 'fBanner', 'fPano', 'fGallery'].forEach(id => { if ($(id)) $(id).value = ''; });
     if ($('fNoBanner')) $('fNoBanner').checked = false;
-    document.querySelectorAll('#teamAdmin .tm-photo-file, #partnersAdmin .pt-logo-file, #servicesAdmin .svc-photo-file, #logoPlacementsAdmin .lp-image-file').forEach(input => { input.value = ''; });
+    document.querySelectorAll('#teamAdmin .tm-photo-file, #partnersAdmin .pt-logo-file, #servicesAdmin .svc-photo-file, #servicesAdmin .svc-detail-file, #logoPlacementsAdmin .lp-image-file').forEach(input => { input.value = ''; });
     document.dispatchEvent(new CustomEvent('igor:saved', {
       detail: {
         hasPano: !!cfg.pano,
@@ -1606,6 +1679,14 @@ apply();
     if (!saved) saved = await dbGet('config');
     if (saved) cfg = normalizeConfig({ ...defaultCfg, ...saved });
     cfg.phone = officialPhone(cfg.phone);
+    // Pré-visualização sem publicar: `localStorage` temporário + `?cmsPreview=1`.
+    try {
+      const preview = new URLSearchParams(location.search).get('cmsPreview') === '1';
+      if (preview) {
+        const draft = JSON.parse(localStorage.getItem('igor-cms-draft') || 'null');
+        if (draft && typeof draft === 'object') cfg = normalizeConfig({ ...cfg, ...draft });
+      }
+    } catch (e) { /* preview opcional */ }
   } catch (e) {
     console.warn('Usando configurações padrão:', e);
   }
@@ -1853,7 +1934,7 @@ function wireCmsRows(host, reorderSel, removeSel) {
 }
 
 function serviceImageSrc(service) {
-  const custom = safeImageUrl(service && service.image);
+  const custom = safeImageUrl(service && (service.image || service.coverImage));
   if (custom) return custom;
   return visualFor(norm(service && service.name)).img;
 }
@@ -1868,9 +1949,15 @@ function serviceRowHTML(service, i) {
     '<input type="hidden" class="svc-image" value="' + escapeHtml(image) + '">' +
     '<input type="hidden" class="svc-previous-image" value="' + escapeHtml(previousImage) + '">' +
     '<input type="hidden" class="svc-original-image" value="' + escapeHtml(originalImage) + '">' +
-    '<div class="row"><div style="flex:1"><label>Título</label><input type="text" class="svc-name" value="' + escapeHtml(service.name || '') + '"></div>' +
+    '<div class="row"><div style="flex:1"><label>Nome</label><input type="text" class="svc-name" value="' + escapeHtml(service.name || '') + '"></div>' +
     '<div><label>Ordem</label><input type="number" class="svc-order" min="1" value="' + (i + 1) + '" readonly aria-readonly="true"></div></div>' +
+    '<div class="row"><div style="flex:1"><label>Título na página de serviço</label><input type="text" class="svc-title" value="' + escapeHtml(service.title || service.name || '') + '"></div>' +
+    '<div style="flex:1"><label>Subtítulo / kicker</label><input type="text" class="svc-subtitle" value="' + escapeHtml(service.subtitle || '') + '"></div></div>' +
     '<label>Descrição</label><textarea class="svc-desc" rows="2">' + escapeHtml(service.description || '') + '</textarea>' +
+    '<label>Texto introdutório da página de serviço</label><input type="text" class="svc-subtitle-text" value="' + escapeHtml(service.subtitleText || '') + '">' +
+    '<label>Detalhes (um por linha)</label><textarea class="svc-details" rows="3">' + escapeHtml((service.details || []).join('\n')) + '</textarea>' +
+    '<label>Imagem de detalhe / segunda imagem</label><input type="text" class="svc-detail-image" value="' + escapeHtml(safeImageUrl(service.detailImage)) + '" placeholder="URL https">' +
+    '<label>Ou envie imagem de detalhe</label><input type="file" class="svc-detail-file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif">' +
     '<label>Imagem atual</label>' +
     '<div class="svc-image-current">' +
       '<img class="svc-current-image" src="' + escapeHtml(imageSrc) + '" alt="Imagem atual do serviço ' + escapeHtml(service.name || '') + '" loading="lazy" decoding="async">' +
@@ -2005,10 +2092,19 @@ function collectServices() {
   return [...host.querySelectorAll('.svc-row')].map(row => {
     const image = (row.querySelector('.svc-image').value || '').trim();
     const previousImage = (row.querySelector('.svc-previous-image').value || '').trim();
+    const name = row.querySelector('.svc-name').value.trim();
+    const detailImage = (row.querySelector('.svc-detail-image')?.value || '').trim();
+    const details = (row.querySelector('.svc-details')?.value || '').split('\n').map(s => s.trim()).filter(Boolean);
     return {
-      name: row.querySelector('.svc-name').value.trim(),
+      name,
+      title: (row.querySelector('.svc-title')?.value || name).trim(),
+      subtitle: (row.querySelector('.svc-subtitle')?.value || '').trim(),
+      subtitleText: (row.querySelector('.svc-subtitle-text')?.value || '').trim(),
       description: row.querySelector('.svc-desc').value.trim(),
+      details,
       image: safeImageUrl(image),
+      coverImage: safeImageUrl(image),
+      detailImage: safeImageUrl(detailImage),
       previousImage: safeImageUrl(previousImage),
       active: row.querySelector('.svc-active').checked
     };

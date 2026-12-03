@@ -1110,6 +1110,12 @@ body.adm-open { overflow: hidden; }
 #panel .site-map-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 #panel .site-map-actions .btn { min-height: 30px; padding: 5px 9px; font-size: .66rem; }
 
+/* GERENCIAR TUDO */
+#panel .cms-total-list { display: grid; gap: 8px; max-height: 520px; overflow: auto; }
+#panel .cms-total-row { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--adm-line); border-radius: 10px; background: var(--adm-bg); font-size: .72rem; }
+#panel .cms-total-row input { width: 100%; padding: 8px; border-radius: 8px; border: 1px solid var(--adm-line); background: var(--adm-surface-2); color: var(--adm-ink); }
+#panel .cms-thumb { width: 84px; height: 56px; object-fit: contain; background: transparent; border-radius: 8px; }
+
 /* GERENCIAR LOGOTIPOS */
 #panel .lp-current { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 9px; border: 1px solid var(--adm-line); border-radius: 10px; background: var(--adm-bg); }
 #panel .lp-current img, #panel .lp-preview-img, #panel .lp-local-preview-img { object-fit: contain; width: auto; height: auto; max-width: 100%; max-height: 120px; background: transparent; }
