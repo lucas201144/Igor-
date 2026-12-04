@@ -1374,7 +1374,7 @@
       }
     }
 
-    var fileInputs = ['fLogo', 'fBanner', 'fPano', 'fGallery'];
+    var fileInputs = ['fLogo', 'fHeaderLogo', 'fBanner', 'fPano', 'fGallery'];
     for (var f = 0; f < fileInputs.length; f += 1) {
       var input = $(fileInputs[f]);
       var files = input && input.files ? Array.prototype.slice.call(input.files) : [];
@@ -1468,7 +1468,7 @@
   }
 
   function wireFileValidation() {
-    ['fLogo', 'fBanner', 'fPano', 'fGallery'].forEach(function (id) {
+    ['fLogo', 'fHeaderLogo', 'fBanner', 'fPano', 'fGallery'].forEach(function (id) {
       var input = $(id);
       if (!input) return;
       input.addEventListener('change', function () {

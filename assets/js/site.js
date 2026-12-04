@@ -263,7 +263,7 @@ async function uploadImage(file, kind) {
 const PUBLIC_KEYS = [
   'name', 'blue', 'yellow', 'phone', 'banner', 'heroTitle', 'heroText', 'btn',
   'btnLink', 'insta', 'reviewsUrl', 'footer', 'services', 'servicesComplete',
-  'logo',
+  'logo', 'headerLogo',
   // CMS total: textos, imagens, navegação, rodapé, contato, SEO
   'contentOverrides', 'imageOverrides', 'navigation', 'navLinks', 'footerLinks',
   'footerText', 'footerTitle', 'copyright', 'hours', 'contactHours', 'email',
@@ -715,11 +715,14 @@ function apply() {
   setText('fText', cfg.footer || '');
   if (cfg.name) document.title = cfg.name + ' · Elétrica automotiva';
 
-  // Logo enviada substitui IG/AE; não cria marca inventada. `IG AE` fica oculto quando há logo.
+  // Logo enviada substitui IG/AE; `headerLogo` controla SO cabeçalho; não cria marca inventada.
   const logoSrc = safeImageUrl(cfg.logo);
-  const hasLogo = !!logoSrc;
+  const headerLogo = safeImageUrl(cfg.headerLogo || logoSrc);
   applyFavicon(cfg.favicon || logoSrc);
   document.querySelectorAll('.brand-mark').forEach(mark => {
+    const inHeader = !!mark.closest('#cabecalho,.main-header,.site-header');
+    const src = inHeader ? headerLogo : logoSrc;
+    const hasLogo = !!src;
     mark.hidden = false;
     mark.classList.toggle('has-logo', hasLogo);
     mark.classList.toggle('logo-only', hasLogo);
@@ -735,7 +738,7 @@ function apply() {
       if (mark.id === 'brandMark' && !document.getElementById('logo')) img.id = 'logo';
     }
     if (hasLogo) {
-      img.src = logoSrc;
+      img.src = src;
       img.alt = cfg.name || 'Igor Auto Elétrica';
       img.style.display = 'block';
       img.onerror = () => {
@@ -1616,12 +1619,15 @@ if ($('save')) $('save').onclick = async () => {
 
     const noBanner = !!$('fNoBanner')?.checked;
     const logoFile = $('fLogo')?.files?.[0] || null;
+    const headerLogoFile = $('fHeaderLogo')?.files?.[0] || null;
     const bannerFile = noBanner ? null : ($('fBanner')?.files?.[0] || null);
     const panoFile = $('fPano')?.files?.[0] || null;
     const galleryFiles = [...($('fGallery')?.files || [])];
 
     if (logoFile && msg) msg.textContent = 'Enviando logotipo…';
     const logo = await uploadImage(logoFile, 'logo');
+    if (headerLogoFile && msg) msg.textContent = 'Enviando logotipo só cabeçalho…';
+    const headerLogo = await uploadImage(headerLogoFile, 'logo-header');
     if (bannerFile && msg) msg.textContent = 'Enviando banner…';
     const banner = await uploadImage(bannerFile, 'banner');
     if (panoFile && msg) msg.textContent = 'Validando e enviando foto 360° (proporção 2:1)…';
@@ -1651,6 +1657,7 @@ if ($('save')) $('save').onclick = async () => {
       cfg.gallery = galleryItems;
     }
     if (logo) cfg.logo = logo;
+    if (headerLogo) cfg.headerLogo = headerLogo;
     if (banner) cfg.banner = banner;
     if (noBanner) cfg.banner = '';
     if (pano) cfg.pano = pano;
@@ -1665,7 +1672,7 @@ if ($('save')) $('save').onclick = async () => {
     syncServicesField();
     renderLogoPlacementsAdmin(cfg.logoPlacements);
 
-    ['fLogo', 'fBanner', 'fPano', 'fGallery'].forEach(id => { if ($(id)) $(id).value = ''; });
+    ['fLogo', 'fHeaderLogo', 'fBanner', 'fPano', 'fGallery'].forEach(id => { if ($(id)) $(id).value = ''; });
     if ($('fNoBanner')) $('fNoBanner').checked = false;
     document.querySelectorAll('#teamAdmin .tm-photo-file, #partnersAdmin .pt-logo-file, #servicesAdmin .svc-photo-file, #servicesAdmin .svc-detail-file, #logoPlacementsAdmin .lp-image-file').forEach(input => { input.value = ''; });
     document.dispatchEvent(new CustomEvent('igor:saved', {

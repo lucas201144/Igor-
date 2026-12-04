@@ -630,9 +630,14 @@
                 <input type="text" id="fName" autocomplete="organization">
               </div>
               <div class="admin-field">
-                <label for="fLogo">Logo</label>
+                <label for="fLogo">Logo geral</label>
                 <input type="file" id="fLogo" accept="image/jpeg,image/png,image/webp,image/gif,image/avif">
                 <small class="admin-hint">PNG, JPG, WebP, GIF ou AVIF até 25 MB. O logo é enviado ao bucket do site ao salvar.</small>
+              </div>
+              <div class="admin-field">
+                <label for="fHeaderLogo">Logo só cabeçalho</label>
+                <input type="file" id="fHeaderLogo" accept="image/png,image/webp,image/jpeg,image/gif,image/avif">
+                <small class="admin-hint">Sobrescreve somente `#cabecalho`. PNG/WebP transparente; não altera favicon, rodapé nem outros lugares. Vazio usa `cfg.logo`.</small>
               </div>
             </div>
             <div class="admin-image-preview is-logo" id="logoAdminPreview" hidden>
