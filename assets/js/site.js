@@ -570,6 +570,8 @@ const LOGO_POSITIONS = [
   { id: 'custom', label: 'Seção personalizada', target: '' }
 ];
 
+function numberOr(value, fallback = 0) { const n = Number(value); return Number.isFinite(n) ? n : fallback; }
+
 function clampNumber(value, min, max, fallback) {
   const number = Number(value);
   if (!isFinite(number)) return fallback;
@@ -589,8 +591,9 @@ function normalizeLogoPlacement(item, index = 0) {
     maxHeight: clampNumber(source.maxHeight, 16, 800, 120),
     alignX: ['left', 'center', 'right'].includes(source.alignX) ? source.alignX : 'center',
     alignY: ['top', 'middle', 'bottom'].includes(source.alignY) ? source.alignY : 'middle',
-    offsetX: clampNumber(source.offsetX, -400, 400, 0),
-    offsetY: clampNumber(source.offsetY, -400, 400, 0),
+    // X/Y sem limite numérico; só rejeita valor inválido.
+    offsetX: numberOr(source.offsetX, 0),
+    offsetY: numberOr(source.offsetY, 0),
     margin: clampNumber(source.margin, 0, 200, 8),
     spacing: clampNumber(source.spacing, 0, 200, 8),
     showDesktop: source.showDesktop !== false,
@@ -2170,8 +2173,8 @@ function logoPlacementRowHTML(p, i) {
       '<div><label>Alinhamento horizontal</label><select class="lp-align-x"><option value="left"' + (p.alignX === 'left' ? ' selected' : '') + '>Esquerda</option><option value="center"' + (p.alignX === 'center' ? ' selected' : '') + '>Centro</option><option value="right"' + (p.alignX === 'right' ? ' selected' : '') + '>Direita</option></select></div>' +
       '<div><label>Alinhamento vertical</label><select class="lp-align-y"><option value="top"' + (p.alignY === 'top' ? ' selected' : '') + '>Topo</option><option value="middle"' + (p.alignY === 'middle' ? ' selected' : '') + '>Meio</option><option value="bottom"' + (p.alignY === 'bottom' ? ' selected' : '') + '>Base</option></select></div></div>' +
     '<div class="row">' +
-      '<div><label>Posição X (px)</label><input type="number" class="lp-offset-x" min="-400" max="400" value="' + p.offsetX + '"></div>' +
-      '<div><label>Posição Y (px)</label><input type="number" class="lp-offset-y" min="-400" max="400" value="' + p.offsetY + '"></div></div>' +
+      '<div><label>Posição X (px)</label><input type="number" class="lp-offset-x" step="1" value="' + p.offsetX + '"></div>' +
+      '<div><label>Posição Y (px)</label><input type="number" class="lp-offset-y" step="1" value="' + p.offsetY + '"></div></div>' +
     '<div class="row">' +
       '<div><label>Margem (px)</label><input type="number" class="lp-margin" min="0" max="200" value="' + p.margin + '"></div>' +
       '<div><label>Espaçamento (px)</label><input type="number" class="lp-spacing" min="0" max="200" value="' + p.spacing + '"></div></div>' +
