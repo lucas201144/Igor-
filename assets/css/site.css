@@ -196,8 +196,8 @@ em,.accent{
 .main-header,.site-header{
   position:sticky;top:0;z-index:60;
   display:flex;align-items:center;gap:clamp(10px,2vw,28px);
-  min-height:76px;
-  padding:12px var(--gutter);
+  min-height:56px;
+  padding:8px var(--gutter);
   background:rgba(8,13,19,.78);
   color:var(--ink);
   border-bottom:1px solid var(--line);
@@ -206,7 +206,7 @@ em,.accent{
   transition:background .35s ease,box-shadow .35s ease,min-height .35s ease;
 }
 .main-header.scrolled,.site-header.scrolled{
-  min-height:64px;
+  min-height:52px;
   background:rgba(8,13,19,.94);
   box-shadow:0 10px 30px rgba(0,0,0,.45);
 }
@@ -217,7 +217,7 @@ em,.accent{
 }
 .brand-mark{
   position:relative;
-  width:44px;height:44px;flex:0 0 44px;
+  width:36px;height:36px;flex:0 0 36px;
   display:flex;flex-direction:column;align-items:center;justify-content:center;
   border-radius:10px;
   background:var(--navy);color:#fff;
@@ -228,10 +228,10 @@ em,.accent{
 .brand-mark strong{font-size:16px;font-weight:800;letter-spacing:-.06em}
 .brand-mark small{font-size:7px;font-weight:800;letter-spacing:.14em;color:var(--amber);margin-top:2px}
 .brand-mark[hidden]{display:none!important}
-.brand-mark.has-logo{background:transparent;padding:5px;border:0}
+.brand-mark.has-logo{background:transparent;padding:0;border:0;box-shadow:none}
 .brand-mark.has-logo strong,.brand-mark.has-logo small{display:none}
 .brand-mark.has-logo img{width:100%;height:100%;object-fit:contain}
-.brand-lockup img{height:42px;max-width:120px;object-fit:contain;display:none}
+.brand-lockup img{height:32px;max-width:100px;object-fit:contain;display:none}
 .brand-name{display:flex;flex-direction:column;line-height:1.1;min-width:0}
 .brand-name b{font-size:.9rem;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
 .brand-name small{margin-top:4px;font-size:.55rem;letter-spacing:.2em;color:var(--muted);font-weight:800}
@@ -1308,6 +1308,12 @@ html[data-motion="off"] .team-card,.team-card:hover{transform:none!important}
 .is-adm-target{outline:3px solid var(--amber);outline-offset:4px;transition:outline-color .2s ease;scroll-margin-top:90px}
 
 /* Logotipos posicionáveis: proporção original, transparente, sem cortar/deformar. */
+#cabecalho .logo-placement-slot,
+#cabecalho.main-header .logo-placement-slot,
+#cabecalho.site-header .logo-placement-slot{margin:0!important;padding:0!important;max-height:34px;max-width:110px;flex:0 0 auto}
+#cabecalho .logo-placement-slot img{max-height:32px!important;max-width:100px!important}
+#cabecalho .brand-name b{font-size:.82rem}
+#cabecalho .brand-name small{font-size:.5rem;margin-top:2px}
 .logo-placement-slot{
   position:relative;
   display:flex;
