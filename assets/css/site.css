@@ -300,7 +300,7 @@ em,.accent{
   display:flex;
   flex-direction:column;
   justify-content:flex-end;
-  min-height:min(880px,calc(100svh - 76px));
+  min-height:min(880px,calc(100svh - 56px));
   margin:0;
   padding:clamp(64px,10vw,120px) var(--gutter) clamp(32px,5vw,56px);
   background:var(--navy-deep);
@@ -977,7 +977,7 @@ em,.accent{
 @media(max-width:860px){
   .nav-toggle{display:inline-flex}
   .navlinks{
-    position:fixed;inset:76px 0 auto 0;
+    position:fixed;inset:56px 0 auto 0;
     flex-direction:column;align-items:stretch;gap:0;
     padding:14px var(--gutter) 22px;
     background:var(--paper);
@@ -986,7 +986,7 @@ em,.accent{
     transform:translateY(-12px);
     opacity:0;visibility:hidden;pointer-events:none;
     transition:opacity .28s ease,transform .28s var(--ease),visibility .28s;
-    max-height:calc(100svh - 76px);overflow:auto;
+    max-height:calc(100svh - 56px);overflow:auto;
   }
   .navlinks a{
     padding:15px 6px;border-radius:0;
@@ -997,7 +997,7 @@ em,.accent{
   .nav-only-mobile{display:block}
   [data-nav-open="true"] .navlinks{opacity:1;visibility:visible;pointer-events:auto;transform:none}
   .header-cta{display:none}
-  .hero{min-height:min(760px,calc(100svh - 76px))}
+  .hero{min-height:min(760px,calc(100svh - 56px))}
   .hero-scroll-cue{display:none}
   .hero-meta{grid-template-columns:1fr;gap:16px}
   .hero-meta div{flex-direction:column;align-items:flex-start;gap:4px}
@@ -1308,12 +1308,18 @@ html[data-motion="off"] .team-card,.team-card:hover{transform:none!important}
 .is-adm-target{outline:3px solid var(--amber);outline-offset:4px;transition:outline-color .2s ease;scroll-margin-top:90px}
 
 /* Logotipos posicionáveis: proporção original, transparente, sem cortar/deformar. */
+#cabecalho .brand-lockup{order:0;margin-right:auto;gap:0;min-width:0}
+#cabecalho .brand-name,#cabecalho .brand-mark strong,#cabecalho .brand-mark small,#cabecalho .brand-name b,#cabecalho .brand-name small{display:none!important}
+#cabecalho .brand-mark,#cabecalho .brand-mark.has-logo{border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;border-radius:0!important}
+#cabecalho .brand-mark img{background:transparent!important}
+#cabecalho .logo-placement-slot{border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important}
+/* Não duplicar logo no cabeçalho: posicionamento custom + brand-mark => só um. */
+#cabecalho:has(.logo-placement-slot[data-position="cabecalho"]) .brand-mark{display:none!important}
+#cabecalho .navlinks{margin-left:auto}
 #cabecalho .logo-placement-slot,
 #cabecalho.main-header .logo-placement-slot,
 #cabecalho.site-header .logo-placement-slot{margin:0!important;padding:0!important;max-height:34px;max-width:110px;flex:0 0 auto}
 #cabecalho .logo-placement-slot img{max-height:32px!important;max-width:100px!important}
-#cabecalho .brand-name b{font-size:.82rem}
-#cabecalho .brand-name small{font-size:.5rem;margin-top:2px}
 .logo-placement-slot{
   position:relative;
   display:flex;
