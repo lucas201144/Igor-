@@ -1307,6 +1307,13 @@ html[data-motion="off"] .team-card,.team-card:hover{transform:none!important}
 /* Destaque temporário vindo da ADM (ONDE APARECE NO SITE) */
 .is-adm-target{outline:3px solid var(--amber);outline-offset:4px;transition:outline-color .2s ease;scroll-margin-top:90px}
 
+.tour360-teaser{display:grid;grid-template-columns:1fr minmax(240px,420px);gap:clamp(20px,4vw,56px);align-items:center;padding:clamp(28px,5vw,64px);border-radius:18px;background:#081522;border:1px solid rgba(255,255,255,.1);color:#fff}
+.tour360-teaser-media{display:block;overflow:hidden;border-radius:14px;aspect-ratio:2/1;background:#050b12}
+.tour360-teaser-media[hidden]{display:none}
+.tour360-teaser-media img{width:100%;height:100%;object-fit:cover}
+.tour360-teaser .btn{grid-column:1/-1;justify-self:start}
+.tour360-page{min-height:calc(100svh - 56px);align-content:center}
+@media(max-width:860px){.tour360-teaser{grid-template-columns:1fr}.tour360-teaser .btn{width:100%;justify-content:center}}
 /* Logotipos posicionáveis: proporção original, transparente, sem cortar/deformar. */
 #cabecalho .brand-lockup{order:0;margin-right:auto;gap:0;min-width:0}
 #cabecalho .brand-name,#cabecalho .brand-mark strong,#cabecalho .brand-mark small,#cabecalho .brand-name b,#cabecalho .brand-name small{display:none!important}

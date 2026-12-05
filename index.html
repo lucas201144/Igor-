@@ -220,63 +220,11 @@
     </div>
 
   </section>
-
-  <!-- 05b · Experiência 360° — Showroom Digital -->
-  <section class="tour360-section wrap reveal" id="visita360" data-section="tour360">
-    <div class="tour360-heading">
-      <span class="kicker on-dark" id="t360K">Visita imersiva</span>
-      <h2 class="h2" id="t360T">Explore <em>nossa estrutura</em></h2>
-      <p class="lede" id="t360X">Conheça nossa oficina em uma experiência imersiva.</p>
-    </div>
-
-    <div class="pano-box tour360-frame" id="panoBox" hidden>
-      <div id="panoWrap" class="tour360-stage">
-        <div id="pano" role="img" tabindex="0" aria-label="Panorama 360° interativo da oficina. Arraste com o mouse ou deslize com o dedo. Use as setas para girar, + e − para zoom e 0 para voltar ao início."></div>
-
-        <div class="tour360-loading" id="tour360Loading" role="status" aria-live="polite" hidden>
-          <span class="tour360-spinner" aria-hidden="true"></span>
-          <span id="tour360LoadingText">Carregando panorama 360°…</span>
-          <button type="button" class="tour360-retry" id="tour360Retry" hidden>Recarregar panorama</button>
-        </div>
-
-        <div class="tour360-topbar" aria-hidden="true">
-          <span class="tour360-badge">360°</span>
-          <span class="tour360-live">Ambiente real · foto panorâmica</span>
-        </div>
-
-        <div class="tour360-hint" id="tour360Hint">
-          <span class="tour360-hint-dot"></span>
-          <span class="tour360-hint-text">Arraste para olhar · role para dar zoom · clique nos pontos</span>
-        </div>
-
-        <div class="pano-controls tour360-controls" role="group" aria-label="Controles da visita 360°">
-          <button type="button" id="zoomOut" aria-label="Diminuir zoom">−</button>
-          <span id="zoomLabel" class="tour360-zoom" aria-live="polite">Zoom 1×</span>
-          <button type="button" id="zoomIn" aria-label="Aumentar zoom">+</button>
-          <button type="button" id="zoomReset" aria-label="Voltar à posição inicial">↺</button>
-          <button type="button" id="zoomFull" aria-label="Tela cheia">⤢</button>
-        </div>
-
-        <div class="tour360-instructions" id="tour360Instructions">
-          <span><b>Mouse</b> arraste</span><span><b>Touch</b> deslize</span><span><b>Roda</b> zoom</span><span><b>Esc</b> sair da tela cheia</span>
-        </div>
-
-        <div class="tour360-popup" id="tour360Popup" role="dialog" aria-modal="false" aria-labelledby="tour360PopupTitle" hidden>
-          <button type="button" class="tour360-popup-close" id="tour360PopupClose" aria-label="Fechar ponto">×</button>
-          <div class="tour360-popup-media" id="tour360PopupMedia" hidden></div>
-          <div class="tour360-popup-body">
-            <small id="tour360PopupKicker">Ponto destaque</small>
-            <h4 id="tour360PopupTitle"></h4>
-            <p id="tour360PopupText"></p>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="tour360-hotspots" id="hotspotList" aria-label="Pontos destaque da visita 360°"></div>
-
-    <p id="noPano" class="pano-empty">A visita panorâmica 360° estará disponível em breve. Envie uma imagem equiretangular pelo painel.</p>
-    <a id="tourLink" class="link-arrow" href="galeria.html" hidden>Abrir visita 360° <span>↗</span></a>
+  <!-- 05b · Chamada para tour 360° independente -->
+  <section class="tour360-teaser wrap reveal" id="visita360" data-section="tour360">
+    <div><span class="kicker on-dark" id="t360K">Visita imersiva</span><h2 class="h2" id="t360T">Explore <em>nossa estrutura</em></h2><p class="lede" id="t360X">Conheça nossa oficina em uma experiência imersiva.</p></div>
+    <a class="tour360-teaser-media" id="tour360TeaserMedia" href="tour360.html" aria-label="Abrir tour 360°"><img id="tour360TeaserImg" src="" alt="Prévia do tour 360° da oficina" hidden></a>
+    <a class="btn" id="tour360Open" href="tour360.html">Abrir tour 360° <span>↗</span></a>
   </section>
 
   <!-- 06 · Avaliações -->

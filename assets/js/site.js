@@ -828,7 +828,11 @@ function apply() {
   }
   const hotspotListEl = $('hotspotList');
   if (hotspotListEl) hotspotListEl.hidden = !(hasPano && cfg.tour360ShowHotspots !== false);
-  if (hasPano) {
+  const tour360TeaserImg = $('tour360TeaserImg');
+  const tour360TeaserMedia = $('tour360TeaserMedia');
+  if (tour360TeaserImg) { tour360TeaserImg.src = hasPano ? cfg.pano : ''; tour360TeaserImg.hidden = !hasPano; }
+  if (tour360TeaserMedia) tour360TeaserMedia.hidden = !hasPano;
+  if (hasPano && $('pano')) {
     initTour360(cfg.pano, currentTour360Options()).catch(error => {
       console.error('Tour 360°:', error);
       showTour360Error(error);
@@ -987,9 +991,9 @@ function showTour360Error(error) {
 async function initTour360(url, options) {
   const opts = Object.assign({}, TOUR360_DEFAULTS, options || {});
   const el = $('pano');
+  if (!el) return;
   const noPano = $('noPano');
   const popup = $('tour360Popup');
-  if (!el) return;
   if (!url) { showTour360Error(new Error('foto 360 ausente')); return; }
 
   if (tour360 && tour360.url === url && !tour360.hasFailed()) {
