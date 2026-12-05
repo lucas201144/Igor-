@@ -1985,7 +1985,7 @@ function reviewsRowHTML(r, i) {
     '<div class="cms-row-actions"><button type="button" class="btn rv-remove">Remover</button></div></div>';
 }
 function collectReviews() {
-  const host = $('reviewsAdmin'); if (!host) return Array.isArray(cfg.reviews) ? cfg.reviews : [];
+  const host = $('reviewsAdmin'); if (!host || !host.querySelector('.review-row')) return Array.isArray(cfg.reviews) ? cfg.reviews : [];
   return [...host.querySelectorAll('.review-row')].map((r, i) => ({
     active: r.querySelector('.rv-active').checked,
     name: r.querySelector('.rv-name').value.trim(),
@@ -2244,7 +2244,7 @@ function prepareServiceImagePrevious() {
 }
 
 function collectServices() {
-  const host = $('servicesAdmin'); if (!host) return serviceList(cfg.services);
+  const host = $('servicesAdmin'); if (!host || !host.querySelector('.svc-row')) return serviceList(cfg.services);
   return [...host.querySelectorAll('.svc-row')].map(row => {
     const image = (row.querySelector('.svc-image').value || '').trim();
     const previousImage = (row.querySelector('.svc-previous-image').value || '').trim();
@@ -2353,7 +2353,7 @@ function renderPartnersAdmin(list) {
 }
 
 function collectTeam() {
-  const host = $('teamAdmin'); if (!host) return Array.isArray(cfg.team) ? cfg.team : [];
+  const host = $('teamAdmin'); if (!host || !host.querySelector('.cms-row')) return Array.isArray(cfg.team) ? cfg.team : [];
   return [...host.querySelectorAll('.cms-row')].map((r, i) => ({
     active: r.querySelector('.tm-active').checked,
     name: r.querySelector('.tm-name').value.trim(),
@@ -2374,7 +2374,7 @@ function collectTeam() {
   })).filter(t => t.name || t.photo);
 }
 function collectPartners() {
-  const host = $('partnersAdmin'); if (!host) return Array.isArray(cfg.partners) ? cfg.partners : [];
+  const host = $('partnersAdmin'); if (!host || !host.querySelector('.cms-row')) return Array.isArray(cfg.partners) ? cfg.partners : [];
   return [...host.querySelectorAll('.cms-row')].map((r, i) => ({
     active: r.querySelector('.pt-active').checked,
     name: r.querySelector('.pt-name').value.trim(),
