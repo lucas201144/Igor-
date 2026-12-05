@@ -263,7 +263,7 @@ async function uploadImage(file, kind) {
 const PUBLIC_KEYS = [
   'name', 'blue', 'yellow', 'phone', 'banner', 'heroTitle', 'heroText', 'btn',
   'btnLink', 'insta', 'reviewsUrl', 'footer', 'services', 'servicesComplete',
-  'logo', 'headerLogo',
+  'logo', 'headerLogo', 'headerLogoSize', 'headerLogoOffsetX', 'headerLogoOffsetY',
   // CMS total: textos, imagens, navegação, rodapé, contato, SEO
   'contentOverrides', 'imageOverrides', 'navigation', 'navLinks', 'footerLinks',
   'footerText', 'footerTitle', 'copyright', 'hours', 'contactHours', 'email',
@@ -721,6 +721,13 @@ function apply() {
   // Logo enviada substitui IG/AE; `headerLogo` controla SO cabeçalho; não cria marca inventada.
   const logoSrc = safeImageUrl(cfg.logo);
   const headerLogo = safeImageUrl(cfg.headerLogo || logoSrc);
+  // Referência do cabeçalho = centro; X negativo=esquerda, X positivo=direita. Sem clamp artificial.
+  const headerEl = $('cabecalho');
+  if (headerEl) {
+    headerEl.style.setProperty('--header-logo-size', numberOr(cfg.headerLogoSize, 36) + 'px');
+    headerEl.style.setProperty('--header-logo-x', numberOr(cfg.headerLogoOffsetX, 0) + 'px');
+    headerEl.style.setProperty('--header-logo-y', numberOr(cfg.headerLogoOffsetY, 0) + 'px');
+  }
   applyFavicon(cfg.favicon || logoSrc);
   document.querySelectorAll('.brand-mark').forEach(mark => {
     const inHeader = !!mark.closest('#cabecalho,.main-header,.site-header');
@@ -1477,6 +1484,9 @@ function openPanel() {
   if ($('fAnimSpeed')) $('fAnimSpeed').value = (cfg.animations && cfg.animations.speed) ?? '';
   if ($('fAnimIntensity')) $('fAnimIntensity').value = (cfg.animations && cfg.animations.intensity) ?? '';
   if ($('fAnimMode')) $('fAnimMode').value = (cfg.animations && cfg.animations.mode) || 'up';
+  if ($('fHeaderLogoSize')) $('fHeaderLogoSize').value = numberOr(cfg.headerLogoSize, 36);
+  if ($('fHeaderLogoOffsetX')) $('fHeaderLogoOffsetX').value = numberOr(cfg.headerLogoOffsetX, 0);
+  if ($('fHeaderLogoOffsetY')) $('fHeaderLogoOffsetY').value = numberOr(cfg.headerLogoOffsetY, 0);
   renderServicesAdmin(cfg.services);
   renderLogoPlacementsAdmin(cfg.logoPlacements);
   renderTeamAdmin(Array.isArray(cfg.team) ? cfg.team : []);
@@ -1668,6 +1678,10 @@ if ($('save')) $('save').onclick = async () => {
     if (banner) cfg.banner = banner;
     if (noBanner) cfg.banner = '';
     if (pano) cfg.pano = pano;
+
+    cfg.headerLogoSize = numberOr($('fHeaderLogoSize')?.value, numberOr(cfg.headerLogoSize, 36));
+    cfg.headerLogoOffsetX = numberOr($('fHeaderLogoOffsetX')?.value, numberOr(cfg.headerLogoOffsetX, 0));
+    cfg.headerLogoOffsetY = numberOr($('fHeaderLogoOffsetY')?.value, numberOr(cfg.headerLogoOffsetY, 0));
 
     if (msg) msg.textContent = 'Publicando configurações no Supabase…';
     appendCmsVersion(cfg, JSON.parse(JSON.stringify(cfg)));

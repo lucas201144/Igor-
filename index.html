@@ -43,9 +43,8 @@
 
 <header class="main-header" id="cabecalho">
   <a class="brand-lockup" href="index.html" aria-label="Igor Auto Elétrica — página inicial">
-    <span class="brand-mark" id="brandMark"><strong>IG</strong><small>AE</small></span>
-    <img id="logo" alt="Logo Igor Auto Elétrica">
-    <span class="brand-name"><b id="nm">Igor Auto Elétrica</b><small>ELÉTRICA AUTOMOTIVA</small></span>
+    <span class="brand-mark" id="brandMark"><img id="logo" alt="Logo Igor Auto Elétrica"></span>
+    <span id="nm" class="sr-only">Igor Auto Elétrica</span>
   </a>
 
   <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="menuPrincipal" aria-label="Abrir menu">
@@ -586,6 +585,21 @@
                 <label for="fHeaderLogo">Logo só cabeçalho</label>
                 <input type="file" id="fHeaderLogo" accept="image/png,image/webp,image/jpeg,image/gif,image/avif">
                 <small class="admin-hint">Sobrescreve somente `#cabecalho`. PNG/WebP transparente; não altera favicon, rodapé nem outros lugares. Vazio usa `cfg.logo`.</small>
+              </div>
+              <div class="admin-field">
+                <label for="fHeaderLogoSize">Tamanho da logo no cabeçalho (px)</label>
+                <input type="number" id="fHeaderLogoSize" step="1" inputmode="numeric" value="36">
+                <small class="admin-hint">Altura/largura do ponto da logo. A proporção original da imagem é preservada.</small>
+              </div>
+              <div class="admin-field">
+                <label for="fHeaderLogoOffsetX">Posição horizontal a partir do centro (px)</label>
+                <input type="number" id="fHeaderLogoOffsetX" step="1" inputmode="numeric" value="0">
+                <small class="admin-hint">O meio do cabeçalho é a referência. Negativo = lado esquerdo; positivo = lado direito.</small>
+              </div>
+              <div class="admin-field">
+                <label for="fHeaderLogoOffsetY">Posição vertical a partir do centro (px)</label>
+                <input type="number" id="fHeaderLogoOffsetY" step="1" inputmode="numeric" value="0">
+                <small class="admin-hint">Negativo sobe; positivo desce. Sem limite artificial.</small>
               </div>
             </div>
             <div class="admin-image-preview is-logo" id="logoAdminPreview" hidden>

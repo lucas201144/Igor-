@@ -14,7 +14,7 @@
     'addressBrief', 'address', 'addressMap', 'hours', 'contactHours', 'email', 'mapQuery',
     'navigation', 'navLinks', 'footerLinks', 'footerTitle', 'copyright',
     'contentOverrides', 'imageOverrides', 'services', 'servicesComplete', 'serviceDetails',
-    'logo', 'headerLogo', 'logoPlacements', 'banner', 'pano', 'gallery', 'team', 'partners',
+    'logo', 'headerLogo', 'headerLogoSize', 'headerLogoOffsetX', 'headerLogoOffsetY', 'logoPlacements', 'banner', 'pano', 'gallery', 'team', 'partners',
     'seoTitle', 'seoDescription', 'seoImage', 'contact', 'favicon',
     'storyKicker', 'storyTitle', 'storyText', 'spaceKicker', 'spaceTitle', 'spaceText',
     'servicesKicker', 'servicesTitle', 'servicesText', 'reviewsKicker', 'reviewsTitle', 'reviewsText',
@@ -123,6 +123,13 @@
     // Logo principal não quebra `GERENCIAR LOGOTIPOS`; substitui IG/AE quando há logo.
     const logo = safe(cfg.logo);
     const headerLogo = safe(cfg.headerLogo || cfg.logo);
+    const headerEl = document.getElementById('cabecalho');
+    if (headerEl) {
+      const num = (v, fallback) => { const n = Number(v); return Number.isFinite(n) ? n : fallback; };
+      headerEl.style.setProperty('--header-logo-size', num(cfg.headerLogoSize, 36) + 'px');
+      headerEl.style.setProperty('--header-logo-x', num(cfg.headerLogoOffsetX, 0) + 'px');
+      headerEl.style.setProperty('--header-logo-y', num(cfg.headerLogoOffsetY, 0) + 'px');
+    }
     document.querySelectorAll('.brand-mark').forEach(mark => {
       const inHeader = !!mark.closest('#cabecalho,.main-header,.site-header');
       const src = inHeader ? headerLogo : logo;

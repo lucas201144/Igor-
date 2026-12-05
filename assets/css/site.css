@@ -1315,7 +1315,10 @@ html[data-motion="off"] .team-card,.team-card:hover{transform:none!important}
 .tour360-page{min-height:calc(100svh - 56px);align-content:center}
 @media(max-width:860px){.tour360-teaser{grid-template-columns:1fr}.tour360-teaser .btn{width:100%;justify-content:center}}
 /* Logotipos posicionáveis: proporção original, transparente, sem cortar/deformar. */
-#cabecalho .brand-lockup{order:0;margin-right:auto;gap:0;min-width:0}
+#cabecalho .brand-lockup{order:0;margin-right:0;gap:0;min-width:0;position:absolute;left:50%;top:50%;z-index:4;transform-origin:center;transform:translate(calc(-50% + var(--header-logo-x,0px)),calc(-50% + var(--header-logo-y,0px)))}
+#cabecalho .brand-lockup .brand-mark{width:var(--header-logo-size,36px);height:var(--header-logo-size,36px);flex:0 0 var(--header-logo-size,36px)}
+#cabecalho .brand-lockup img{height:100%;width:100%;max-width:none!important;max-height:none!important;object-fit:contain;background:transparent!important}
+#cabecalho .navlinks{margin-left:auto}
 #cabecalho .brand-name,#cabecalho .brand-mark strong,#cabecalho .brand-mark small,#cabecalho .brand-name b,#cabecalho .brand-name small{display:none!important}
 #cabecalho .brand-mark,#cabecalho .brand-mark.has-logo{border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;border-radius:0!important}
 #cabecalho .brand-mark img{background:transparent!important}
