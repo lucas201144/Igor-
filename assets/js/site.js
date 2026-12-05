@@ -261,8 +261,8 @@ async function uploadImage(file, kind) {
 // pesados (base64) e não entram neste carregamento leve: o logo próprio da marca
 // é fixo e a foto 360° é buscada separadamente quando o visitante chega na seção.
 const PUBLIC_KEYS = [
-  'name', 'blue', 'yellow', 'phone', 'banner', 'heroTitle', 'heroText', 'btn',
-  'btnLink', 'insta', 'reviewsUrl', 'footer', 'services', 'servicesComplete',
+  'name', 'nameSubtitle', 'blue', 'yellow', 'phone', 'banner', 'heroTitle', 'heroText', 'btn',
+  'btnLink', 'insta', 'reviewsUrl', 'reviews', 'footer', 'services', 'servicesComplete',
   'logo', 'headerLogo', 'headerLogoSize', 'headerLogoOffsetX', 'headerLogoOffsetY',
   // CMS total: textos, imagens, navegação, rodapé, contato, SEO
   'contentOverrides', 'imageOverrides', 'navigation', 'navLinks', 'footerLinks',
@@ -281,7 +281,7 @@ const PUBLIC_KEYS = [
   'sections', 'animations',
   // Experiência 360°
   'tour360Enabled', 'tour360Kicker', 'tour360Title', 'tour360Subtitle',
-  'tour360Yaw', 'tour360Pitch', 'tour360ZoomMin', 'tour360ZoomMax',
+  'tour360Yaw', 'tour360Pitch', 'tour360Zoom', 'tour360ZoomMin', 'tour360ZoomMax',
   'tour360ShowHotspots', 'hotspots',
   'team', 'partners', 'teamKicker', 'teamTitle', 'teamText',
   'logoPlacements',
@@ -684,6 +684,7 @@ function apply() {
   root.setProperty('--amber', cfg.customTheme?.accent || cfg.yellow || '#f2a51a');
 
   setText('nm', cfg.name || 'Igor Auto Elétrica');
+  setText('nmSubtitle', cfg.nameSubtitle || 'Elétrica Automotiva');
   setText('nm3', cfg.name || 'Igor Auto Elétrica');
 
   // Título do hero: duas linhas de texto e a última dupla de palavras em itálico âmbar.
@@ -791,7 +792,7 @@ function apply() {
   const reviewsSection = $('avaliacoes');
   const reviewsLink = $('reviewsLink');
   const reviewsButton = $('reviewsButton');
-  if (reviewsSection) reviewsSection.style.display = reviewsUrl ? '' : 'none';
+  if (reviewsSection) reviewsSection.style.display = '';
   if (reviewsLink) reviewsLink.style.display = '';
   if (reviewsButton && reviewsUrl) reviewsButton.href = reviewsUrl;
 
@@ -893,7 +894,7 @@ function apply() {
   document.documentElement.dataset.motionMode = ['up','fade','right'].includes(animCfg.mode) ? animCfg.mode : 'up';
   document.dispatchEvent(new CustomEvent('igor:motion', { detail: { enabled: motionOn, speed: clamp(animCfg.speed, 0.3, 3, 1), intensity: clamp(animCfg.intensity, 0, 2, 1) } }));
 
-  renderTeam(); renderPartners();
+  renderTeam(); renderPartners(); renderReviews();
   setIf('teamK', cfg.teamKicker); setHeading('teamT', cfg.teamTitle); setIf('teamX', cfg.teamText);
   setIf('partnersK', cfg.partnersKicker); setHeading('partnersT', cfg.partnersTitle); setIf('partnersX', cfg.partnersText);
 
@@ -941,7 +942,7 @@ function loadThree() {
 }
 
 /* ---------- Experiência 360° — showroom digital ---------- */
-const TOUR360_DEFAULTS = { yaw: 0, pitch: 0, zoomMin: 35, zoomMax: 100, showHotspots: true };
+const TOUR360_DEFAULTS = { yaw: 0, pitch: 0, zoomMin: 35, zoomMax: 100, initialFov: 100, showHotspots: true };
 
 function hotspotMarkerTexture() {
   const c = document.createElement('canvas');
@@ -1133,7 +1134,7 @@ async function initTour360(url, options) {
   const zoomMin = clamp(opts.zoomMin, 10, 120, TOUR360_DEFAULTS.zoomMin);
   const zoomMax = clamp(opts.zoomMax, 20, 140, TOUR360_DEFAULTS.zoomMax);
   function clampFov(v) { return Math.max(zoomMin, Math.min(zoomMax, v)); }
-  let fov = clampFov(75);
+  let fov = clampFov(numberOr(opts.initialFov, TOUR360_DEFAULTS.initialFov));
   const initial = { lon: lon, lat: lat, fov: fov };
   let dragging = false, moved = false, lastX = 0, lastY = 0, downX = 0, downY = 0;
   const activePointers = new Map();
@@ -1415,6 +1416,7 @@ function currentTour360Options() {
   return {
     yaw: Number(cfg.tour360Yaw) || 0,
     pitch: Number(cfg.tour360Pitch) || 0,
+    initialFov: clamp(cfg.tour360Zoom, 10, 140, TOUR360_DEFAULTS.initialFov),
     zoomMin: clamp(cfg.tour360ZoomMin, 10, 120, TOUR360_DEFAULTS.zoomMin),
     zoomMax: clamp(cfg.tour360ZoomMax, 20, 140, TOUR360_DEFAULTS.zoomMax),
     showHotspots: cfg.tour360ShowHotspots !== false,
@@ -1424,7 +1426,7 @@ function currentTour360Options() {
 
 /* ---------- Painel administrativo ---------- */
 const fields = {
-  fName: 'name', fHTitle: 'heroTitle', fHText: 'heroText', fBtn: 'btn',
+  fName: 'name', fNameSubtitle: 'nameSubtitle', fHTitle: 'heroTitle', fHText: 'heroText', fBtn: 'btn',
   fBtnLink: 'btnLink', fSvc: 'services', fPhone: 'phone', fInsta: 'insta',
   fFoot: 'footer', fReviews: 'reviewsUrl', fBlue: 'blue', fYellow: 'yellow',
   // Endereço
@@ -1441,7 +1443,7 @@ const fields = {
   fSeoTitle: 'seoTitle', fSeoDesc: 'seoDescription',
   // Experiência 360°
   fT360K: 'tour360Kicker', fT360T: 'tour360Title', fT360X: 'tour360Subtitle',
-  fT360Yaw: 'tour360Yaw', fT360Pitch: 'tour360Pitch',
+  fT360Yaw: 'tour360Yaw', fT360Pitch: 'tour360Pitch', fT360Zoom: 'tour360Zoom',
   fT360ZoomMin: 'tour360ZoomMin', fT360ZoomMax: 'tour360ZoomMax',
   fTeamK: 'teamKicker', fTeamT: 'teamTitle', fTeamX: 'teamText',
   fPartnersK: 'partnersKicker', fPartnersT: 'partnersTitle', fPartnersX: 'partnersText'
@@ -1490,10 +1492,12 @@ function openPanel() {
   renderServicesAdmin(cfg.services);
   renderLogoPlacementsAdmin(cfg.logoPlacements);
   renderTeamAdmin(Array.isArray(cfg.team) ? cfg.team : []);
+  renderReviewsAdmin(Array.isArray(cfg.reviews) ? cfg.reviews : []);
   renderPartnersAdmin(Array.isArray(cfg.partners) ? cfg.partners : []);
   for (const id in TOUR360_BOOLS) { const el = $(id); if (el) el.checked = cfg[TOUR360_BOOLS[id]] !== false; }
   if ($('fT360Yaw')) $('fT360Yaw').value = cfg.tour360Yaw ?? '';
   if ($('fT360Pitch')) $('fT360Pitch').value = cfg.tour360Pitch ?? '';
+  if ($('fT360Zoom')) $('fT360Zoom').value = cfg.tour360Zoom ?? 100;
   if ($('fT360ZoomMin')) $('fT360ZoomMin').value = cfg.tour360ZoomMin ?? '';
   if ($('fT360ZoomMax')) $('fT360ZoomMax').value = cfg.tour360ZoomMax ?? '';
   renderHotspotsAdmin(Array.isArray(cfg.hotspots) ? cfg.hotspots : []);
@@ -1599,7 +1603,9 @@ if ($('save')) $('save').onclick = async () => {
     }
     cfg.name = String(cfg.name || '').trim() || 'Igor Auto Elétrica';
     cfg.phone = String(cfg.phone || '').replace(/\D/g, '');
-    cfg.reviews = { ...(cfg.reviews || {}), url: cfg.reviewsUrl || cfg.reviews?.url || '' };
+    cfg.reviewsUrl = cfg.reviewsUrl || (cfg.reviews && !Array.isArray(cfg.reviews) ? cfg.reviews.url || '' : '');
+    const reviewList = collectReviews();
+    if (reviewList.length || Array.isArray(cfg.reviews)) cfg.reviews = reviewList;
     // CMS: seções visíveis e animações. stripNumericKeys remove a poluição
     // deixada por versões antigas que salvavam esses objetos como texto.
     const sectionsCfg = {};
@@ -1630,6 +1636,7 @@ if ($('save')) $('save').onclick = async () => {
     for (const id in TOUR360_BOOLS) { const el = $(id); if (el) cfg[TOUR360_BOOLS[id]] = el.checked; }
     cfg.tour360Yaw = Number($('fT360Yaw')?.value) || 0;
     cfg.tour360Pitch = Number($('fT360Pitch')?.value) || 0;
+    cfg.tour360Zoom = clamp($('fT360Zoom')?.value ?? cfg.tour360Zoom, 10, 140, 100);
     cfg.tour360ZoomMin = clamp($('fT360ZoomMin')?.value, 10, 120, 35);
     cfg.tour360ZoomMax = clamp($('fT360ZoomMax')?.value, 20, 140, 100);
     cfg.hotspots = collectHotspots();
@@ -1858,32 +1865,65 @@ function starsHTML(n, label) {
 function renderTeam() {
   const grid = $('teamGrid'); const empty = $('teamEmpty');
   if (!grid) return;
-  const list = (Array.isArray(cfg.team) ? cfg.team : []).filter(t => t && t.active !== false && (t.name || t.photo));
+  const list = (Array.isArray(cfg.team) ? cfg.team : [])
+    .filter(t => t && t.active !== false && t.ativo !== false && (t.name || t.nome || t.photo || t.foto))
+    .map((t, i) => ({ ...t, _order: numberOr(t.order ?? t.ordenacao ?? i, i) }))
+    .sort((a, b) => a._order - b._order);
+  const summary = grid.dataset.teamSummary === '1';
+  const items = summary ? list.slice(0, 3) : list;
   grid.replaceChildren();
   if (empty) empty.hidden = list.length > 0;
-  list.forEach((t, i) => {
+  items.forEach((t, i) => {
     const card = document.createElement('article');
     card.className = 'team-card motion-reveal';
-    const photo = String(t.photo || '').trim();
-    const safePhoto = (/^https?:\/\//i.test(photo) || photo.startsWith('/') || photo.startsWith('assets/')) ? photo : '';
-    const stars = Number(t.stars) || 0;
+    const photo = String(t.photo || t.foto || '').trim();
+    const safePhoto = safeImageUrl(photo);
+    const name = t.name || t.nome || '';
+    const role = t.role || t.cargo || t.especialidade || '';
+    const especialidades = Array.isArray(t.especialidades) ? t.especialidades.filter(Boolean).join(' · ') : (t.especialidades || '');
+    const short = t.short || t.apresentacao || t['apresentação'] || '';
+    const bio = t.bio || t.biografia || short;
     card.innerHTML =
       '<div class="team-photo">' +
-        (safePhoto ? '<img src="' + escapeHtml(safePhoto) + '" alt="' + escapeHtml(t.name || 'Profissional') + '" loading="lazy" decoding="async">' :
-          '<span class="team-photo-fallback" aria-hidden="true">' + escapeHtml((t.name || '?').trim().charAt(0).toUpperCase() || '?') + '</span>') +
+        (safePhoto ? '<img src="' + escapeHtml(safePhoto) + '" alt="' + escapeHtml(name || 'Profissional') + '" loading="lazy" decoding="async">' : '') +
       '</div>' +
       '<div class="team-body">' +
-        '<h3>' + escapeHtml(t.name || '') + '</h3>' +
-        '<p class="team-role">' + escapeHtml(t.role || '') + '</p>' +
-        starsHTML(stars, stars + ' de 5 informado pelo administrador') +
-        '<p class="team-short">' + escapeHtml(t.short || '') + '</p>' +
-        '<button type="button" class="team-more">Ver biografia <span aria-hidden="true">→</span></button>' +
+        '<h3>' + escapeHtml(name) + '</h3>' +
+        '<p class="team-role">' + escapeHtml(role) + '</p>' +
+        (especialidades ? '<p class="team-short">' + escapeHtml(especialidades) + '</p>' : '') +
+        (short && short !== especialidades ? '<p class="team-short">' + escapeHtml(short) + '</p>' : '') +
+        (!summary && bio && bio !== short ? '<p class="team-bio">' + escapeHtml(bio) + '</p>' : '') +
+        (!summary ? teamSocialHTML(t) : '') +
+        (summary ? '' : '<button type="button" class="team-more">Ver biografia <span aria-hidden="true">→</span></button>') +
       '</div>';
     const img = card.querySelector('img');
     if (img) img.onerror = () => { img.style.display = 'none'; };
-    card.querySelector('.team-more').addEventListener('click', () => openTeamModal(t, safePhoto));
+    const more = card.querySelector('.team-more');
+    if (more) more.addEventListener('click', () => openTeamModal({ ...t, name, role, photo: safePhoto, bio }, safePhoto));
     grid.appendChild(card);
   });
+  if (summary && list.length) {
+    const a = document.createElement('a');
+    a.className = 'btn team-summary-link';
+    a.href = 'equipe.html';
+    a.innerHTML = 'Conheça nossa equipe <span aria-hidden="true">↗</span>';
+    grid.appendChild(a);
+  }
+}
+
+function teamSocialHTML(t) {
+  const social = (t.social && typeof t.social === 'object') ? t.social : {};
+  const links = [
+    ['Instagram', social.instagram || t.instagram],
+    ['Facebook', social.facebook || t.facebook],
+    ['YouTube', social.youtube || t.youtube],
+    ['Outro link', social.other || social.outros || t.otherLink || t.outros]
+  ].filter(([, href]) => /^https?:\/\//i.test(String(href || '')) || String(href || '').startsWith('@'));
+  if (!links.length) return '';
+  return '<div class="team-social">' + links.map(([label, href]) => {
+    const url = String(href).startsWith('@') ? 'https://instagram.com/' + String(href).slice(1) : String(href);
+    return '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener">' + escapeHtml(label) + '</a>';
+  }).join('') + '</div>';
 }
 
 function openTeamModal(t, safePhoto) {
@@ -1901,10 +1941,66 @@ function openTeamModal(t, safePhoto) {
 }
 if ($('teamModalClose')) $('teamModalClose').addEventListener('click', () => $('teamModal').close ? $('teamModal').close() : $('teamModal').removeAttribute('open'));
 
+function renderReviews() {
+  const host = $('reviewsList'); if (!host) return;
+  const list = (Array.isArray(cfg.reviews) ? cfg.reviews : [])
+    .filter(r => r && r.active !== false && (r.name || r.text || r.texto))
+    .map((r, i) => ({ ...r, _order: numberOr(r.order ?? r.ordenacao ?? i, i) }))
+    .sort((a, b) => a._order - b._order);
+  host.replaceChildren();
+  list.forEach(r => {
+    const card = document.createElement('article');
+    card.className = 'review-card motion-reveal';
+    const rating = Math.max(0, Math.min(5, numberOr(r.rating ?? r.nota, 0)));
+    const name = r.name || r.nome || '';
+    const text = r.text || r.texto || '';
+    const platform = r.platform || r.plataforma || 'Origem não informada';
+    const url = String(r.url || r.link || '').trim();
+    card.innerHTML = '<div class="review-head"><strong>' + escapeHtml(name) + '</strong><span>' + escapeHtml(platform) + '</span></div>' +
+      (rating ? '<p class="review-rating" aria-label="Nota ' + rating + ' de 5">' + rating + '/5</p>' : '') +
+      '<p>' + escapeHtml(text) + '</p>' +
+      (r.date || r.data ? '<small>' + escapeHtml(r.date || r.data) + '</small>' : '') +
+      (/^https?:\/\//i.test(url) ? '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener">Ver avaliação original ↗</a>' : '');
+    host.appendChild(card);
+  });
+  const empty = $('reviewsListEmpty'); if (empty) empty.hidden = list.length > 0;
+}
+
+function renderReviewsAdmin(list) {
+  const host = $('reviewsAdmin'); if (!host) return; host.replaceChildren();
+  const items = Array.isArray(list) ? list : [];
+  items.forEach((r, i) => host.insertAdjacentHTML('beforeend', reviewsRowHTML(r, i)));
+  const empty = $('reviewsAdminEmpty'); if (empty) empty.hidden = items.length > 0;
+}
+function reviewsRowHTML(r, i) {
+  return '<div class="cms-row review-row" data-i="' + i + '">' +
+    '<label class="cms-row-head"><input type="checkbox" class="rv-active" ' + (r.active === false ? '' : 'checked') + '> Avaliação ' + (i + 1) + '</label>' +
+    '<div class="admin-fields"><div class="admin-field"><label>Nome público</label><input class="rv-name" value="' + escapeHtml(r.name || r.nome || '') + '"></div>' +
+    '<div class="admin-field"><label>Nota</label><input type="number" class="rv-rating" min="0" max="5" step="0.5" value="' + numberOr(r.rating ?? r.nota, 0) + '"></div>' +
+    '<div class="admin-field"><label>Plataforma</label><input class="rv-platform" value="' + escapeHtml(r.platform || r.plataforma || '') + '"></div>' +
+    '<div class="admin-field"><label>Data opcional</label><input class="rv-date" value="' + escapeHtml(r.date || r.data || '') + '"></div></div>' +
+    '<label>Texto da avaliação</label><textarea class="rv-text" rows="3">' + escapeHtml(r.text || r.texto || '') + '</textarea>' +
+    '<div class="admin-fields"><div class="admin-field"><label>Link original</label><input class="rv-url" value="' + escapeHtml(r.url || r.link || '') + '"></div>' +
+    '<div class="admin-field"><label>Ordem</label><input type="number" class="rv-order" min="1" value="' + numberOr(r.order ?? r.ordenacao, i + 1) + '"></div></div>' +
+    '<div class="cms-row-actions"><button type="button" class="btn rv-remove">Remover</button></div></div>';
+}
+function collectReviews() {
+  const host = $('reviewsAdmin'); if (!host) return Array.isArray(cfg.reviews) ? cfg.reviews : [];
+  return [...host.querySelectorAll('.review-row')].map((r, i) => ({
+    active: r.querySelector('.rv-active').checked,
+    name: r.querySelector('.rv-name').value.trim(),
+    rating: numberOr(r.querySelector('.rv-rating').value, 0),
+    text: r.querySelector('.rv-text').value.trim(),
+    date: r.querySelector('.rv-date').value.trim(),
+    url: r.querySelector('.rv-url').value.trim(),
+    platform: r.querySelector('.rv-platform').value.trim(),
+    order: numberOr(r.querySelector('.rv-order').value, i + 1)
+  })).filter(r => r.name || r.text || r.url);
+}
 function renderPartners() {
   const track = $('partnersTrack'); const empty = $('partnersEmpty'); const marquee = $('partnersMarquee');
   if (!track) return;
-  const list = (Array.isArray(cfg.partners) ? cfg.partners : []).filter(p => p && p.active !== false && (p.name || p.logo));
+  const list = (Array.isArray(cfg.partners) ? cfg.partners : []).filter(p => p && p.active !== false && (p.name || p.logo)).sort((a, b) => numberOr(a.order, 0) - numberOr(b.order, 0));
   track.replaceChildren();
   if (empty) empty.hidden = list.length > 0;
   if (marquee) marquee.style.display = list.length ? '' : 'none';
@@ -1935,35 +2031,38 @@ if ($('partnersNext')) $('partnersNext').addEventListener('click', () => { const
 
 /* ---------- Painel: editores de equipe e parceiros ---------- */
 function teamRowHTML(t, i) {
+  const social = (t.social && typeof t.social === 'object') ? t.social : {};
+  const especialidades = Array.isArray(t.especialidades) ? t.especialidades.join('\n') : (t.especialidades || '');
   return '<div class="cms-row" data-i="' + i + '">' +
     '<label class="cms-row-head"><input type="checkbox" class="tm-active" ' + (t.active === false ? '' : 'checked') + '> Profissional ' + (i + 1) + '</label>' +
-    '<div class="row"><div style="flex:1"><label>Nome completo</label><input type="text" class="tm-name" value="' + escapeHtml(t.name || '') + '"></div>' +
-    '<div><label>Cargo/especialidade</label><input type="text" class="tm-role" value="' + escapeHtml(t.role || '') + '"></div></div>' +
-    '<label>Foto (URL https)</label><input type="text" class="tm-photo" value="' + escapeHtml(t.photo || '') + '">' +
+    '<div class="row"><div style="flex:1"><label>Nome completo</label><input type="text" class="tm-name" value="' + escapeHtml(t.name || t.nome || '') + '"></div>' +
+    '<div><label>Cargo / especialidade</label><input type="text" class="tm-role" value="' + escapeHtml(t.role || t.cargo || '') + '"></div></div>' +
+    '<div class="row"><div style="flex:1"><label>Especialidades (uma por linha)</label><textarea class="tm-especialidades" rows="2">' + escapeHtml(especialidades) + '</textarea></div>' +
+    '<div><label>Ordem</label><input type="number" class="tm-order" min="1" step="1" value="' + numberOr(t.order ?? t.ordenacao, i + 1) + '"></div></div>' +
+    '<label>Foto (URL https)</label><input type="text" class="tm-photo" value="' + escapeHtml(t.photo || t.foto || '') + '">' +
     '<label>Ou envie uma foto</label><input type="file" class="tm-photo-file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif">' +
-    '<small class="admin-hint">O upload substitui a URL ao salvar. JPG, PNG, WebP, GIF ou AVIF até 25 MB.</small>' +
-    '<label>Pequena descrição</label><input type="text" class="tm-short" value="' + escapeHtml(t.short || '') + '">' +
-    '<label>Biografia personalizada</label><textarea class="tm-bio" rows="2">' + escapeHtml(t.bio || '') + '</textarea>' +
+    '<small class="admin-hint">O upload substitui a URL ao salvar. JPG, PNG, WebP, GIF ou AVIF até 25 MB. Sem dados inventados.</small>' +
+    '<label>Apresentação curta</label><input type="text" class="tm-short" value="' + escapeHtml(t.short || t.apresentacao || t['apresentação'] || '') + '">' +
+    '<label>Biografia</label><textarea class="tm-bio" rows="3">' + escapeHtml(t.bio || t.biografia || '') + '</textarea>' +
+    '<label>Apresentação (texto opcional separado)</label><textarea class="tm-apresentacao" rows="2">' + escapeHtml(t.apresentacao || t['apresentação'] || '') + '</textarea>' +
+    '<fieldset><legend>Redes sociais e links opcionais</legend><div class="admin-fields">' +
+      '<div class="admin-field"><label>Instagram</label><input class="tm-instagram" value="' + escapeHtml(social.instagram || t.instagram || '') + '" placeholder="https://..."></div>' +
+      '<div class="admin-field"><label>Facebook</label><input class="tm-facebook" value="' + escapeHtml(social.facebook || t.facebook || '') + '" placeholder="https://..."></div>' +
+      '<div class="admin-field"><label>YouTube</label><input class="tm-youtube" value="' + escapeHtml(social.youtube || t.youtube || '') + '" placeholder="https://..."></div>' +
+      '<div class="admin-field"><label>Outro link</label><input class="tm-other" value="' + escapeHtml(social.other || social.outros || t.otherLink || t.outros || '') + '" placeholder="https://..."></div>' +
+    '</div></fieldset>' +
     '<div class="row"><div><label>Estrelas (0–5, informado por você)</label><input type="number" class="tm-stars" min="0" max="5" step="1" value="' + (Number(t.stars) || 0) + '"></div></div>' +
-    '<div class="cms-row-actions">' +
-      '<button type="button" class="btn" data-move="-1" aria-label="Mover para cima">↑</button>' +
-      '<button type="button" class="btn" data-move="1" aria-label="Mover para baixo">↓</button>' +
-      '<button type="button" class="btn tm-remove" style="background:var(--paper-2);color:var(--ink);border:1px solid var(--paper-3)">Remover</button>' +
-    '</div></div>';
+    '<div class="cms-row-actions">' + '<button type="button" class="btn" data-move="-1" aria-label="Mover para cima">↑</button>' + '<button type="button" class="btn" data-move="1" aria-label="Mover para baixo">↓</button>' + '<button type="button" class="btn tm-remove">Remover</button>' + '</div></div>';
 }
 function partnerRowHTML(p, i) {
+  const placements = Array.isArray(p.placements) ? p.placements : [];
   return '<div class="cms-row" data-i="' + i + '">' +
     '<label class="cms-row-head"><input type="checkbox" class="pt-active" ' + (p.active === false ? '' : 'checked') + '> Parceiro ' + (i + 1) + '</label>' +
-    '<div class="row"><div style="flex:1"><label>Nome</label><input type="text" class="pt-name" value="' + escapeHtml(p.name || '') + '"></div>' +
-    '<div><label>Link (opcional)</label><input type="text" class="pt-url" value="' + escapeHtml(p.url || '') + '"></div></div>' +
-    '<label>Logo (URL https, proporção preservada)</label><input type="text" class="pt-logo" value="' + escapeHtml(p.logo || '') + '">' +
-    '<label>Ou envie um logo</label><input type="file" class="pt-logo-file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif">' +
-    '<small class="admin-hint">O upload substitui a URL ao salvar. Use uma imagem com fundo transparente quando possível.</small>' +
-    '<div class="cms-row-actions">' +
-      '<button type="button" class="btn" data-move="-1" aria-label="Mover para cima">↑</button>' +
-      '<button type="button" class="btn" data-move="1" aria-label="Mover para baixo">↓</button>' +
-      '<button type="button" class="btn pt-remove" style="background:var(--paper-2);color:var(--ink);border:1px solid var(--paper-3)">Remover</button>' +
-    '</div></div>';
+    '<div class="admin-fields"><div class="admin-field"><label>Nome</label><input type="text" class="pt-name" value="' + escapeHtml(p.name || '') + '"></div><div class="admin-field"><label>Link externo opcional</label><input type="text" class="pt-url" value="' + escapeHtml(p.url || p.link || '') + '"></div><div class="admin-field"><label>Ordem</label><input type="number" class="pt-order" min="1" value="' + numberOr(p.order, i + 1) + '"></div></div>' +
+    '<label>Descrição opcional</label><textarea class="pt-description" rows="2">' + escapeHtml(p.description || p.descricao || '') + '</textarea>' +
+    '<label>Logo (URL https, proporção preservada)</label><input type="text" class="pt-logo" value="' + escapeHtml(p.logo || '') + '"><label>Ou envie um logo</label><input type="file" class="pt-logo-file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"><small class="admin-hint">JPG, PNG, WebP, GIF ou AVIF até 25 MB. Proporção preservada.</small>' +
+    '<fieldset><legend>Locais de exibição</legend><label><input type="checkbox" class="pt-placement-partners" ' + (placements.includes('partners') || placements.includes('parceiros') || !placements.length ? 'checked' : '') + '> Seção de parceiros</label><label><input type="checkbox" class="pt-placement-footer" ' + (placements.includes('footer') || placements.includes('rodape') ? 'checked' : '') + '> Rodapé</label><label><input type="checkbox" class="pt-placement-sponsors" ' + (placements.includes('sponsors') || placements.includes('patrocinadores') ? 'checked' : '') + '> Patrocinadores</label></fieldset>' +
+    '<div class="cms-row-actions"><button type="button" class="btn" data-move="-1">↑</button><button type="button" class="btn" data-move="1">↓</button><button type="button" class="btn pt-remove">Remover</button></div></div>';
 }
 
 function wireCmsRows(host, reorderSel, removeSel) {
@@ -1983,7 +2082,10 @@ function wireCmsRows(host, reorderSel, removeSel) {
       return;
     }
     const remove = event.target.closest ? event.target.closest('.' + removeSel) : null;
-    if (remove && host.contains(remove)) remove.closest('.cms-row').remove();
+    if (remove && host.contains(remove)) {
+      if (!window.confirm('Confirmar exclusão? Esta ação será publicada ao salvar.')) return;
+      remove.closest('.cms-row').remove();
+    }
   });
 }
 
@@ -2252,23 +2354,39 @@ function renderPartnersAdmin(list) {
 
 function collectTeam() {
   const host = $('teamAdmin'); if (!host) return Array.isArray(cfg.team) ? cfg.team : [];
-  return [...host.querySelectorAll('.cms-row')].map(r => ({
+  return [...host.querySelectorAll('.cms-row')].map((r, i) => ({
     active: r.querySelector('.tm-active').checked,
     name: r.querySelector('.tm-name').value.trim(),
     role: r.querySelector('.tm-role').value.trim(),
     photo: r.querySelector('.tm-photo').value.trim(),
     short: r.querySelector('.tm-short').value.trim(),
     bio: r.querySelector('.tm-bio').value.trim(),
+    apresentacao: r.querySelector('.tm-apresentacao').value.trim(),
+    especialidades: r.querySelector('.tm-especialidades').value.split('\n').map(x => x.trim()).filter(Boolean),
+    order: numberOr(r.querySelector('.tm-order').value, i + 1),
+    social: {
+      instagram: r.querySelector('.tm-instagram').value.trim(),
+      facebook: r.querySelector('.tm-facebook').value.trim(),
+      youtube: r.querySelector('.tm-youtube').value.trim(),
+      other: r.querySelector('.tm-other').value.trim()
+    },
     stars: Math.max(0, Math.min(5, Number(r.querySelector('.tm-stars').value) || 0))
   })).filter(t => t.name || t.photo);
 }
 function collectPartners() {
   const host = $('partnersAdmin'); if (!host) return Array.isArray(cfg.partners) ? cfg.partners : [];
-  return [...host.querySelectorAll('.cms-row')].map(r => ({
+  return [...host.querySelectorAll('.cms-row')].map((r, i) => ({
     active: r.querySelector('.pt-active').checked,
     name: r.querySelector('.pt-name').value.trim(),
     url: r.querySelector('.pt-url').value.trim(),
-    logo: r.querySelector('.pt-logo').value.trim()
+    logo: r.querySelector('.pt-logo').value.trim(),
+    description: r.querySelector('.pt-description').value.trim(),
+    order: numberOr(r.querySelector('.pt-order').value, i + 1),
+    placements: [
+      r.querySelector('.pt-placement-partners').checked ? 'partners' : '',
+      r.querySelector('.pt-placement-footer').checked ? 'footer' : '',
+      r.querySelector('.pt-placement-sponsors').checked ? 'sponsors' : ''
+    ].filter(Boolean)
   })).filter(p => p.name || p.logo);
 }
 
@@ -2300,14 +2418,21 @@ if ($('serviceAdd')) $('serviceAdd').addEventListener('click', () => {
 if ($('teamAdd')) $('teamAdd').addEventListener('click', () => {
   const host = $('teamAdmin'); if (!host) return;
   const i = host.querySelectorAll('.cms-row').length;
-  host.insertAdjacentHTML('beforeend', teamRowHTML({ name: '', role: '', photo: '', short: '', bio: '', stars: 0, active: true }, i));
+  host.insertAdjacentHTML('beforeend', teamRowHTML({ name: '', role: '', photo: '', short: '', bio: '', apresentacao: '', especialidades: [], order: i + 1, social: {}, stars: 0, active: true }, i));
   wireCmsRows(host, 'tm', 'tm-remove');
   host.lastElementChild.querySelector('.tm-name').focus();
+});
+if ($('reviewAdd')) $('reviewAdd').addEventListener('click', () => {
+  const host = $('reviewsAdmin'); if (!host) return; const i = host.querySelectorAll('.review-row').length;
+  host.insertAdjacentHTML('beforeend', reviewsRowHTML({ active: true, order: i + 1 }, i)); host.lastElementChild.querySelector('.rv-name').focus();
+});
+if ($('reviewsAdmin')) $('reviewsAdmin').addEventListener('click', event => {
+  const b = event.target.closest('.rv-remove'); if (!b) return; if (!window.confirm('Remover esta avaliação?')) return; b.closest('.review-row').remove(); renderReviewsAdmin(collectReviews());
 });
 if ($('partnerAdd')) $('partnerAdd').addEventListener('click', () => {
   const host = $('partnersAdmin'); if (!host) return;
   const i = host.querySelectorAll('.cms-row').length;
-  host.insertAdjacentHTML('beforeend', partnerRowHTML({ name: '', url: '', logo: '', active: true }, i));
+  host.insertAdjacentHTML('beforeend', partnerRowHTML({ name: '', url: '', logo: '', description: '', order: i + 1, placements: ['partners'], active: true }, i));
   wireCmsRows(host, 'pt', 'pt-remove');
   host.lastElementChild.querySelector('.pt-name').focus();
 });

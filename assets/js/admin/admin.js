@@ -16,7 +16,7 @@
   'use strict';
 
   var NS = (window.IgorAdmin = window.IgorAdmin || {});
-  var MODULES = ['overview', 'inicio', 'servicos', 'equipe', 'avaliacoes', 'parceiros', 'galeria', 'tour360', 'aparencia', 'contatos', 'configuracoes', 'conteudo'];
+  var MODULES = ['overview', 'galeria', 'servicos', 'equipe', 'avaliacoes', 'parceiros', 'configuracoes', 'aparencia', 'estrutura', 'cabecalho', 'contatos', 'outros', 'tour360', 'inicio', 'conteudo'];
   var META = {
     overview:      { title: 'Visão geral',        subtitle: 'Indicadores e atalhos para gerenciar o conteúdo do site.' },
     inicio:        { title: 'Página inicial',     subtitle: 'Nome da oficina, logotipo e banner principal.' },
@@ -28,7 +28,10 @@
     tour360:       { title: 'Tour 360°',          subtitle: 'Imagem equiretangular e pontos interativos da oficina.' },
     aparencia:     { title: 'Identidade visual',  subtitle: 'Cores da marca aplicadas ao site público.' },
     contatos:      { title: 'Contatos',           subtitle: 'WhatsApp, Instagram, endereço e rodapé do site.' },
-    configuracoes: { title: 'Configurações',      subtitle: 'Textos, visibilidade, animações e SEO da página inicial.' },
+    configuracoes: { title: 'Configurações gerais', subtitle: 'SEO, animações, estrutura, backups e preferências globais.' },
+    estrutura:     { title: 'Estrutura do site',   subtitle: 'Páginas e blocos na ordem em que aparecem no site.' },
+    cabecalho:     { title: 'Cabeçalho e navegação', subtitle: 'Identidade, links, cores, tamanhos e posição no desktop e celular.' },
+    outros:        { title: 'Outras configurações gerais', subtitle: 'Preferências globais, backup, versões e segurança.' },
     conteudo:      { title: 'GERENCIAR TUDO',     subtitle: 'Administração total de textos, imagens, navegação, rodapé, rascunhos e versões.' }
   };
 

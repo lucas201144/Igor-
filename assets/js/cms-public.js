@@ -10,7 +10,7 @@
   const SUPABASE_URL = 'https://zitqgkmrndmivgkmzuvq.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_PIZUvRRpR8JzfVfFIngvHg_SPDfmZBh';
   const PUBLIC_KEYS = [
-    'name', 'blue', 'yellow', 'phone', 'insta', 'reviewsUrl', 'footer', 'footerText',
+    'name', 'nameSubtitle', 'blue', 'yellow', 'phone', 'insta', 'reviewsUrl', 'reviews', 'footer', 'footerText',
     'addressBrief', 'address', 'addressMap', 'hours', 'contactHours', 'email', 'mapQuery',
     'navigation', 'navLinks', 'footerLinks', 'footerTitle', 'copyright',
     'contentOverrides', 'imageOverrides', 'services', 'servicesComplete', 'serviceDetails',
