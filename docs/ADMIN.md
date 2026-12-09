@@ -69,6 +69,42 @@ Lista real, não inventada. Adicionar, editar, excluir, publicar/desativar. Camp
 
 Cards com logotipo, nome, link, ordem, status; adicionar, editar e remover. Logotipo aceita upload. Link opcional, quando informado, deve usar `http://` ou `https://`. `placements`, `description`, `descricao`, `link`, `id` e campos adicionais permanecem. `order`, `active`, `url`, `logo`, `name`. `renderPartners` mostra apenas parceiros ativos e preserva proporção; ordem define exibição. Os clones de movimento público não representam registros duplicados no Supabase.
 
+## Conteúdo do Site
+
+Área **CONTEÚDO DO SITE**, com abas **Textos** e **Imagens**, nunca misturando os dois tipos.
+
+### Organização e pesquisa
+
+- Páginas reais verificadas: `index.html`, `servicos.html`, `galeria.html`, `equipe.html`, `avaliacoes.html`, `localizacao.html`, `contato.html`, `tour360.html`.
+- Inventário carregado por página e seção; grupos `Página › Seção`.
+- Filtros por página, seção, nome e texto.
+- Cada item mostra nome, localização real, tipo/finalidade, conteúdo atual, miniatura quando imagem e identificador estável (`key`).
+- Chaves `data-cms`, `data-cms-text`, `data-cms-image`, `data-cms-key`, `id`, `page#id`, `page:type:index`, `page#id`, `page:image:index` reutilizadas quando já existem.
+- IDs como `home_hero_title` não são impostos quando uma chave real já existe; o identificador gerado é `page` + seção + posição estável no DOM real, ou `page#id`, sem inventar elementos.
+
+### Textos editáveis
+
+- Títulos (`h1`–`h6`, `teamT`, `sT`, etc.).
+- Subtítulos, frases, descrições, chamadas, `.kicker`, `.lede`, listas, botões e links reais.
+- Textos institucionais, rodapé, cabeçalho, navegação e conteúdo público estático; conteúdo dinâmico já editável em sua área própria não é repetido.
+- Fotografias da equipe, fotos da galeria, imagens/fotos da seção Equipe, avaliações, parceiros, serviços e logotipos já administrados não são duplicados; fotos da galeria permanecem em **Galeria**, equipe em **Equipe**, avaliações em **Avaliações**, parceiros em **Parceiros**, logo/favicon em **Configurações**, imagens de serviço em **Serviços**.
+- Formulário: nome, localização, tipo/finalidade, identificador, texto atual, novo texto, pré-visualização, Salvar, Cancelar; campo curto para botões; texto maior para descrições; sem campos técnicos desnecessários.
+- Persistência em `site_config.config.contentOverrides`, com `key` estável e valor em texto. Nada é gravado em `localStorage`.
+- Site público reaplica `contentOverrides` ao carregar e ao salvar; `applyTextOverrides` reconhece `data-cms`, `data-cms-text`, `id`, `page#id`, `page:type`, `page#id`, `page:text`, `keyFor`, elementos `a`, `button`, títulos, `small`, `.kicker`, `.lede`, `.link-arrow`, `.team-summary-link`, `.team-more`, `.service-link`, `.header-cta`, `.brand-name`, `.header-cta`, `.footer`, `p`, `li`, `.btn`, `.admin-test-link`.
+- `applyHeaderCta`, `applyNavigation`, `applyFooter`, `applyContacts`, `applyFooter`, `applySeo`, `renderServiceDetails`, `renderTeam`, `renderServices`, `renderReviews`, `renderPartners`, `renderGallery` continuam aplicando conteúdo em suas áreas, sem duplicação.
+
+### Imagens editáveis
+
+- Toda `img` real encontrada, exceto `.brand-mark`, `.logo-placement-slot`, `#panel`, `#login`, fotos da Equipe, imagens da Galeria, imagens de serviço, imagens de avaliações, logotipos de parceiros, modais/overlays e `.team-photo` em suas áreas próprias.
+- Inventário **Imagens**: miniatura, nome, página, seção, finalidade, imagem atual, trocar imagem, pré-visualização, texto alternativo, Salvar, Cancelar.
+- Upload `site-assets`, prefixo `content`, JPG/PNG/WebP/GIF/AVIF até 25 MB; validação `validateImageFile`; preview local antes de salvar; replacement usa `readImageValue` + `uploadImage`.
+- Persistência em `site_config.config.imageOverrides`, `{ src, url, image, alt, original, hidden }`, `key` estável; nenhuma entrada original é apagada durante scan/edição; arquivos antigos no Storage não são excluídos.
+- Site público reaplica `imageOverrides` a `img`; `applyImageOverrides`; remoção opcional `hidden`, `original`, `src`; `object-fit`/layout não são impostos pelo CMS total.
+
+### Segurança
+
+Somente `app_metadata.role === 'admin'`; `persistConfig` exige sessão admin; `saveCloudConfig`/`persistConfig` usam Supabase; RLS; permissões Supabase/Storage; `service_role` nunca no frontend. Conteúdo inventariado não altera conteúdo por scan; somente **Salvar** persiste; **Cancelar** fecha sem gravar.
+
 ## Configurações
 
 Somente configurações com efeito real; preferências não conectadas não foram criadas.

@@ -18,6 +18,7 @@
     team: { title: 'Equipe', subtitle: 'Cadastre os profissionais da oficina.', icon: 'users' },
     reviews: { title: 'Avaliações', subtitle: 'Gerencie avaliações reais e publicação.', icon: 'star' },
     partners: { title: 'Parceiros', subtitle: 'Logotipos, links, ordem e status.', icon: 'handshake' },
+    siteContent: { title: 'CONTEÚDO DO SITE', subtitle: 'Encontre e edite textos e imagens por página e seção.', icon: 'file-text' },
     settings: { title: 'Configurações', subtitle: 'Identidade, estrutura, navegação e contato.', icon: 'settings' }
   };
 
@@ -28,6 +29,17 @@
     reviews: { key: 'reviews', listTitle: 'Avaliações cadastradas', addLabel: 'Adicionar avaliação', empty: 'Nenhuma avaliação cadastrada.', kind: 'review', singular: 'avaliação' },
     partners: { key: 'partners', listTitle: 'Parceiros', addLabel: 'Adicionar parceiro', empty: 'Nenhum parceiro cadastrado ainda.', kind: 'partner', singular: 'parceiro' }
   };
+
+  const SITE_PAGES = [
+    { page: 'index.html', label: 'Página inicial' },
+    { page: 'servicos.html', label: 'Serviços' },
+    { page: 'galeria.html', label: 'Galeria' },
+    { page: 'equipe.html', label: 'Equipe' },
+    { page: 'avaliacoes.html', label: 'Avaliações' },
+    { page: 'localizacao.html', label: 'Localização' },
+    { page: 'contato.html', label: 'Contato' },
+    { page: 'tour360.html', label: 'Tour 360°' }
+  ];
 
   const SECTION_DEFINITIONS = [
     { key: 'hero', label: 'Abertura / banner' },
@@ -51,6 +63,13 @@
   let connectionMessage = 'Verificando conexão com o Supabase…';
   let toastTimer = null;
   let saving = false;
+  let siteContentMode = 'texts';
+  let siteContentPage = 'all';
+  let siteContentSection = 'all';
+  let siteContentSearch = '';
+  let siteContentItems = [];
+  let siteContentLoading = false;
+  let siteContentError = '';
 
   const $ = id => document.getElementById(id);
   const clone = value => {
@@ -482,6 +501,179 @@
     </div>`;
   }
 
+  /* ---------------- Conteúdo do Site: inventário real por página e seção ---------------- */
+  function pageLabel(page) { return SITE_PAGES.find(item => item.page === page)?.label || page; }
+
+  function contentType(el) {
+    const tag = el.tagName.toLowerCase();
+    if (/^h1$/.test(tag)) return 'Título principal';
+    if (/^h[2-6]$/.test(tag)) return 'Título';
+    if (tag === 'button' || tag === 'a' || el.getAttribute('role') === 'button') return 'Botão / link';
+    if (el.classList.contains('kicker')) return 'Chamada / legenda';
+    if (tag === 'li') return 'Item de lista';
+    if (el.classList.contains('lede')) return 'Frase de destaque';
+    return 'Texto / descrição';
+  }
+
+  function contentName(el, type = 'text') {
+    const explicit = el.dataset.cms || el.dataset.cmsText || el.dataset.cmsImage || el.getAttribute('aria-label') || '';
+    if (explicit) return explicit;
+    if (el.id) return el.id;
+    if (type === 'image') { const alt = (el.getAttribute('alt') || '').trim(); if (alt) return alt; const src = el.getAttribute('src') || ''; return src.split('/').pop() || 'Imagem'; }
+    const value = (el.textContent || '').replace(/\s+/g, ' ').trim(); if (value) return value.slice(0, 72);
+    return el.tagName.toLowerCase();
+  }
+
+  function sectionName(el) {
+    const section = el.closest('section,header,footer,nav,main'); if (!section) return 'Conteúdo da página';
+    if (section.getAttribute('aria-label')) return section.getAttribute('aria-label');
+    if (section.id) return section.id;
+    const heading = section.querySelector('h1,h2,h3,h4,h5,h6'); const headingText = (heading?.textContent || '').replace(/\s+/g, ' ').trim();
+    if (headingText) return headingText.slice(0, 80);
+    if (section.classList.contains('main-header') || section.tagName === 'HEADER') return 'Cabeçalho';
+    if (section.tagName === 'FOOTER') return 'Rodapé';
+    return section.tagName === 'NAV' ? 'Navegação' : 'Conteúdo da página';
+  }
+
+  function contentKey(el, page, type) {
+    if (el.dataset.cms) return el.dataset.cms;
+    if (type === 'image' && el.dataset.cmsImage) return el.dataset.cmsImage;
+    if (type === 'text' && el.dataset.cmsText) return el.dataset.cmsText;
+    if (el.dataset.cmsKey) return el.dataset.cmsKey;
+    if (el.id) return `${page}#${el.id}`;
+    const root = el.ownerDocument?.body || el.ownerDocument?.documentElement; if (!root) return `${page}:${type}:0`;
+    const all = [...root.querySelectorAll(type === 'image' ? 'img' : '*')]; const index = all.indexOf(el); return `${page}:${type}:${Math.max(0, index)}`;
+  }
+
+  function contentPurpose(el, type = 'text') {
+    if (type === 'image') {
+      if (el.closest('.hero')) return 'Imagem principal / institucional';
+      if (el.closest('header')) return 'Logo ou imagem do cabeçalho';
+      if (el.closest('footer')) return 'Imagem do rodapé';
+      return 'Imagem institucional';
+    }
+    return contentType(el);
+  }
+
+  function excludedContent(el) {
+    return !!el.closest('#adminContent,#panel,#login,.admin-shell,.team-card,.team-photo,.team-modal,.review-card,.review-list,.partner-item,.partners-marquee,.gallery-grid,.gallery-item,.service-card,.service-showcase,.service-detail,.service-detail-media,.logo-placement-slot,.brand-mark,.skip-link,.pano-controls,.tour360-popup,.tour360-hotspots,.lightbox');
+  }
+
+  async function scanPublicPage(page) {
+    const frame = document.createElement('iframe'); frame.hidden = true; frame.setAttribute('aria-hidden', 'true'); frame.style.cssText = 'position:absolute;left:-9999px;top:0;width:1200px;height:900px;border:0;visibility:hidden'; document.body.appendChild(frame);
+    try {
+      await new Promise(resolve => { frame.onload = resolve; frame.onerror = resolve; frame.src = page; });
+      const doc = frame.contentDocument; if (!doc) return [];
+      const found = []; const basePage = page.toLowerCase();
+      const textSelector = '[data-cms],[data-cms-text],[id],h1,h2,h3,h4,h5,h6,p,li,.kicker,.lede,.link-arrow,.team-summary-link,.team-more,.service-link,.header-cta,.btn,a,button,small,.brand-name b,.brand-name small';
+      doc.querySelectorAll(textSelector).forEach(el => {
+        if (excludedContent(el)) return; if (['SCRIPT','STYLE','SVG','IMG','INPUT','TEXTAREA','SELECT'].includes(el.tagName)) return;
+        const value = (el.textContent || '').replace(/\s+/g, ' ').trim(); if (!value) return;
+        // Avoid a parent and its only child both representing the exact same sentence.
+        const childDuplicate = [...el.querySelectorAll(textSelector)].some(child => !excludedContent(child) && (child.textContent || '').replace(/\s+/g, ' ').trim() === value);
+        if (childDuplicate && !el.matches('h1,h2,h3,h4,h5,h6,p,li,button,a,.kicker')) return;
+        found.push({ kind: 'texts', key: contentKey(el, basePage, 'text'), name: contentName(el, 'text'), page, pageLabel: pageLabel(page), section: sectionName(el), type: contentType(el), purpose: contentPurpose(el, 'text'), current: value, location: `${pageLabel(page)} › ${sectionName(el)}`, element: el.tagName.toLowerCase() });
+      });
+      doc.querySelectorAll('img').forEach(el => {
+        if (excludedContent(el)) return;
+        const src = el.getAttribute('src') || el.currentSrc || ''; if (!src || src.startsWith('data:')) return;
+        found.push({ kind: 'images', key: contentKey(el, basePage, 'image'), name: contentName(el, 'image'), page, pageLabel: pageLabel(page), section: sectionName(el), type: 'Imagem', purpose: contentPurpose(el, 'image'), current: src, location: `${pageLabel(page)} › ${sectionName(el)}`, alt: el.getAttribute('alt') || '', original: el.dataset.cmsOriginal || src });
+      });
+      return found;
+    } catch { return []; } finally { frame.remove(); }
+  }
+
+  async function scanSiteContent() {
+    const pages = await Promise.all(SITE_PAGES.map(item => scanPublicPage(item.page))); return pages.flat();
+  }
+
+  function filteredSiteContent() {
+    const kind = siteContentMode === 'images' ? 'images' : 'texts'; const query = siteContentSearch.trim().toLowerCase();
+    return siteContentItems.filter(item => item.kind === kind)
+      .filter(item => siteContentPage === 'all' || item.page === siteContentPage)
+      .filter(item => siteContentSection === 'all' || item.section === siteContentSection)
+      .filter(item => !query || [item.name, item.current, item.key, item.pageLabel, item.section, item.type, item.purpose].join(' ').toLowerCase().includes(query));
+  }
+
+  function renderSiteContentList() {
+    const host = $('siteContentResults'); if (!host) return;
+    const items = filteredSiteContent(); const groups = new Map();
+    items.forEach(item => { const groupKey = `${item.pageLabel} › ${item.section}`; if (!groups.has(groupKey)) groups.set(groupKey, []); groups.get(groupKey).push(item); });
+    const pageFilter = $('siteContentPageFilter'); const sectionFilter = $('siteContentSectionFilter');
+    if (sectionFilter) {
+      const source = siteContentItems.filter(item => siteContentPage === 'all' || item.page === siteContentPage); const sections = [...new Set(source.map(item => item.section).filter(Boolean))].sort(); const current = siteContentSection;
+      sectionFilter.innerHTML = '<option value="all">Todas as seções</option>' + sections.map(section => `<option value="${escapeHtml(section)}">${escapeHtml(section)}</option>`).join(''); sectionFilter.value = sections.includes(current) ? current : 'all'; if (sectionFilter.value !== current) siteContentSection = sectionFilter.value;
+    }
+    if (pageFilter && !pageFilter.options.length) pageFilter.innerHTML = '<option value="all">Todas as páginas</option>';
+    const count = $('siteContentCount'); if (count) count.textContent = items.length + (items.length === 1 ? ' item encontrado' : ' itens encontrados');
+    if (siteContentLoading) { host.innerHTML = '<div class="empty-state">Carregando conteúdo real do site…</div>'; return; }
+    if (siteContentError) { host.innerHTML = `<div class="form-message is-error" role="alert">${escapeHtml(siteContentError)}</div>`; return; }
+    if (!items.length) { host.innerHTML = '<div class="empty-state">Nenhum conteúdo encontrado com os filtros atuais.</div>'; return; }
+    let html = ''; groups.forEach((groupItems, groupTitle) => {
+      html += `<section class="content-group"><h3>${escapeHtml(groupTitle)}</h3><div class="content-list">`;
+      groupItems.forEach(item => {
+        const location = `<p class="content-location"><span>${escapeHtml(item.page)}</span> · ${escapeHtml(item.section)}</p>`;
+        if (item.kind === 'images') {
+          const preview = item.current ? `<img src="${escapeHtml(item.current)}" alt="" loading="lazy">` : '<i data-lucide="image" aria-hidden="true"></i>';
+          html += `<article class="content-item content-item--image" data-content-key="${escapeHtml(item.key)}"><div class="content-thumb">${preview}</div><div class="content-copy"><div class="content-item-heading"><strong>${escapeHtml(item.name)}</strong><span class="content-type">Imagem</span></div><p class="content-purpose">${escapeHtml(item.purpose)}</p>${location}<small class="content-key">${escapeHtml(item.key)}</small></div><button class="btn btn-secondary btn-sm" type="button" data-content-edit="image" data-key="${escapeHtml(item.key)}"><i data-lucide="image" aria-hidden="true"></i>Trocar imagem</button></article>`;
+        } else {
+          html += `<article class="content-item" data-content-key="${escapeHtml(item.key)}"><div class="content-copy"><div class="content-item-heading"><strong>${escapeHtml(item.name)}</strong><span class="content-type">${escapeHtml(item.type)}</span></div><p class="content-current">${escapeHtml(item.current)}</p><p class="content-purpose">${escapeHtml(item.purpose)}</p>${location}<small class="content-key">${escapeHtml(item.key)}</small></div><button class="btn btn-secondary btn-sm" type="button" data-content-edit="text" data-key="${escapeHtml(item.key)}"><i data-lucide="pencil" aria-hidden="true"></i>Editar</button></article>`;
+        }
+      });
+      html += `</div></section>`;
+    }); host.innerHTML = html; renderIcons();
+  }
+
+  async function renderSiteContent() {
+    const content = $('adminContent'); if (!content) return;
+    siteContentLoading = true; siteContentError = '';
+    const pageOptions = '<option value="all">Todas as páginas</option>' + SITE_PAGES.map(item => `<option value="${item.page}">${escapeHtml(item.pageLabel)}</option>`).join('');
+    content.innerHTML = `<section class="page-section content-manager"><div class="page-header"><div><p class="eyebrow">Conteúdo institucional</p><h2>CONTEÚDO DO SITE</h2><p>Encontre, identifique, edite e publique textos e imagens já existentes.</p></div></div>
+      <div class="content-tabs" role="tablist" aria-label="Tipo de conteúdo"><button type="button" class="content-tab${siteContentMode === 'texts' ? ' is-active' : ''}" data-content-mode="texts" role="tab" aria-selected="${siteContentMode === 'texts'}"><i data-lucide="type" aria-hidden="true"></i>Textos</button><button type="button" class="content-tab${siteContentMode === 'images' ? ' is-active' : ''}" data-content-mode="images" role="tab" aria-selected="${siteContentMode === 'images'}"><i data-lucide="image" aria-hidden="true"></i>Imagens</button></div>
+      <div class="content-filters"><div class="field"><label for="siteContentSearch">Pesquisar por nome ou texto</label><input id="siteContentSearch" type="search" value="${escapeHtml(siteContentSearch)}" placeholder="Título, frase, botão, imagem…"></div><div class="field"><label for="siteContentPageFilter">Filtrar por página</label><select id="siteContentPageFilter">${pageOptions}</select></div><div class="field"><label for="siteContentSectionFilter">Filtrar por seção</label><select id="siteContentSectionFilter"><option value="all">Todas as seções</option></select></div></div>
+      <p id="siteContentCount" class="field-hint" aria-live="polite"></p><div id="siteContentResults" class="content-results"></div></section>`;
+    const pageFilter = $('siteContentPageFilter'); if (pageFilter) pageFilter.value = siteContentPage; renderIcons(); renderSiteContentList();
+    $('siteContentSearch')?.addEventListener('input', event => { siteContentSearch = event.target.value; renderSiteContentList(); });
+    $('siteContentPageFilter')?.addEventListener('change', event => { siteContentPage = event.target.value; siteContentSection = 'all'; renderSiteContentList(); });
+    $('siteContentSectionFilter')?.addEventListener('change', event => { siteContentSection = event.target.value; renderSiteContentList(); });
+    content.querySelectorAll('[data-content-mode]').forEach(button => button.addEventListener('click', () => { siteContentMode = button.dataset.contentMode === 'images' ? 'images' : 'texts'; renderSiteContent(); }));
+    // Mode changes rescan unless this render already has current inventory; rescan below when empty or explicitly requested.
+    content.addEventListener('click', event => { const button = event.target.closest?.('[data-content-edit]'); if (!button) return; const item = siteContentItems.find(entry => entry.key === button.dataset.key && entry.kind === (button.dataset.contentEdit === 'image' ? 'images' : 'texts')); if (item) openSiteContentEditor(item); });
+    try { siteContentItems = await scanSiteContent(); siteContentLoading = false; renderSiteContentList(); }
+    catch (error) { siteContentLoading = false; siteContentError = errorMessage(error, 'Não foi possível carregar o conteúdo.'); renderSiteContentList(); }
+  }
+
+  function renderSiteContentModeFast() { renderSiteContent(); }
+
+  function openSiteContentEditor(item) {
+    const modal = $('editorModal'); if (!modal) return;
+    const isImage = item.kind === 'images'; const originalValue = item.current || '';
+    const readonly = `<div class="content-meta-grid"><div><small>Nome</small><strong>${escapeHtml(item.name)}</strong></div><div><small>Localização</small><strong>${escapeHtml(item.location)}</strong></div><div><small>Finalidade</small><strong>${escapeHtml(item.purpose)}</strong></div><div><small>Identificador</small><code>${escapeHtml(item.key)}</code></div></div>`;
+    const body = isImage
+      ? renderUploadField({ fileName: 'imageFile', hiddenName: 'imageValue', label: 'Trocar imagem', value: originalValue, previewValue: originalValue, kind: 'content' }) + `<div class="field"><label for="contentImageAlt">Texto alternativo</label><input id="contentImageAlt" name="alt" value="${escapeHtml(item.alt || item.name)}" placeholder="Descrição da imagem"></div><div class="field"><label>Imagem atual</label><div class="content-current-preview"><img src="${escapeHtml(originalValue)}" alt=""><span>Imagem atualmente publicada</span></div></div>`
+      : `<div class="field"><label for="contentCurrent">Texto atual</label><div id="contentCurrent" class="content-current-box">${escapeHtml(originalValue)}</div></div><div class="field"><label for="contentValue">Novo texto</label>${item.type === 'Botão / link' ? '<input id="contentValue" name="value" value="' + escapeHtml(originalValue) + '">' : '<textarea id="contentValue" name="value" rows="5">' + escapeHtml(originalValue) + '</textarea>'}</div><div class="field"><label>Pré-visualização</label><div id="contentPreview" class="content-preview">${escapeHtml(originalValue)}</div></div>`;
+    modal.innerHTML = `<form id="contentEditorForm" class="admin-form modal-form" novalidate data-kind="${isImage ? 'image' : 'text'}" data-key="${escapeHtml(item.key)}" data-original="${escapeHtml(originalValue)}"><div class="modal-header"><div><h2 id="editorTitle">${isImage ? 'Trocar imagem' : 'Editar texto'}</h2><p>${escapeHtml(item.pageLabel)} · ${escapeHtml(item.section)}</p></div><button type="button" class="icon-button modal-close" data-cancel aria-label="Fechar"><i data-lucide="x" aria-hidden="true"></i></button></div>${readonly}${body}<p class="form-message" role="alert" aria-live="polite"></p><div class="form-actions"><button type="button" class="btn btn-ghost" data-cancel>Cancelar</button><button type="submit" class="btn btn-primary"><span>Salvar</span></button></div></form>`;
+    if (isImage) setupUpload(modal, 'imageFile', 'imageValue', 'content'); else { const input = modal.querySelector('[name="value"]'); const preview = $('contentPreview'); if (input && preview) input.addEventListener('input', () => { preview.textContent = input.value; }); }
+    modal.querySelectorAll('[data-cancel]').forEach(button => button.addEventListener('click', closeEditor));
+    modal.showModal(); renderIcons(); modal.querySelector('input,textarea,select')?.focus();
+  }
+
+  async function handleSiteContentSubmit(event) {
+    event.preventDefault(); const form = event.target; if (saving) return;
+    const key = form?.dataset.key; if (!key) return; const kind = form.dataset.kind; rootMessage(form, ''); setSaving(form, true); rootMessage(form, 'Salvando no Supabase…');
+    try {
+      if (kind === 'text') {
+        const value = formValue(form, 'value'); const original = form.dataset.original || ''; if (original && value.trim() === original.trim()) { closeEditor(); return; }
+        await persistConfig(config => { const overrides = asObject(config.contentOverrides); config.contentOverrides = { ...overrides, [key]: value }; });
+      } else {
+        const currentSrc = form.querySelector('[name="imageValue"]')?.value || form.dataset.original || '';
+        const value = await readImageValue(form, 'imageFile', 'imageValue', 'content'); const alt = formValue(form, 'alt');
+        await persistConfig(config => { const overrides = asObject(config.imageOverrides); const existing = asObject(overrides[key]); config.imageOverrides = { ...overrides, [key]: { ...existing, src: value, url: value, image: value, alt, original: existing.original || currentSrc, hidden: !value } }; });
+      }
+      closeEditor(); notify('Conteúdo salvo no Supabase. O site público mostrará a alteração.'); await renderSiteContent();
+    } catch (error) { rootMessage(form, errorMessage(error), 'error'); notify(errorMessage(error), 'error'); } finally { setSaving(form, false); }
+  }
+
   function renderSection(section = activeSection) {
     activeSection = SECTION_META[section] ? section : 'overview';
     const content = $('adminContent');
@@ -500,6 +692,7 @@
     if (activeSection === 'overview') {
       content.innerHTML = renderOverview(); renderIcons(); checkConnection(); return;
     }
+    if (activeSection === 'siteContent') { renderSiteContent(); return; }
     if (activeSection === 'settings') {
       content.innerHTML = `<section class="page-section"><div class="page-header"><div><p class="eyebrow">Configurações</p><h2>Configurações</h2><p>Somente opções que alteram elementos reais do site.</p></div></div><form id="settingsForm" class="admin-form settings-form novalidate">${renderSettings()}<div class="form-actions"><button class="btn btn-ghost" type="button" data-cancel-settings>Cancelar</button><button class="btn btn-primary" type="submit"><span>Salvar</span></button></div></form></section>`;
       wireSettings(content);
@@ -821,6 +1014,7 @@
     if (window.supabase?.createClient) sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     $('loginForm')?.addEventListener('submit', handleLogin);
     $('editorModal')?.addEventListener('submit', handleEditorSubmit);
+    $('editorModal')?.addEventListener('submit', event => { if (event.target?.id === 'contentEditorForm') handleSiteContentSubmit(event); });
     $('editorModal')?.addEventListener('cancel', event => { if (saving) event.preventDefault(); else closeEditor(); });
     $('editorModal')?.addEventListener('close', () => { /* revocation happens in closeEditor */ });
     $('editorModal')?.addEventListener('click', event => { if (event.target === $('editorModal') && !saving) closeEditor(); });

@@ -16,10 +16,19 @@ Página administrativa: `adm.html`. Não existe outro painel, nem painel escondi
 4. Equipe
 5. Avaliações
 6. Parceiros
-7. Configurações
-8. Sair
+7. Conteúdo do Site
+8. Configurações
+9. Sair
 
 Sem submenus. A sidebar recolhe no computador e abre como menu compacto no celular.
+
+## Conteúdo do Site
+
+Inventário real de textos e imagens públicos, organizado por página e seção; abas **Textos** / **Imagens**; filtros por página, seção e pesquisa; identificação, localização, tipo, finalidade, conteúdo atual, miniatura e prévia; edição em modal com Salvar/Cancelar, erro/sucesso/carregamento; upload com preview e replacement.
+
+Páginas verificadas: `index.html`, `servicos.html`, `galeria.html`, `equipe.html`, `avaliacoes.html`, `localizacao.html`, `contato.html`, `tour360.html`.
+
+Áreas já editáveis não são duplicadas: Equipe, Galeria, Avaliações, Parceiros, Serviços, logo/favicon/cores e imagens específicas de serviço. Persistência `site_config.contentOverrides`, `site_config.imageOverrides`, chaves estáveis; `site-assets/content`; Supabase + RLS; sem `localStorage`.
 
 ## Dados preservados
 

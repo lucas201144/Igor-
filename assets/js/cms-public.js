@@ -79,9 +79,9 @@
   function applyTextOverrides(cfg) {
     const map = (cfg.contentOverrides && typeof cfg.contentOverrides === 'object' && !Array.isArray(cfg.contentOverrides)) ? cfg.contentOverrides : {};
     // Genérico data-cms, id, e chaves page#id / page:...
-    document.querySelectorAll('[data-cms], [data-cms-text], [id], .kicker, h1, h2, h3, h4, h5, p, li, .btn, .admin-test-link').forEach(el => {
+    document.querySelectorAll('[data-cms], [data-cms-text], [id], .kicker, h1, h2, h3, h4, h5, h6, p, li, small, .lede, .btn, .link-arrow, .team-summary-link, .team-more, .service-link, .header-cta, .brand-name b, .brand-name small, .admin-test-link, button, a').forEach(el => {
       if (el.closest('#panel,#login')) return;
-      if (['SCRIPT', 'STYLE', 'IMG', 'INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(el.tagName)) return;
+      if (['SCRIPT', 'STYLE', 'IMG', 'INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) return;
       const keys = [el.dataset.cms, el.dataset.cmsText, el.id, keyFor(el, 'text'), `${page()}#${el.id}`, el.id ? el.id : null].filter(Boolean);
       for (const k of keys) {
         if (map[k] && typeof map[k] === 'object') {
