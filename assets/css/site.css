@@ -1362,7 +1362,33 @@ html[data-motion="off"] .team-card,.team-card:hover{transform:none!important}
 .review-card .review-content { padding: clamp(16px, 3vw, 24px); }
 
 a.team-summary-link {
-  display: inline-flex; min-height: 0; padding: 4px 0; border: 0; border-bottom: 1px solid currentColor;
-  background: transparent; color: inherit; box-shadow: none; font-size: .82rem;
+  display: inline-flex;
+  justify-self: start;
+  width: max-content;
+  max-width: 100%;
+  min-height: 0;
+  margin-top: 4px;
+  padding: 3px 0;
+  border: 0;
+  border-bottom: 1px solid rgba(242, 165, 26, .32);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-soft);
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .012em;
+  line-height: 1.4;
+  gap: 6px;
+  transition: color .18s var(--ease-soft), border-color .18s var(--ease-soft), gap .18s var(--ease-soft);
 }
- a.team-summary-link:hover { background: transparent; color: inherit; box-shadow: none; opacity: .75; }
+a.team-summary-link > span { font-size: .78rem; line-height: 1; }
+a.team-summary-link:hover {
+  gap: 8px;
+  border-bottom-color: var(--amber);
+  background: transparent;
+  box-shadow: none;
+  color: var(--amber-soft);
+  opacity: 1;
+}
+a.team-summary-link:focus-visible { outline: 2px solid var(--amber); outline-offset: 4px; border-radius: 3px; }
