@@ -1,1720 +1,842 @@
-/* ==========================================================================
-   ADM Igor Auto Elétrica — navegação e organização do painel
-   --------------------------------------------------------------------------
-   O que este arquivo faz:
-   - alterna os 11 módulos do #panel (sem recarregar a página);
-   - sidebar recolhível no desktop e drawer no celular;
-   - cabeçalho com o módulo atual e o e-mail real da sessão Supabase;
-   - dashboard com contagens reais do CMS (nada inventado);
-   - prévias de serviços/galeria/cores, validação e confirmação de exclusão.
-   O que este arquivo NÃO faz:
-   - não autentica, não concede role, não altera credenciais;
-   - não reimplementa saveCloudConfig, uploadImage, apply ou RLS;
-   - não usa service_role e não publica em produção.
-   ========================================================================== */
-(function () {
+/* Igor Auto Elétrica — CMS administrativo simples, persistido no Supabase. */
+(() => {
   'use strict';
 
-  var NS = (window.IgorAdmin = window.IgorAdmin || {});
-  var MODULES = ['overview', 'galeria', 'servicos', 'equipe', 'avaliacoes', 'parceiros', 'configuracoes', 'aparencia', 'estrutura', 'cabecalho', 'contatos', 'outros', 'tour360', 'inicio', 'conteudo'];
-  var META = {
-    overview:      { title: 'Visão geral',        subtitle: 'Indicadores e atalhos para gerenciar o conteúdo do site.' },
-    inicio:        { title: 'Página inicial',     subtitle: 'Nome da oficina, logotipo e banner principal.' },
-    servicos:      { title: 'Serviços',           subtitle: 'Catálogo de serviços exibido nas páginas do site.' },
-    equipe:        { title: 'Equipe',             subtitle: 'Profissionais reais e textos da seção Nossa equipe.' },
-    avaliacoes:    { title: 'Avaliações',         subtitle: 'Link oficial do Google e orientações sobre as estrelas da equipe.' },
-    parceiros:     { title: 'Parceiros',          subtitle: 'Empresas e marcas autorizadas a aparecer no site.' },
-    galeria:       { title: 'Galeria',            subtitle: 'Fotos reais do espaço e dos serviços prestados.' },
-    tour360:       { title: 'Tour 360°',          subtitle: 'Imagem equiretangular e pontos interativos da oficina.' },
-    aparencia:     { title: 'Identidade visual',  subtitle: 'Cores da marca aplicadas ao site público.' },
-    contatos:      { title: 'Contatos',           subtitle: 'WhatsApp, Instagram, endereço e rodapé do site.' },
-    configuracoes: { title: 'Configurações gerais', subtitle: 'SEO, animações, estrutura, backups e preferências globais.' },
-    estrutura:     { title: 'Estrutura do site',   subtitle: 'Páginas e blocos na ordem em que aparecem no site.' },
-    cabecalho:     { title: 'Cabeçalho e navegação', subtitle: 'Identidade, links, cores, tamanhos e posição no desktop e celular.' },
-    outros:        { title: 'Outras configurações gerais', subtitle: 'Preferências globais, backup, versões e segurança.' },
-    conteudo:      { title: 'GERENCIAR TUDO',     subtitle: 'Administração total de textos, imagens, navegação, rodapé, rascunhos e versões.' }
+  const SUPABASE_URL = 'https://zitqgkmrndmivgkmzuvq.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_PIZUvRRpR8JzfVfFIngvHg_SPDfmZBh';
+  const CONFIG_TABLE = 'site_config';
+  const CONFIG_ID = 'main';
+  const STORAGE_BUCKET = 'site-assets';
+  const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
+  const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'];
+  const MIME_BY_EXTENSION = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif' };
+
+  const SECTION_META = {
+    overview: { title: 'Visão geral', subtitle: 'Atalhos e estado da conexão.', icon: 'layout-dashboard' },
+    gallery: { title: 'Galeria', subtitle: 'Adicione, edite e remova imagens do site.', icon: 'images' },
+    services: { title: 'Serviços', subtitle: 'Organize os serviços exibidos publicamente.', icon: 'wrench' },
+    team: { title: 'Equipe', subtitle: 'Cadastre os profissionais da oficina.', icon: 'users' },
+    reviews: { title: 'Avaliações', subtitle: 'Gerencie avaliações reais e publicação.', icon: 'star' },
+    partners: { title: 'Parceiros', subtitle: 'Logotipos, links, ordem e status.', icon: 'handshake' },
+    settings: { title: 'Configurações', subtitle: 'Identidade, estrutura, navegação e contato.', icon: 'settings' }
   };
 
-  NS.modules = MODULES.slice();
-  NS.core = NS.core || {};
-  NS.components = NS.components || {};
-  NS.services = NS.services || {};
-
-  NS.core.isAuthorized = function () {
-    try { return typeof adminAuthorized === 'boolean' && adminAuthorized; } catch (e) { return false; }
+  const ENTITY = {
+    gallery: { key: 'gallery', listTitle: 'Catálogo de imagens', addLabel: 'Adicionar imagem', empty: 'Nenhuma imagem publicada ainda.', kind: 'gallery', singular: 'imagem' },
+    services: { key: 'services', listTitle: 'Serviços cadastrados', addLabel: 'Novo serviço', empty: 'Nenhum serviço cadastrado ainda.', kind: 'service', singular: 'serviço' },
+    team: { key: 'team', listTitle: 'Integrantes da equipe', addLabel: 'Adicionar integrante', empty: 'Nenhum integrante cadastrado ainda.', kind: 'team', singular: 'integrante' },
+    reviews: { key: 'reviews', listTitle: 'Avaliações cadastradas', addLabel: 'Adicionar avaliação', empty: 'Nenhuma avaliação cadastrada.', kind: 'review', singular: 'avaliação' },
+    partners: { key: 'partners', listTitle: 'Parceiros', addLabel: 'Adicionar parceiro', empty: 'Nenhum parceiro cadastrado ainda.', kind: 'partner', singular: 'parceiro' }
   };
-  NS.openPanel = function () { if (typeof window.openPanel === 'function') return window.openPanel(); };
-  NS.save = function (cfg) { return window.saveCloudConfig ? window.saveCloudConfig(cfg) : Promise.reject(new Error('saveCloudConfig indisponível')); };
-  NS.uploadImage = function (file, kind) { return window.uploadImage ? window.uploadImage(file, kind) : Promise.reject(new Error('uploadImage indisponível')); };
 
-  var panel = null;
-  var shell = null;
-  var content = null;
-  var nav = null;
-  var sidebarEl = null;
-  var sidebarToggle = null;
-  var activeModule = 'overview';
-  var lastVisible = false;
-  var baseTitle = document.title;
-  var brandObjectUrls = { logo: '', banner: '' };
+  const SECTION_DEFINITIONS = [
+    { key: 'hero', label: 'Abertura / banner' },
+    { key: 'intro', label: 'Sobre a oficina' },
+    { key: 'services', label: 'Serviços' },
+    { key: 'story', label: 'Processo' },
+    { key: 'space', label: 'Nosso espaço' },
+    { key: 'tour360', label: 'Visita 360°' },
+    { key: 'reviews', label: 'Avaliações' },
+    { key: 'location', label: 'Localização' },
+    { key: 'team', label: 'Equipe' },
+    { key: 'partners', label: 'Parceiros' },
+    { key: 'cta', label: 'Chamada final' }
+  ];
 
-  function $(id) { return document.getElementById(id); }
-  function qsa(selector, root) { return Array.prototype.slice.call((root || document).querySelectorAll(selector)); }
-  function text(value) { return value == null ? '' : String(value); }
+  let sb = null;
+  let currentConfig = {};
+  let adminAuthorized = false;
+  let activeSection = 'overview';
+  let connectionState = 'checking';
+  let connectionMessage = 'Verificando conexão com o Supabase…';
+  let toastTimer = null;
+  let saving = false;
 
-  function storageGet(key) {
-    try { return window.sessionStorage.getItem(key); } catch (e) { return null; }
+  const $ = id => document.getElementById(id);
+  const clone = value => {
+    if (value == null) return value;
+    try { return JSON.parse(JSON.stringify(value)); } catch { return value; }
+  };
+  const asObject = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  const asArray = value => Array.isArray(value) ? value : [];
+  const text = value => value == null ? '' : String(value);
+  const numberOr = (value, fallback = 0) => { const n = Number(value); return Number.isFinite(n) ? n : fallback; };
+  const randomId = () => window.crypto?.randomUUID ? window.crypto.randomUUID() : 'item-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 9);
+
+  function escapeHtml(value) {
+    return text(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
   }
-  function storageSet(key, value) {
-    try { window.sessionStorage.setItem(key, value); } catch (e) { /* modo privado */ }
+
+  function notify(message, type = 'success') {
+    const toast = $('toast');
+    if (!toast) return;
+    toast.textContent = message;
+    toast.classList.toggle('is-error', type === 'error');
+    toast.classList.toggle('is-success', type === 'success');
+    toast.hidden = false;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toast.hidden = true; }, type === 'error' ? 6500 : 3800);
   }
 
-  function getCfg(key) {
+  function errorMessage(error, fallback = 'Não foi possível concluir. Tente novamente.') {
+    return error?.message || error?.error_description || error?.details || fallback;
+  }
+
+  function renderIcons() {
+    try { window.lucide?.createIcons(); } catch { /* icons are progressive enhancement */ }
+  }
+
+  function field(name, label, value = '', type = 'text', options = {}) {
+    const required = options.required ? ' required' : '';
+    const placeholder = options.placeholder ? ` placeholder="${escapeHtml(options.placeholder)}"` : '';
+    const extra = options.extra || '';
+    const id = 'f_' + name;
+    return `<div class="field${options.wide ? ' field-wide' : ''}"><label for="${id}">${escapeHtml(label)}${options.required ? ' <span class="required" aria-hidden="true">*</span>' : ''}</label><input id="${id}" name="${name}" type="${type}" value="${escapeHtml(value)}"${required}${placeholder}${extra}><p class="field-error" data-error-for="${name}" hidden></p>${options.hint ? `<small class="field-hint">${escapeHtml(options.hint)}</small>` : ''}</div>`;
+  }
+
+  function textarea(name, label, value = '', options = {}) {
+    const required = options.required ? ' required' : '';
+    const id = 'f_' + name;
+    return `<div class="field"><label for="${id}">${escapeHtml(label)}</label><textarea id="${id}" name="${name}" rows="${options.rows || 3}"${required}${options.placeholder ? ` placeholder="${escapeHtml(options.placeholder)}"` : ''}>${escapeHtml(value)}</textarea><p class="field-error" data-error-for="${name}" hidden></p></div>`;
+  }
+
+  function checkbox(name, label, checked = false, options = {}) {
+    const id = 'f_' + name;
+    return `<label class="checkbox" for="${id}"><input id="${id}" name="${name}" type="checkbox"${checked ? ' checked' : ''}>${options.plain ? '' : '<span>'}${escapeHtml(label)}${options.plain ? '' : '</span>'}</label>`;
+  }
+
+  function renderUploadField({ fileName, hiddenName, label, value = '', previewValue = '', kind = 'files', hint = '', logo = false }) {
+    const fileId = 'f_' + fileName;
+    const hiddenId = 'f_' + hiddenName;
+    const previewId = hiddenId + '_preview';
+    const placeholderId = hiddenId + '_placeholder';
+    return `<div class="upload-field field"><label for="${fileId}">${escapeHtml(label)}</label>
+      <input id="${hiddenId}" name="${hiddenName}" type="hidden" value="${escapeHtml(value)}">
+      <div class="upload-preview${logo ? ' logo-upload' : ''}">
+        <img id="${previewId}" alt="Prévia da imagem"${previewValue ? ` src="${escapeHtml(previewValue)}"` : ' hidden'}>
+        <span id="${placeholderId}" class="upload-placeholder"${previewValue ? ' hidden' : ''}><i data-lucide="image" aria-hidden="true"></i><span>Nenhuma imagem selecionada</span></span>
+      </div>
+      <div class="upload-actions">
+        <input id="${fileId}" name="${fileName}" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif">
+        <button type="button" class="btn btn-ghost btn-sm" data-clear-image="${hiddenName}"${value ? '' : ' disabled'}>Remover imagem</button>
+      </div>
+      <small class="field-hint">${escapeHtml(hint || 'JPG, PNG, WebP, GIF ou AVIF · até 25 MB.')}</small>
+      <p class="field-error" data-error-for="${fileName}" hidden></p>
+    </div>`;
+  }
+
+  function revokePreview(preview) {
+    if (!preview) return;
+    const src = preview.getAttribute('src') || '';
+    if (src.startsWith('blob:')) { try { URL.revokeObjectURL(src); } catch { /* noop */ } }
+  }
+
+  function setPreview(root, hiddenName, url, clearButton = null) {
+    const hidden = root.querySelector(`[name="${hiddenName}"]`);
+    const preview = $('f_' + hiddenName + '_preview') || root.querySelector('[id$="_preview"]');
+    const placeholder = $('f_' + hiddenName + '_placeholder') || root.querySelector('[id$="_placeholder"]');
+    // Select the preview belonging to this field, never another upload in the form.
+    const fieldRoot = hidden?.closest('.upload-field');
+    const fieldPreview = fieldRoot?.querySelector('img');
+    const fieldPlaceholder = fieldRoot?.querySelector('.upload-placeholder');
+    const targetPreview = fieldPreview || preview;
+    const targetPlaceholder = fieldPlaceholder || placeholder;
+    if (targetPreview) {
+      revokePreview(targetPreview);
+      if (url) { targetPreview.src = url; targetPreview.hidden = false; }
+      else { targetPreview.removeAttribute('src'); targetPreview.hidden = true; }
+    }
+    if (targetPlaceholder) targetPlaceholder.hidden = !!url;
+    const button = clearButton || fieldRoot?.querySelector(`[data-clear-image="${hiddenName}"]`);
+    if (button) button.disabled = !url;
+  }
+
+  function validateImageFile(file) {
+    if (!file) return;
+    if (!file.size) throw new Error('O arquivo selecionado está vazio.');
+    if (file.size > MAX_IMAGE_BYTES) throw new Error('A imagem ultrapassa o limite de 25 MB. Escolha um arquivo menor.');
+    const ext = (file.name.split('.').pop() || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (!IMAGE_EXTENSIONS.includes(ext)) throw new Error('Formato não suportado. Envie JPG, PNG, WebP, GIF ou AVIF.');
+    if (file.type && !file.type.startsWith('image/')) throw new Error('O arquivo selecionado não é uma imagem válida.');
+  }
+
+  function rootMessage(root, message = '', type = '') {
+    const target = root?.querySelector('.form-message');
+    if (!target) return;
+    target.textContent = message;
+    target.classList.toggle('is-error', type === 'error');
+    target.classList.toggle('is-success', type === 'success');
+  }
+
+  function setupUpload(root, fileName, hiddenName, kind) {
+    const fileInput = root.querySelector(`[name="${fileName}"]`);
+    if (!fileInput) return;
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files?.[0];
+      if (!file) return;
+      try {
+        validateImageFile(file);
+        rootMessage(root, '');
+        const objectUrl = URL.createObjectURL(file);
+        const hidden = root.querySelector(`[name="${hiddenName}"]`);
+        const currentValue = hidden?.value || '';
+        // Keep the existing URL until a replacement has actually been uploaded; local preview is only visual.
+        setPreview(root, hiddenName, objectUrl);
+        if (hidden) hidden.dataset.previousUrl = currentValue;
+        fileInput._previewObjectUrl = objectUrl;
+      } catch (error) {
+        fileInput.value = '';
+        rootMessage(root, errorMessage(error), 'error');
+      }
+    });
+    root.querySelector(`[data-clear-image="${hiddenName}"]`)?.addEventListener('click', () => {
+      const hidden = root.querySelector(`[name="${hiddenName}"]`);
+      if (hidden) hidden.value = '';
+      fileInput.value = '';
+      setPreview(root, hiddenName, '');
+      rootMessage(root, '');
+    });
+    // Kind is retained for call sites and documents the Storage folder used on submit.
+    fileInput.dataset.uploadKind = kind;
+  }
+
+  async function uploadImage(file, kind = 'files') {
+    if (!sb) throw new Error('Supabase não carregou. Verifique a conexão.');
+    if (!adminAuthorized) throw new Error('Sessão de administrador não autorizada.');
+    validateImageFile(file);
+
+    const { data: sessionData } = await sb.auth.getSession();
+    if (!sessionData?.session) throw new Error('Sessão expirada. Entre novamente.');
+    const ext = (file.name.split('.').pop() || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const folder = String(kind || 'files').replace(/[^a-z0-9-]/gi, '') || 'files';
+    const path = `${folder}/${Date.now()}-${randomId()}.${ext}`;
+    const { error } = await sb.storage.from(STORAGE_BUCKET).upload(path, file, {
+      upsert: false,
+      contentType: file.type || MIME_BY_EXTENSION[ext] || 'application/octet-stream',
+      cacheControl: '3600'
+    });
+    if (error) throw new Error('Falha no upload: ' + errorMessage(error));
+    const { data } = sb.storage.from(STORAGE_BUCKET).getPublicUrl(path);
+    const publicUrl = data?.publicUrl;
+    if (!publicUrl) throw new Error('O upload terminou, mas não foi possível obter a URL pública.');
+    return publicUrl;
+  }
+
+  async function readImageValue(form, fileName, hiddenName, kind) {
+    const hidden = form.querySelector(`[name="${hiddenName}"]`);
+    let value = text(hidden?.value).trim();
+    const file = form.querySelector(`[name="${fileName}"]`)?.files?.[0];
+    if (file) value = await uploadImage(file, kind);
+    return value;
+  }
+
+  function readList(key) {
+    return asArray(currentConfig[key]).filter(Boolean);
+  }
+
+  async function fetchFullConfig() {
+    if (!sb) throw new Error('Supabase não carregou.');
+    const { data, error } = await sb.from(CONFIG_TABLE).select('config,updated_at').eq('id', CONFIG_ID).maybeSingle();
+    if (error) throw error;
+    if (!data?.config) return {};
+    if (typeof data.config === 'string') { try { return JSON.parse(data.config); } catch { return {}; } }
+    return asObject(data.config);
+  }
+
+  async function persistConfig(mutator) {
+    if (!sb || !adminAuthorized) throw new Error('Sessão de administrador não autorizada.');
+    const { data: sessionData } = await sb.auth.getSession();
+    if (!sessionData?.session || sessionData.session.user?.app_metadata?.role !== 'admin') throw new Error('Sessão expirada ou sem permissão de administrador. Entre novamente.');
+
+    // Always re-read the complete JSON document before replacing it. Never overwrite
+    // Supabase with a stale/partial in-memory snapshot if this read fails.
+    const latest = await fetchFullConfig();
+    const next = clone(latest && typeof latest === 'object' ? latest : {}) || {};
+    await mutator(next);
+    const payload = { id: CONFIG_ID, config: next, updated_at: new Date().toISOString() };
+    const { error } = await sb.from(CONFIG_TABLE).upsert(payload, { onConflict: 'id' });
+    if (error) throw error;
+    currentConfig = next;
+    return next;
+  }
+
+  function itemObject(item) { return item && typeof item === 'object' && !Array.isArray(item) ? item : {}; }
+  function itemName(item, fallback = '') {
+    const source = typeof item === 'string' ? { name: item } : itemObject(item);
+    return text(source.name || source.nome || source.title || source.alt || source.description || fallback).trim();
+  }
+  function itemImage(item, key) {
+    const source = itemObject(item);
+    if (key === 'gallery') return typeof item === 'string' ? item : text(source.url || source.src || source.image || '').trim();
+    if (key === 'services') return text(source.image || source.coverImage || source.img || '').trim();
+    if (key === 'team') return text(source.photo || source.foto || source.image || '').trim();
+    if (key === 'reviews') return text(source.image || source.photo || '').trim();
+    if (key === 'partners') return text(source.logo || source.image || '').trim();
+    return '';
+  }
+  function itemDescription(item) {
+    if (typeof item === 'string') return '';
+    const source = itemObject(item);
+    return text(source.description || source.descricao || source.bio || source.biografia || source.alt || source.text || source.texto || '').trim();
+  }
+  function itemOrder(item, fallback) { return numberOr(itemObject(item).order ?? itemObject(item).ordenacao, fallback); }
+  function itemActive(item) { const source = itemObject(item); return source.active !== false && source.ativo !== false && source.published !== false; }
+  function sortedItems(key) {
+    return readList(key).map((item, originalIndex) => ({ item, originalIndex, order: itemOrder(item, originalIndex + 1) })).sort((a, b) => a.order - b.order || a.originalIndex - b.originalIndex);
+  }
+  function orderForNewItem(key) { return readList(key).reduce((max, item, index) => Math.max(max, itemOrder(item, index + 1)), 0) + 1; }
+  function normalizeOrders(list) {
+    list.sort((a, b) => numberOr(itemObject(a).order, 9999) - numberOr(itemObject(b).order, 9999));
+    list.forEach((item, index) => { if (item && typeof item === 'object' && !Array.isArray(item)) item.order = index + 1; });
+  }
+
+  function statusBadge(item) {
+    const active = itemActive(item);
+    return `<span class="status${active ? '' : ' is-disabled'}">${active ? 'Publicado' : 'Desativado'}</span>`;
+  }
+
+  function imageOrPlaceholder(url, logo = false, icon = 'image') {
+    return url
+      ? `<img src="${escapeHtml(url)}" alt="" loading="lazy" decoding="async"${logo ? ' class="logo-image"' : ''}>`
+      : `<i data-lucide="${icon}" aria-hidden="true"></i>`;
+  }
+
+  function renderCatalog(section) {
+    const meta = ENTITY[section];
+    const items = sortedItems(meta.key);
+    const addButton = `<button class="btn btn-primary" type="button" data-action="add"><i data-lucide="plus" aria-hidden="true"></i>${escapeHtml(meta.addLabel)}</button>`;
+    let list = `<div class="cards-grid" id="entityGrid">`;
+    if (!items.length) list += `<div class="empty-state">${escapeHtml(meta.empty)}</div>`;
+    items.forEach(({ item, originalIndex, order }) => {
+      const source = itemObject(item);
+      const name = itemName(item, section === 'gallery' ? 'Imagem sem nome' : 'Sem nome');
+      const description = section === 'services'
+        ? text(source.description).trim()
+        : section === 'team'
+          ? text(source.role || source.cargo || source.bio || source.biografia).trim()
+          : section === 'reviews'
+            ? text(source.text || source.texto).trim()
+            : section === 'partners'
+              ? text(source.url || source.link).trim()
+              : itemDescription(item);
+      const image = itemImage(item, meta.key);
+      const card = `
+        <article class="card">
+          <div class="card-media">${imageOrPlaceholder(image, section === 'partners', section === 'gallery' ? 'image' : 'image')}</div>
+          <div class="card-body">
+            <h3>${escapeHtml(name)}</h3>
+            <p>${escapeHtml(description || (section === 'gallery' ? 'Sem descrição.' : section === 'team' ? 'Sem cargo ou biografia.' : section === 'partners' ? 'Sem link.' : 'Sem descrição.'))}</p>
+            <div class="card-meta"><span class="order-label">Ordem ${numberOr(order, originalIndex + 1)}</span>${statusBadge(item)}</div>
+            <div class="card-actions">
+              <button class="btn btn-secondary btn-sm" type="button" data-action="edit" data-index="${originalIndex}"><i data-lucide="pencil" aria-hidden="true"></i>Editar</button>
+              <button class="btn btn-danger-soft btn-sm" type="button" data-action="delete" data-index="${originalIndex}"><i data-lucide="trash-2" aria-hidden="true"></i>Excluir</button>
+            </div>
+          </div>
+        </article>`;
+      list += card;
+    });
+    list += `</div>`;
+    return page(section, list, addButton);
+  }
+
+  function renderReviews() {
+    const items = sortedItems('reviews');
+    const add = `<button class="btn btn-primary" type="button" data-action="add"><i data-lucide="plus" aria-hidden="true"></i>Adicionar avaliação</button>`;
+    let list = `<div class="review-list" id="entityGrid">`;
+    if (!items.length) list += `<div class="empty-state">Nenhuma avaliação cadastrada.</div>`;
+    items.forEach(({ item, originalIndex }) => {
+      const source = itemObject(item);
+      const name = text(source.name || source.nome || 'Avaliação').trim();
+      const body = text(source.text || source.texto).trim();
+      const rating = Math.max(0, Math.min(5, numberOr(source.rating ?? source.nota, 0)));
+      const image = itemImage(item, 'reviews');
+      list += `<article class="review-card${image ? '' : ' review-card--no-image'}">
+        ${image ? `<div class="review-card-media"><img src="${escapeHtml(image)}" alt="" loading="lazy" decoding="async"></div>` : ''}
+        <div class="review-card-copy"><h3>${escapeHtml(name)}</h3><p class="review-rating">Nota ${escapeHtml(rating)} de 5</p><p class="review-text">${escapeHtml(body || 'Sem texto.')}</p>${statusBadge(item)}</div>
+        <div class="review-actions"><button class="btn btn-secondary btn-sm" type="button" data-action="edit" data-index="${originalIndex}">Editar</button><button class="btn btn-danger-soft btn-sm" type="button" data-action="delete" data-index="${originalIndex}">Excluir</button></div>
+      </article>`;
+    });
+    list += `</div>`;
+    return page('reviews', list, add);
+  }
+
+  function page(section, body, actions = '') {
+    const meta = SECTION_META[section];
+    return `<section class="page-section" data-section-page="${section}"><div class="page-header"><div><p class="eyebrow">${escapeHtml(meta.title)}</p><h2>${escapeHtml(meta.title)}</h2><p>${escapeHtml(meta.subtitle)}</p></div><div class="page-actions">${actions}</div></div>${body}</section>`;
+  }
+
+  function renderOverview() {
+    const company = text(currentConfig.name || 'Igor Auto Elétrica').trim();
+    const logo = text(currentConfig.headerLogo || currentConfig.logo).trim();
+    const shortcuts = ['gallery', 'services', 'team', 'reviews', 'partners', 'settings'];
+    const connectionIcon = connectionState === 'connected' ? 'circle-check' : connectionState === 'error' ? 'circle-alert' : 'loader-circle';
+    const connectionTitle = connectionState === 'connected' ? 'Conectado ao Supabase' : connectionState === 'error' ? 'Sem conexão com o Supabase' : 'Verificando conexão…';
+    const shortcutButtons = shortcuts.map(section => `<button class="shortcut" type="button" data-goto="${section}"><i data-lucide="${SECTION_META[section].icon}" aria-hidden="true"></i><span><strong>${escapeHtml(SECTION_META[section].title)}</strong><span>${escapeHtml(section === 'settings' ? 'Identidade, seções e contato' : 'Abrir e administrar')}</span></span></button>`).join('');
+    return `<section class="page-section">
+      <div class="page-header"><div><p class="eyebrow">Painel administrativo</p><h2>Visão geral</h2><p>Edite o conteúdo do site sem precisar de conhecimentos técnicos.</p></div><div class="page-actions"><a class="btn btn-primary" href="index.html" target="_blank" rel="noopener"><i data-lucide="external-link" aria-hidden="true"></i>Ver site</a></div></div>
+      <div class="overview-grid">
+        <div class="overview-panel company-card"><span class="company-symbol">${logo ? `<img src="${escapeHtml(logo)}" alt="">` : '<i data-lucide="zap" aria-hidden="true"></i>'}</span><div class="company-copy"><p class="eyebrow">Empresa</p><h2>${escapeHtml(company)}</h2><p>Conteúdo público administrado pelo Supabase.</p></div></div>
+        <div id="overviewConnection" class="overview-panel connection-panel ${connectionState === 'connected' ? 'is-connected' : connectionState === 'error' ? 'is-error' : ''}"><i data-lucide="${connectionIcon}" aria-hidden="true"></i><div><strong>${escapeHtml(connectionTitle)}</strong><p id="overviewConnectionMessage">${escapeHtml(connectionMessage)}</p></div></div>
+      </div>
+      <h3 class="section-title">Atalhos principais</h3><div class="shortcuts">${shortcutButtons}</div>
+    </section>`;
+  }
+
+  function setConnection(state, message) {
+    connectionState = state;
+    connectionMessage = message;
+    if (activeSection !== 'overview') return;
+    const panel = $('overviewConnection');
+    if (!panel) return;
+    panel.classList.toggle('is-connected', state === 'connected');
+    panel.classList.toggle('is-error', state === 'error');
+    panel.querySelector('strong').textContent = state === 'connected' ? 'Conectado ao Supabase' : state === 'error' ? 'Sem conexão com o Supabase' : 'Verificando conexão…';
+    const messageTarget = panel.querySelector('#overviewConnectionMessage') || panel.querySelector('p');
+    if (messageTarget) messageTarget.textContent = message;
+    const icon = panel.querySelector('svg,i');
+    if (icon) { const replacement = document.createElement('i'); replacement.dataset.lucide = state === 'connected' ? 'circle-check' : state === 'error' ? 'circle-alert' : 'loader-circle'; replacement.setAttribute('aria-hidden', 'true'); icon.replaceWith(replacement); renderIcons(); }
+  }
+
+  async function checkConnection() {
+    if (!sb) { setConnection('error', 'Biblioteca Supabase não carregou.'); return; }
+    setConnection('checking', 'Verificando conexão…');
     try {
-      if (typeof cfg !== 'undefined' && cfg && Object.prototype.hasOwnProperty.call(cfg, key)) return cfg[key];
-    } catch (e) { /* cfg ainda não carregado */ }
-    return undefined;
+      const { error } = await sb.from(CONFIG_TABLE).select('id').eq('id', CONFIG_ID).limit(1);
+      if (error) throw error;
+      setConnection('connected', 'Conexão ativa. Sessão administrativa verificada.');
+    } catch (error) { setConnection('error', errorMessage(error, 'Não foi possível verificar o Supabase.')); }
   }
 
-  /* ------------------------------------------------------------------------
-     Navegação
-     ------------------------------------------------------------------------ */
-  function moduleOfElement(id) {
-    var el = $(id);
-    var section = el && el.closest ? el.closest('.admin-module') : null;
-    return section ? section.getAttribute('data-module') : null;
+  function normalizeColor(value, fallback) {
+    const raw = text(value).trim();
+    return /^#[0-9a-f]{6}$/i.test(raw) ? raw : fallback;
   }
 
-  function setActive(id, options) {
-    options = options || {};
-    if (MODULES.indexOf(id) === -1) id = 'overview';
-    activeModule = id;
+  function renderNavigationRows(items) {
+    const container = $('navigationRows');
+    if (!container) return;
+    container.innerHTML = items.map((item, index) => `<div class="nav-row" data-nav-index="${index}">
+      <div class="field"><label>Texto do link</label><input name="navLabel" required value="${escapeHtml(item.label || item.name || item.text || '')}" placeholder="Ex.: Serviços"></div>
+      <div class="field"><label>Endereço</label><input name="navHref" required value="${escapeHtml(item.href || item.url || '')}" placeholder="servicos.html"></div>
+      <div class="field"><label>Ordem</label><input name="navOrder" type="number" min="1" step="1" value="${numberOr(item.order, index + 1)}"></div>
+      <button type="button" class="btn btn-danger-soft btn-sm nav-row-remove">Excluir</button>
+      <div class="nav-options"><label class="checkbox"><input name="navVisible" type="checkbox"${item.visible === false ? '' : ' checked'}><span>Visível</span></label><label class="checkbox"><input name="navTarget" type="checkbox"${item.target === '_blank' || item.target === true ? ' checked' : ''}><span>Abrir em nova aba</span></label></div>
+      <input name="navId" type="hidden" value="${escapeHtml(item.id || randomId())}">
+    </div>`).join('');
+    container.querySelectorAll('.nav-row-remove').forEach(button => button.addEventListener('click', () => {
+      button.closest('.nav-row')?.remove();
+    }));
+    renderIcons();
+  }
 
-    qsa('.admin-module', content).forEach(function (section) {
-      section.classList.toggle('is-active', section.getAttribute('data-module') === id);
+  function renderUploadForSettings(name, label, value, kind, options = {}) {
+    return renderUploadField({ fileName: name + 'File', hiddenName: name, label, value, previewValue: options.previewValue ?? value, kind, hint: options.hint, logo: options.logo });
+  }
+
+  function renderSettings() {
+    const current = currentConfig || {};
+    const sectionState = asObject(current.sections);
+    // renderSection supplies the outer form.
+    return `<div class="settings-body">
+      <fieldset class="form-section"><legend>Identidade visual</legend>
+        <div class="field"><label for="setName">Nome da empresa</label><input id="setName" name="name" value="${escapeHtml(current.name || 'Igor Auto Elétrica')}" required></div>
+        ${renderUploadForSettings('logo', 'Logo', text(current.logo), 'logo', { logo: true, hint: 'Imagem com proporção original. JPG, PNG, WebP, GIF ou AVIF · até 25 MB.' })}
+        ${renderUploadForSettings('headerLogo', 'Logo do cabeçalho (opcional)', text(current.headerLogo), 'logo-header', { previewValue: current.headerLogo || current.logo, logo: true, hint: 'Se vazio, o cabeçalho usa a logo principal.' })}
+        ${renderUploadForSettings('favicon', 'Favicon', text(current.favicon), 'favicon', { logo: true, hint: 'Ícone pequeno exibido na aba do navegador.' })}
+        <div class="field-row">
+          <div class="field"><label for="setBlue">Cor principal</label><input id="setBlue" name="blue" type="color" value="${normalizeColor(current.blue || current.customTheme?.primary, '#0b2035')}"></div>
+          <div class="field"><label for="setYellow">Cor de destaque</label><input id="setYellow" name="yellow" type="color" value="${normalizeColor(current.yellow || current.customTheme?.accent, '#f2a51a')}"></div>
+        </div>
+      </fieldset>
+
+      <fieldset class="form-section"><legend>Estrutura do site</legend>
+        <p class="field-hint">Escolha quais seções reais aparecem na página inicial. Conteúdo e páginas públicas permanecem preservados.</p>
+        <div class="field-row">
+          ${SECTION_DEFINITIONS.map(section => checkbox('section_' + section.key, section.label, sectionState[section.key] !== false)).join('')}
+        </div>
+      </fieldset>
+
+      <fieldset class="form-section"><legend>Cabeçalho e navegação</legend>
+        <div class="field-row">
+          <div class="field"><label for="setHeaderButtonText">Texto do botão</label><input id="setHeaderButtonText" name="headerButtonText" value="${escapeHtml(current.headerButtonText || 'Fale conosco')}" placeholder="Fale conosco"></div>
+          <div class="field"><label for="setHeaderButtonLink">Link do botão</label><input id="setHeaderButtonLink" name="headerButtonLink" value="${escapeHtml(current.headerButtonLink || 'contato.html')}" placeholder="contato.html"></div>
+        </div>
+        ${checkbox('headerButtonVisible', 'Mostrar botão no cabeçalho', current.headerButtonVisible !== false)}
+        <div class="field"><label>Links da navegação</label><div id="navigationRows" class="nav-rows"></div></div>
+        <button id="navigationAdd" class="btn btn-secondary btn-sm" type="button"><i data-lucide="plus" aria-hidden="true"></i>Adicionar link</button>
+      </fieldset>
+
+      <fieldset class="form-section"><legend>Informações de contato</legend>
+        <div class="field-row">
+          <div class="field"><label for="setPhone">WhatsApp (DDD + número)</label><input id="setPhone" name="phone" type="tel" inputmode="tel" value="${escapeHtml(current.phone || '')}" placeholder="5584981303652"></div>
+          <div class="field"><label for="setEmail">E-mail</label><input id="setEmail" name="email" type="email" value="${escapeHtml(current.email || '')}" placeholder="contato@empresa.com.br"></div>
+          <div class="field"><label for="setInsta">Instagram (@usuário)</label><input id="setInsta" name="insta" value="${escapeHtml(current.insta || '')}" placeholder="@igor_auto.eletrica"></div>
+          <div class="field"><label for="setHours">Horários</label><input id="setHours" name="hours" value="${escapeHtml(current.hours || current.contactHours || '')}" placeholder="Segunda a sexta…"></div>
+          <div class="field"><label for="setAddressBrief">Localização curta</label><input id="setAddressBrief" name="addressBrief" value="${escapeHtml(current.addressBrief || '')}"></div>
+          <div class="field"><label for="setAddressMap">Busca do mapa</label><input id="setAddressMap" name="addressMap" value="${escapeHtml(current.addressMap || current.mapQuery || '')}"></div>
+        </div>
+        <div class="field"><label for="setAddress">Endereço</label><textarea id="setAddress" name="address" rows="2">${escapeHtml(current.address || '')}</textarea></div>
+        <div class="field"><label for="setFooter">Texto do rodapé</label><textarea id="setFooter" name="footer" rows="2">${escapeHtml(current.footer || current.footerText || '')}</textarea></div>
+      </fieldset>
+      <p id="settingsMessage" class="form-message" role="alert" aria-live="polite"></p>
+    </div>`;
+  }
+
+  function renderSection(section = activeSection) {
+    activeSection = SECTION_META[section] ? section : 'overview';
+    const content = $('adminContent');
+    if (!content) return;
+    const meta = SECTION_META[activeSection];
+    $('adminTitle').textContent = meta.title;
+    $('adminSubtitle').textContent = meta.subtitle;
+    document.title = meta.title + ' · Painel | Igor Auto Elétrica';
+    document.querySelectorAll('.nav-item[data-section]').forEach(button => {
+      const selected = button.dataset.section === activeSection;
+      button.classList.toggle('is-active', selected);
+      if (selected) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
     });
-
-    qsa('.admin-nav', nav).forEach(function (button) {
-      var isActive = button.getAttribute('data-module') === id;
-      button.classList.toggle('is-active', isActive);
-      if (isActive) button.setAttribute('aria-current', 'page');
-      else button.removeAttribute('aria-current');
-    });
-
-    var title = $('adminTitle');
-    var subtitle = $('adminSubtitle');
-    if (title) title.textContent = META[id].title;
-    if (subtitle) subtitle.textContent = META[id].subtitle;
-    document.title = META[id].title + ' · Painel | Igor Auto Elétrica';
-
     closeDrawer();
-    if (options.scroll !== false && content) content.scrollTop = 0;
-    storageSet('adm.module', id);
 
-    if (id === 'overview') refreshStats();
-    if (id === 'servicos') refreshServicesPreview();
-    if (id === 'galeria') refreshGallery();
-    if (id === 'tour360') refreshPanoPreview();
-    if (id === 'aparencia') refreshColors();
-    if (id === 'contatos' || id === 'avaliacoes') refreshContactLinks();
-  }
-
-  /* ------------------------------------------------------------------------
-     Sidebar recolhível e drawer mobile
-     ------------------------------------------------------------------------ */
-  function isMobileLayout() {
-    return !!(window.matchMedia && window.matchMedia('(max-width: 900px)').matches);
-  }
-
-  function syncSidebarMode() {
-    if (!shell) return;
-    var mobile = isMobileLayout();
-    if (!mobile && shell.classList.contains('drawer-open')) {
-      shell.classList.remove('drawer-open');
-      var menu = $('adminMenuBtn');
-      if (menu) menu.setAttribute('aria-expanded', 'false');
+    if (activeSection === 'overview') {
+      content.innerHTML = renderOverview(); renderIcons(); checkConnection(); return;
     }
-    var drawerOpen = shell.classList.contains('drawer-open');
-    if (sidebarEl) {
-      if (mobile && !drawerOpen) sidebarEl.setAttribute('inert', '');
-      else sidebarEl.removeAttribute('inert');
+    if (activeSection === 'settings') {
+      content.innerHTML = `<section class="page-section"><div class="page-header"><div><p class="eyebrow">Configurações</p><h2>Configurações</h2><p>Somente opções que alteram elementos reais do site.</p></div></div><form id="settingsForm" class="admin-form settings-form novalidate">${renderSettings()}<div class="form-actions"><button class="btn btn-ghost" type="button" data-cancel-settings>Cancelar</button><button class="btn btn-primary" type="submit"><span>Salvar</span></button></div></form></section>`;
+      wireSettings(content);
+      renderIcons();
+      return;
     }
-    if (sidebarToggle) {
-      var expanded = mobile ? drawerOpen : !shell.classList.contains('is-collapsed');
-      sidebarToggle.setAttribute('aria-expanded', String(expanded));
-      sidebarToggle.setAttribute('aria-label', mobile ? 'Fechar menu' : (expanded ? 'Recolher menu' : 'Expandir menu'));
-    }
+    if (activeSection === 'reviews') { content.innerHTML = renderReviews(); wireEntityActions(content); renderIcons(); return; }
+    content.innerHTML = renderCatalog(activeSection); wireEntityActions(content); renderIcons();
   }
 
-  function setCollapsed(collapsed) {
-    if (!shell) return;
-    shell.classList.toggle('is-collapsed', collapsed);
-    syncSidebarMode();
-    try { window.localStorage.setItem('adm.sidebarCollapsed', collapsed ? '1' : '0'); } catch (e) { /* ignore */ }
+  function wireEntityActions(root) {
+    root.querySelector('[data-action="add"]')?.addEventListener('click', () => openEditor(activeSection, null));
+    root.querySelectorAll('[data-action="edit"]').forEach(button => button.addEventListener('click', () => openEditor(activeSection, Number(button.dataset.index))));
+    root.querySelectorAll('[data-action="delete"]').forEach(button => button.addEventListener('click', () => openDeleteConfirm(activeSection, Number(button.dataset.index))));
   }
 
-  function openDrawer() {
-    if (!shell) return;
-    shell.classList.add('drawer-open');
-    var button = $('adminMenuBtn');
-    if (button) button.setAttribute('aria-expanded', 'true');
-    syncSidebarMode();
+  function wireSettings(root) {
+    const form = root.querySelector('#settingsForm');
+    if (!form) return;
+    const current = currentConfig || {};
+    const navigation = (Array.isArray(current.navigation) ? current.navigation : Array.isArray(current.navLinks) ? current.navLinks : []).map((item, index) => ({ ...itemObject(item), order: numberOr(item.order, index + 1) })).sort((a, b) => a.order - b.order);
+    renderNavigationRows(navigation);
+    // `renderSettings()` returns inner content, not a nested form. Move its fields into the actual form if needed.
+    // In current rendering fields are already inside form; setup uploads in scope.
+    ['logo', 'headerLogo', 'favicon'].forEach(name => setupUpload(form, name + 'File', name, name === 'favicon' ? 'favicon' : name === 'headerLogo' ? 'logo-header' : 'logo'));
+    form.querySelector('#navigationAdd')?.addEventListener('click', () => {
+      // Add a row without discarding edits made to existing rows.
+      const rows = [...form.querySelectorAll('.nav-row')];
+      const container = form.querySelector('#navigationRows');
+      const row = document.createElement('div');
+      row.className = 'nav-row';
+      row.innerHTML = `<div class="field"><label>Texto do link</label><input name="navLabel" required value="" placeholder="Ex.: Serviços"></div><div class="field"><label>Endereço</label><input name="navHref" required value="" placeholder="servicos.html"></div><div class="field"><label>Ordem</label><input name="navOrder" type="number" min="1" step="1" value="${rows.length + 1}"></div><button type="button" class="btn btn-danger-soft btn-sm nav-row-remove">Excluir</button><div class="nav-options"><label class="checkbox"><input name="navVisible" type="checkbox" checked><span>Visível</span></label><label class="checkbox"><input name="navTarget" type="checkbox"><span>Abrir em nova aba</span></label></div><input name="navId" type="hidden" value="${randomId()}">`;
+      row.querySelector('.nav-row-remove')?.addEventListener('click', () => row.remove());
+      container?.appendChild(row); renderIcons();
+    });
+    form.querySelector('[data-cancel-settings]')?.addEventListener('click', () => renderSection('settings'));
+    form.addEventListener('submit', saveSettings);
+  }
+
+  function collectNavigation(form) {
+    return [...form.querySelectorAll('.nav-row')].map((row, index) => {
+      const label = text(row.querySelector('[name="navLabel"]')?.value).trim();
+      const href = text(row.querySelector('[name="navHref"]')?.value).trim();
+      const blank = !label && !href;
+      if (blank) return null;
+      if (!label || !href) throw new Error('Cada link precisa de texto e endereço. Complete ou exclua a linha.');
+      return {
+        id: text(row.querySelector('[name="navId"]')?.value) || randomId(),
+        label, href, order: numberOr(row.querySelector('[name="navOrder"]')?.value, index + 1),
+        visible: row.querySelector('[name="navVisible"]')?.checked !== false,
+        target: row.querySelector('[name="navTarget"]')?.checked ? '_blank' : ''
+      };
+    }).filter(Boolean).sort((a, b) => a.order - b.order).map((item, index) => ({ ...item, order: index + 1 }));
+  }
+
+  function validateLink(value, label = 'Link') {
+    if (!value) return;
+    if (value.startsWith('#') || value.startsWith('/') || value.startsWith('mailto:') || value.startsWith('tel:')) return;
+    if (/^https?:\/\//i.test(value)) return;
+    if (/^[a-z0-9][a-z0-9._~/?#=&%+-]*(?:\.[a-z0-9]+)?(?:[?#].*)?$/i.test(value)) return;
+    throw new Error(label + ' informado não parece ser um endereço válido.');
+  }
+
+  function formValue(form, name) { return text(form.querySelector(`[name="${name}"]`)?.value).trim(); }
+  function formChecked(form, name) { return form.querySelector(`[name="${name}"]`)?.checked === true; }
+  function setSaving(form, isSaving, label = 'Salvar') {
+    saving = isSaving;
+    const submit = form?.querySelector('[type="submit"]');
+    if (submit) { submit.disabled = isSaving; const span = submit.querySelector('span'); if (span) span.textContent = isSaving ? 'Salvando…' : label; else submit.textContent = isSaving ? 'Salvando…' : label; }
+    form?.querySelectorAll('[data-cancel-settings], [data-cancel], .modal-close').forEach(button => { button.disabled = isSaving; });
+    form?.setAttribute('aria-busy', String(isSaving));
+  }
+
+  async function saveSettings(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (saving) return;
+    rootMessage(form, '');
+    if (!form.checkValidity()) { form.reportValidity(); rootMessage(form, 'Confira os campos obrigatórios.', 'error'); return; }
+    setSaving(form, true); rootMessage(form, 'Salvando no Supabase…');
+    try {
+      const navigation = collectNavigation(form);
+      navigation.forEach(item => validateLink(item.href, 'Link da navegação'));
+      const headerButtonLink = formValue(form, 'headerButtonLink'); validateLink(headerButtonLink, 'Link do botão');
+      const addressMap = formValue(form, 'addressMap');
+      const phone = formValue(form, 'phone').replace(/\D/g, '');
+      const blue = formValue(form, 'blue') || '#0b2035';
+      const yellow = formValue(form, 'yellow') || '#f2a51a';
+      const sectionState = {};
+      SECTION_DEFINITIONS.forEach(section => { sectionState[section.key] = formChecked(form, 'section_' + section.key); });
+
+      const logo = await readImageValue(form, 'logoFile', 'logo', 'logo');
+      const headerLogo = await readImageValue(form, 'headerLogoFile', 'headerLogo', 'logo-header');
+      const favicon = await readImageValue(form, 'faviconFile', 'favicon', 'favicon');
+      const footer = formValue(form, 'footer');
+      const address = formValue(form, 'address');
+      const hours = formValue(form, 'hours');
+      const name = formValue(form, 'name') || 'Igor Auto Elétrica';
+
+      await persistConfig(config => {
+        Object.assign(config, {
+          name, logo, headerLogo, favicon, blue, yellow, phone, email: formValue(form, 'email'), insta: formValue(form, 'insta'),
+          addressBrief: formValue(form, 'addressBrief'), address, addressMap, mapQuery: addressMap || address,
+          hours, contactHours: hours, footer, footerText: footer, navigation,
+          headerButtonText: formValue(form, 'headerButtonText'), headerButtonLink, headerButtonVisible: formChecked(form, 'headerButtonVisible'),
+          sections: { ...asObject(config.sections), ...sectionState },
+          customTheme: { ...asObject(config.customTheme), primary: blue, accent: yellow }
+        });
+      });
+      rootMessage(form, 'Configurações salvas.', 'success'); notify('Configurações salvas no Supabase. O site público usará o conteúdo atualizado.');
+      renderSection('settings');
+    } catch (error) { rootMessage(form, errorMessage(error), 'error'); notify(errorMessage(error), 'error'); }
+    finally { setSaving(form, false); }
+  }
+
+  function originalFor(entity, index) {
+    if (index === null || !Number.isInteger(index)) return {};
+    const key = ENTITY[entity]?.key; const item = key ? readList(key)[index] : null;
+    return itemObject(clone(item));
+  }
+
+  function openEditor(entity, index = null) {
+    if (!ENTITY[entity]) return;
+    const original = originalFor(entity, index);
+    const editing = index !== null;
+    const source = original;
+    const modal = $('editorModal');
+    const order = numberOr(source.order ?? source.ordenacao, editing ? index + 1 : orderForNewItem(ENTITY[entity].key));
+    let body = '';
+
+    if (entity === 'gallery') {
+      const name = text(source.name || source.title || source.alt || source.description).trim();
+      const description = text(source.description || source.alt).trim();
+      body += renderUploadField({ fileName: 'imageFile', hiddenName: 'imageValue', label: 'Enviar imagem', value: text(source.url || source.src || source.image), kind: ENTITY[entity].kind, logo: false });
+      body += `<div class="field-row">${field('name', 'Nome', name)}${field('order', 'Ordem', order, 'number', { extra: 'min="1" step="1"' })}</div>`;
+      body += textarea('description', 'Descrição', description, { rows: 3 });
+      body += checkbox('active', 'Publicado', source.active !== false && source.published !== false);
+    } else if (entity === 'services') {
+      body += renderUploadField({ fileName: 'imageFile', hiddenName: 'imageValue', label: 'Imagem', value: text(source.image || source.coverImage), kind: ENTITY[entity].kind });
+      body += field('name', 'Nome', text(source.name || source.title), 'text', { required: true });
+      body += textarea('description', 'Descrição', text(source.description || source.text), { rows: 4 });
+      body += `<div class="field-row">${field('order', 'Ordem de exibição', order, 'number', { extra: 'min="1" step="1"' })}${checkbox('active', 'Publicado', source.active !== false)}</div>`;
+    } else if (entity === 'team') {
+      body += renderUploadField({ fileName: 'imageFile', hiddenName: 'imageValue', label: 'Foto', value: text(source.photo || source.foto || source.image), kind: ENTITY[entity].kind });
+      body += `<div class="field-row">${field('name', 'Nome', text(source.name || source.nome), 'text', { required: true })}${field('role', 'Cargo', text(source.role || source.cargo || source.especialidade))}</div>`;
+      body += textarea('bio', 'Biografia', text(source.bio || source.biografia || source.short || source.apresentacao), { rows: 4 });
+      body += `<div class="field-row">${field('order', 'Ordem de exibição', order, 'number', { extra: 'min="1" step="1"' })}${checkbox('active', 'Publicado', source.active !== false && source.ativo !== false)}</div>`;
+    } else if (entity === 'reviews') {
+      body += renderUploadField({ fileName: 'imageFile', hiddenName: 'imageValue', label: 'Imagem (opcional)', value: text(source.image || source.photo), kind: ENTITY[entity].kind });
+      body += `<div class="field-row">${field('name', 'Nome', text(source.name || source.nome), 'text', { required: true })}${field('rating', 'Nota (0 a 5)', numberOr(source.rating ?? source.nota, 0), 'number', { extra: 'min="0" max="5" step="0.5"' })}</div>`;
+      body += textarea('text', 'Texto da avaliação', text(source.text || source.texto), { rows: 4 });
+      body += `<div class="field-row">${field('order', 'Ordem', order, 'number', { extra: 'min="1" step="1"' })}${checkbox('active', 'Publicado', source.active !== false && source.ativo !== false)}</div>`;
+    } else if (entity === 'partners') {
+      body += renderUploadField({ fileName: 'imageFile', hiddenName: 'imageValue', label: 'Logotipo', value: text(source.logo || source.image), kind: ENTITY[entity].kind, logo: true });
+      body += `<div class="field-row">${field('name', 'Nome', text(source.name || source.nome), 'text', { required: true })}${field('url', 'Link', text(source.url || source.link))}</div>`;
+      body += `<div class="field-row">${field('order', 'Ordem', order, 'number', { extra: 'min="1" step="1"' })}${checkbox('active', 'Publicado', source.active !== false && source.ativo !== false)}</div>`;
+    }
+
+    const labels = { gallery: 'imagem', services: 'serviço', team: 'integrante', reviews: 'avaliação', partners: 'parceiro' };
+    const title = (editing ? 'Editar ' : 'Adicionar ') + labels[entity];
+    modal.innerHTML = `<form id="editorForm" class="admin-form modal-form" novalidate data-entity="${entity}" data-index="${editing ? index : ''}">
+      <div class="modal-header"><div><h2 id="editorTitle">${escapeHtml(title)}</h2><p>Campos marcados com * são obrigatórios.</p></div><button type="button" class="icon-button modal-close" data-cancel aria-label="Fechar"><i data-lucide="x" aria-hidden="true"></i></button></div>
+      <div class="field-row">${body}</div><p class="form-message" role="alert" aria-live="polite"></p>
+      <div class="form-actions"><button type="button" class="btn btn-ghost" data-cancel>Cancelar</button><button type="submit" class="btn btn-primary"><span>Salvar</span></button></div>
+    </form>`;
+    setupUpload(modal, 'imageFile', 'imageValue', ENTITY[entity].kind);
+    modal.querySelectorAll('[data-cancel]').forEach(button => button.addEventListener('click', closeEditor));
+    modal.showModal(); renderIcons(); modal.querySelector('input,textarea,select')?.focus();
+  }
+
+  async function handleEditorSubmit(event) {
+    if (event.target?.id !== 'editorForm') return;
+    event.preventDefault();
+    const form = event.target;
+    if (saving) return;
+    const entity = form.dataset.entity;
+    const key = ENTITY[entity]?.key; if (!key) return;
+    const index = form.dataset.index === '' ? null : Number(form.dataset.index);
+    const original = originalFor(entity, index);
+    rootMessage(form, '');
+    if (!form.checkValidity()) { form.reportValidity(); rootMessage(form, 'Confira os campos obrigatórios.', 'error'); return; }
+    setSaving(form, true); rootMessage(form, 'Salvando…');
+    try {
+      const imageValue = await readImageValue(form, 'imageFile', 'imageValue', ENTITY[entity].kind);
+      const order = Math.max(1, numberOr(formValue(form, 'order'), 1));
+      const active = formChecked(form, 'active');
+      let payload = {};
+      if (entity === 'gallery') {
+        const name = formValue(form, 'name'); const description = formValue(form, 'description');
+        payload = { name, title: original.title || name, alt: description || name, description, url: imageValue, order, active, published: active };
+      } else if (entity === 'services') {
+        payload = { name: formValue(form, 'name'), description: formValue(form, 'description'), image: imageValue, coverImage: imageValue, order, active };
+      } else if (entity === 'team') {
+        payload = { name: formValue(form, 'name'), role: formValue(form, 'role'), bio: formValue(form, 'bio'), photo: imageValue, order, active };
+      } else if (entity === 'reviews') {
+        payload = { name: formValue(form, 'name'), text: formValue(form, 'text'), rating: Math.max(0, Math.min(5, numberOr(formValue(form, 'rating'), 0))), image: imageValue, order, active };
+      } else if (entity === 'partners') {
+        const url = formValue(form, 'url'); validateLink(url, 'Link'); if (url && !/^https?:\/\//i.test(url)) throw new Error('O link do parceiro precisa começar com http:// ou https://.');
+        payload = { name: formValue(form, 'name'), url, logo: imageValue, order, active };
+      }
+
+      await persistConfig(config => {
+        const list = Array.isArray(config[key]) ? config[key].slice() : [];
+        const legacyReviewsUrl = key === 'reviews' && asObject(config.reviews).url ? text(asObject(config.reviews).url).trim() : '';
+        if (index === null) list.push({ id: randomId(), ...payload });
+        else {
+          const current = itemObject(list[index]);
+          list[index] = { ...current, ...payload };
+        }
+        // Only renumber legacy items that are objects; invalid entries are preserved rather than deleted.
+        const objectItems = list.filter(item => item && typeof item === 'object' && !Array.isArray(item));
+        if (objectItems.length === list.length) normalizeOrders(list); else list.sort((a, b) => numberOr(itemObject(a).order, 0) - numberOr(itemObject(b).order, 0));
+        config[key] = list;
+        if (key === 'reviews' && legacyReviewsUrl && !config.reviewsUrl) config.reviewsUrl = legacyReviewsUrl;
+        if (entity === 'services') config.servicesComplete = list.filter(item => itemActive(item)).length > 0;
+      });
+      closeEditor(); notify('Salvo no Supabase. As páginas públicas usarão o conteúdo atualizado.'); renderSection(entity);
+    } catch (error) { rootMessage(form, errorMessage(error), 'error'); notify(errorMessage(error), 'error'); }
+    finally { setSaving(form, false); }
+  }
+
+  function closeEditor() {
+    const modal = $('editorModal'); if (!modal) return;
+    modal.querySelectorAll('img').forEach(revokePreview);
+    if (modal.open) modal.close(); else modal.removeAttribute('open');
+    saving = false;
+  }
+
+  function openDeleteConfirm(entity, index) {
+    const modal = $('confirmModal'); if (!modal || !ENTITY[entity]) return;
+    const key = ENTITY[entity].key; const original = readList(key)[index]; if (!original) return;
+    const name = itemName(original, ENTITY[entity].singular);
+    const singular = ENTITY[entity].singular;
+    modal.innerHTML = `<div class="confirm-body"><h2 id="confirmTitle">Excluir ${escapeHtml(singular)}?</h2><p>“${escapeHtml(name)}” será removido do site. Esta ação não apaga arquivos já enviados ao Storage.</p><p id="confirmMessage" class="form-message" role="alert"></p><div class="confirm-actions"><button class="btn btn-ghost" type="button" data-confirm-cancel>Cancelar</button><button class="btn btn-danger" type="button" data-confirm><i data-lucide="trash-2" aria-hidden="true"></i><span>Excluir</span></button></div></div>`;
+    const cancel = () => { if (modal.open) modal.close(); };
+    modal.querySelector('[data-confirm-cancel]').addEventListener('click', cancel);
+    const confirmButton = modal.querySelector('[data-confirm]');
+    confirmButton.addEventListener('click', async () => {
+      if (saving) return; saving = true; confirmButton.disabled = true; modal.querySelector('[data-confirm-cancel]').disabled = true; confirmButton.querySelector('span').textContent = 'Excluindo…'; modal.querySelector('#confirmMessage').textContent = '';
+      try {
+        await persistConfig(config => { const list = Array.isArray(config[key]) ? config[key].slice() : []; if (index >= 0 && index < list.length) list.splice(index, 1); config[key] = list; });
+        modal.close(); notify('Item excluído do Supabase.'); renderSection(entity);
+      } catch (error) { modal.querySelector('#confirmMessage').textContent = errorMessage(error); modal.querySelector('#confirmMessage').classList.add('is-error'); confirmButton.disabled = false; modal.querySelector('[data-confirm-cancel]').disabled = false; confirmButton.querySelector('span').textContent = 'Excluir'; }
+      finally { saving = false; }
+    });
+    modal.showModal(); renderIcons();
   }
 
   function closeDrawer() {
-    if (!shell) return;
-    shell.classList.remove('drawer-open');
-    var button = $('adminMenuBtn');
-    if (button) button.setAttribute('aria-expanded', 'false');
-    syncSidebarMode();
+    const app = $('app'); if (!app) return; app.classList.remove('drawer-open');
+    $('menuToggle')?.setAttribute('aria-expanded', 'false'); $('backdrop')?.setAttribute('aria-hidden', 'true');
+  }
+  function openDrawer() { const app = $('app'); if (!app) return; app.classList.add('drawer-open'); $('menuToggle')?.setAttribute('aria-expanded', 'true'); }
+  function toggleCollapsed() {
+    const app = $('app'); if (!app || window.matchMedia('(max-width: 900px)').matches) return;
+    const collapsed = !app.classList.contains('is-collapsed'); app.classList.toggle('is-collapsed', collapsed);
+    const button = $('sidebarToggle'); if (button) { button.setAttribute('aria-expanded', String(!collapsed)); button.setAttribute('aria-label', collapsed ? 'Expandir menu' : 'Recolher menu'); }
+    const icon = button?.querySelector('svg,i'); if (icon) { /* replace icon markup for Lucide */ }
+    if (button && window.lucide) { button.querySelector('svg')?.remove(); const i = document.createElement('i'); i.dataset.lucide = collapsed ? 'panel-left-open' : 'panel-left-close'; i.setAttribute('aria-hidden', 'true'); button.insertBefore(i, button.querySelector('.nav-label')); renderIcons(); }
   }
 
-  /* ------------------------------------------------------------------------
-     Dados derivados do CMS (nada inventado)
-     ------------------------------------------------------------------------ */
-  function parseServiceLines(value) {
-    return text(value).split('\n').map(function (line) { return line.trim(); }).filter(Boolean).map(function (line, index) {
-      var parts = line.split('|');
-      var name = text(parts.shift()).trim();
-      var description = text(parts.join('|')).trim();
-      return { name: name, description: description, line: index + 1 };
-    });
+  function showLogin(message = '') {
+    adminAuthorized = false; currentConfig = {};
+    $('app').hidden = true; $('login').hidden = false; $('login').style.display = '';
+    if ($('loginMessage')) $('loginMessage').textContent = message;
+    closeDrawer();
   }
 
-  function countGallery() {
-    var gallery = getCfg('gallery');
-    if (!Array.isArray(gallery)) return 0;
-    return gallery.filter(function (item) {
-      if (!item) return false;
-      return text(typeof item === 'string' ? item : item.url).trim() !== '';
-    }).length;
+  function showApp() { $('login').hidden = true; $('app').hidden = false; $('app').style.display = ''; }
+
+  function syncSidebarLogo() {
+    const img = $('adminLogo'); const icon = $('adminLogoIcon'); const url = text(currentConfig.headerLogo || currentConfig.logo).trim();
+    if (img) { if (url) { img.src = url; img.hidden = false; if (icon) icon.hidden = true; } else { img.removeAttribute('src'); img.hidden = true; if (icon) icon.hidden = false; } }
+    if ($('sidebarCompany')) $('sidebarCompany').textContent = text(currentConfig.name || 'Igor Auto Elétrica');
   }
 
-  function setStat(name, value) {
-    var node = document.querySelector('[data-stat="' + name + '"]');
-    if (node) node.textContent = String(value);
+  function isAdmin(user) { return user?.app_metadata?.role === 'admin'; }
+
+  async function verifyAdminSession() {
+    if (!sb) return false;
+    const { data } = await sb.auth.getSession(); return !!data?.session && isAdmin(data.session.user);
   }
 
-  function currentServices() {
+  async function loadConfig() { currentConfig = await fetchFullConfig(); syncSidebarLogo(); }
+
+  async function restoreSession() {
+    if (!sb) { showLogin('Supabase não carregou. Verifique a conexão e recarregue.'); return; }
     try {
-      if (typeof collectServices === 'function') return collectServices();
-    } catch (e) { /* fallback */ }
-    var field = $('fSvc');
-    return field ? parseServiceLines(field.value).map(function (service) {
-      return { name: service.name, description: service.description, image: '', previousImage: '', active: true };
-    }) : [];
+      const { data } = await sb.auth.getSession();
+      if (!data?.session || !isAdmin(data.session.user)) { showLogin(); return; }
+      adminAuthorized = true; await loadConfig(); showApp(); renderSection('overview');
+      if ($('sessionInfo')) $('sessionInfo').textContent = data.session.user.email || 'Sessão administrativa';
+    } catch (error) { showLogin(errorMessage(error, 'Não foi possível restaurar a sessão.')); }
   }
 
-  function activeServices(list) {
-    return (list || []).filter(function (service) { return service.active !== false; });
-  }
-
-  function refreshStats() {
-    var services = currentServices();
-    var serviceCount = activeServices(services).length;
-    if (!services.length) serviceCount = 5; // cinco serviços padrão como proteção
-    setStat('services', serviceCount);
-    setStat('team', qsa('#teamAdmin .cms-row').length);
-    setStat('partners', qsa('#partnersAdmin .cms-row').length);
-    setStat('hotspots', qsa('#hotspotsAdmin .hotspot-row').length);
-    setStat('gallery', countGallery());
-    refreshSiteStatus();
-    injectWhereButtons();
-  }
-
-  function formatDateTime(value) {
-    if (!value) return '';
-    var date = new Date(value);
-    if (isNaN(date.getTime())) return '';
+  async function handleLogin(event) {
+    event.preventDefault(); if (saving) return;
+    const form = event.currentTarget; const message = $('loginMessage'); if (message) message.textContent = '';
+    if (!sb) { if (message) message.textContent = 'Supabase não carregou. Verifique a conexão.'; return; }
+    const email = formValue(form, 'email'); const password = text(form.querySelector('[name="password"]')?.value);
+    if (!email || !password) { if (message) message.textContent = 'Digite e-mail e senha.'; return; }
+    setSaving(form, true); if (message) message.textContent = 'Entrando…';
     try {
-      return date.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
-    } catch (e) {
-      return date.toLocaleString();
-    }
+      const { data, error } = await sb.auth.signInWithPassword({ email, password }); if (error) throw error;
+      if (!isAdmin(data?.user)) { await sb.auth.signOut(); throw new Error('Esta conta não tem permissão de administrador.'); }
+      adminAuthorized = true; await loadConfig(); showApp(); renderSection('overview');
+      if ($('sessionInfo')) $('sessionInfo').textContent = data.user.email || 'Sessão administrativa';
+      if (message) message.textContent = ''; form.reset();
+    } catch (error) { adminAuthorized = false; if (message) message.textContent = errorMessage(error, 'Não foi possível entrar.'); }
+    finally { setSaving(form, false, 'Entrar'); }
   }
 
-  function setStatus(name, value, hint, tone) {
-    var item = document.querySelector('#siteStatus [data-status="' + name + '"]');
-    if (!item) return;
-    var strong = item.querySelector('[data-status-value]');
-    var small = item.querySelector('[data-status-hint]');
-    if (strong) strong.textContent = value;
-    if (small) small.textContent = hint || '';
-    item.classList.remove('is-ok', 'is-warn', 'is-off');
-    if (tone) item.classList.add(tone);
+  async function logout() {
+    if (sb) { try { await sb.auth.signOut(); } catch { /* still clear local UI */ } }
+    showLogin(); $('loginMessage').textContent = ''; $('loginEmail')?.focus();
   }
 
-  function refreshSiteStatus() {
-    var pano = text(getCfg('pano')).trim();
-    var tourEnabled = getCfg('tour360Enabled') !== false;
-    setStatus(
-      'pano',
-      pano ? (tourEnabled ? 'Publicado' : 'Desativado') : 'Sem foto',
-      pano ? (tourEnabled ? 'Tour ativo no site' : 'Foto salva, tour desativado') : 'Envie uma foto equiretangular 2:1',
-      pano && tourEnabled ? 'is-ok' : 'is-warn'
-    );
-
-    var galleryCount = countGallery();
-    setStatus(
-      'gallery',
-      galleryCount + (galleryCount === 1 ? ' foto' : ' fotos'),
-      galleryCount ? 'Publicadas no site' : 'Adicione fotos reais da oficina',
-      galleryCount ? 'is-ok' : 'is-warn'
-    );
-
-    var teamList = Array.isArray(getCfg('team')) ? getCfg('team').filter(function (person) {
-      return person && person.active !== false && (person.name || person.photo);
-    }) : [];
-    var teamCount = teamList.length;
-    setStatus(
-      'team',
-      teamCount + (teamCount === 1 ? ' profissional' : ' profissionais'),
-      teamCount ? 'Publicados no site' : 'Cadastre a equipe real',
-      teamCount ? 'is-ok' : 'is-off'
-    );
-
-    var phone = text(getCfg('phone')).replace(/\D/g, '');
-    var phoneOk = phone.length >= 10 && phone.length <= 13;
-    setStatus(
-      'whatsapp',
-      phoneOk ? 'Configurado' : 'Revisar',
-      phoneOk ? 'Link do WhatsApp ativo' : 'Informe DDD + número em Contatos',
-      phoneOk ? 'is-ok' : 'is-warn'
-    );
-
-    var reviews = text(getCfg('reviewsUrl')).trim();
-    var reviewsOk = /^https?:\/\//i.test(reviews);
-    setStatus(
-      'reviews',
-      reviewsOk ? 'Link ativo' : 'Sem link',
-      reviewsOk ? 'Botão do Google no site' : 'Cole o link real em Avaliações',
-      reviewsOk ? 'is-ok' : 'is-off'
-    );
-
-    var banner = text(getCfg('banner')).trim();
-    setStatus(
-      'banner',
-      banner ? 'Personalizado' : 'Imagem padrão',
-      banner ? 'Imagem enviada pelo painel' : 'Envie um banner em Página inicial',
-      banner ? 'is-ok' : 'is-off'
-    );
-
-    var info = $('sitePublishInfo');
-    var formatted = formatDateTime(window.siteMeta && window.siteMeta.updatedAt);
-    if (info) {
-      info.textContent = formatted
-        ? 'Última publicação confirmada no Supabase: ' + formatted + '.'
-        : 'Última publicação: ainda não confirmada nesta sessão.';
-    }
-  }
-
-  function refreshServicesPreview() {
-    var host = $('servicesPreview');
-    var empty = $('servicesAdminEmpty');
-    var count = $('servicesAdminCount');
-    if (!host) return;
-
-    var services = currentServices();
-    var active = activeServices(services);
-    host.replaceChildren();
-
-    active.forEach(function (service) {
-      var item = document.createElement('li');
-      var name = document.createElement('strong');
-      name.textContent = service.name || 'Serviço sem título';
-      item.appendChild(name);
-      if (service.description) {
-        var description = document.createElement('span');
-        description.textContent = service.description;
-        item.appendChild(description);
-      }
-      if (service.image) {
-        var state = document.createElement('span');
-        state.className = 'svc-preview-image-state';
-        state.textContent = 'Imagem própria';
-        item.appendChild(state);
-      }
-      host.appendChild(item);
-    });
-
-    if (count) count.textContent = String(active.length);
-    if (empty) empty.hidden = services.length > 0;
-  }
-
-  function galleryButton(label, aria, handler) {
-    var button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'gallery-action';
-    button.textContent = label;
-    button.setAttribute('aria-label', aria);
-    button.addEventListener('click', handler);
-    return button;
-  }
-
-  function refreshGallery() {
-    var host = $('galleryPreview');
-    var empty = $('galleryAdminEmpty');
-    if (!host) return;
-
-    var gallery = getCfg('gallery');
-    host.replaceChildren();
-    host.setAttribute('data-gallery-ready', '1');
-
-    var items = (Array.isArray(gallery) ? gallery : []).filter(function (item) {
-      return text(typeof item === 'string' ? item : item && item.url).trim() !== '';
-    });
-
-    function updateEmpty() {
-      var remaining = host.querySelectorAll('figure').length;
-      if (empty) empty.hidden = remaining > 0;
-    }
-
-    items.forEach(function (item, index) {
-      var url = text(typeof item === 'string' ? item : item && item.url).trim();
-      if (!url) return;
-
-      var figure = document.createElement('figure');
-      figure.setAttribute('data-url', url);
-
-      var image = document.createElement('img');
-      image.src = url;
-      image.alt = text(item && item.alt).trim() || 'Foto da galeria';
-      image.loading = 'lazy';
-      image.decoding = 'async';
-      image.addEventListener('error', function () {
-        figure.classList.add('is-broken');
-        image.alt = 'Imagem indisponível. Remova a foto ou envie outra.';
-      });
-      figure.appendChild(image);
-
-      var meta = document.createElement('div');
-      meta.className = 'gallery-meta';
-
-      var alt = document.createElement('input');
-      alt.type = 'text';
-      alt.className = 'gallery-alt';
-      alt.value = text(item && item.alt).trim();
-      alt.placeholder = 'Descrição da foto (opcional)';
-      alt.setAttribute('aria-label', 'Descrição da foto ' + (index + 1));
-      meta.appendChild(alt);
-
-      var actions = document.createElement('div');
-      actions.className = 'gallery-actions';
-
-      actions.appendChild(galleryButton('◀', 'Mover foto ' + (index + 1) + ' para a esquerda', function () {
-        var previous = figure.previousElementSibling;
-        if (previous) host.insertBefore(figure, previous);
-      }));
-      actions.appendChild(galleryButton('▶', 'Mover foto ' + (index + 1) + ' para a direita', function () {
-        var next = figure.nextElementSibling;
-        if (next) host.insertBefore(next, figure);
-      }));
-      var remove = galleryButton('Remover', 'Remover foto ' + (index + 1) + ' da galeria', function () {
-        if (!window.confirm('Remover esta foto da galeria? A remoção será publicada ao salvar.')) return;
-        figure.remove();
-        updateEmpty();
-      });
-      remove.className += ' gallery-remove';
-      actions.appendChild(remove);
-
-      meta.appendChild(actions);
-      figure.appendChild(meta);
-      host.appendChild(figure);
-    });
-
-    updateEmpty();
-  }
-
-  /* ------------------------------------------------------------------------
-     Prévia e validação da foto 360°
-     ------------------------------------------------------------------------ */
-  var panoLocalUrl = '';
-  var panoPreviewToken = 0;
-
-  function formatBytes(bytes) {
-    if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1).replace('.0', '') + ' MB';
-    return Math.max(1, Math.round(bytes / 1024)) + ' kB';
-  }
-
-  function readImageFile(file) {
-    return new Promise(function (resolve, reject) {
-      var objectUrl = URL.createObjectURL(file);
-      var image = new Image();
-      image.onload = function () {
-        var dimensions = { width: image.naturalWidth, height: image.naturalHeight };
-        URL.revokeObjectURL(objectUrl);
-        if (!dimensions.width || !dimensions.height) reject(new Error('A imagem selecionada está vazia ou corrompida.'));
-        else resolve(dimensions);
-      };
-      image.onerror = function () {
-        URL.revokeObjectURL(objectUrl);
-        reject(new Error('Não foi possível abrir a imagem. Use um arquivo JPG, PNG ou WebP válido.'));
-      };
-      image.src = objectUrl;
-    });
-  }
-
-  function imageSizeLabel(dimensions) { return dimensions.width + ' × ' + dimensions.height + ' px'; }
-
-  function sizeInfoFor(input) {
-    var scope = input.closest('label') || input.closest('.admin-field') || input.closest('.cms-row') || input.parentElement;
-    var info = scope ? scope.querySelector('.image-size-info') : null;
-    if (!info) {
-      info = document.createElement('small');
-      info.className = 'image-size-info';
-      if (input.id) info.setAttribute('data-size-for', input.id);
-      input.insertAdjacentElement('afterend', info);
-    }
-    return info;
-  }
-
-  function showImageDimensions(input) {
-    var info = sizeInfoFor(input);
-    var files = input.files ? Array.prototype.slice.call(input.files) : [];
-    if (!files.length) { info.textContent = 'Nenhum arquivo selecionado.'; return; }
-    info.textContent = 'Lendo dimensões exatas…';
-    Promise.all(files.map(function (file) {
-      return readImageFile(file).then(function (d) {
-        return (file.name || 'imagem') + ': ' + imageSizeLabel(d) + ' · ' + formatBytes(file.size);
-      }).catch(function () {
-        return (file.name || 'imagem') + ': não foi possível ler dimensões';
-      });
-    })).then(function (lines) {
-      info.textContent = lines.join('\n');
-    });
-  }
-
-  function setPanoPreview(url, local, file) {
-    var preview = $('panoAdminPreview');
-    var image = $('panoAdminImg');
-    var empty = $('panoAdminEmpty');
-    var state = $('panoAdminState');
-    var info = $('panoAdminInfo');
-    var link = $('panoAdminLink');
-    if (!preview || !image) return;
-
-    var token = ++panoPreviewToken;
-    preview.hidden = false;
-    preview.classList.toggle('is-local', !!local);
-    if (empty) { empty.hidden = true; empty.textContent = 'Nenhuma foto 360° publicada ainda. Envie uma imagem equiretangular 2:1.'; }
-    if (state) state.textContent = local ? 'Nova foto selecionada (ainda não publicada)' : 'Foto publicada';
-    if (info) info.textContent = local ? 'Validando imagem…' : 'Carregando prévia…';
-
-    if (link) {
-      if (!local && /^https?:\/\//i.test(url)) {
-        link.href = url;
-        link.hidden = false;
-      } else {
-        link.removeAttribute('href');
-        link.hidden = true;
-      }
-    }
-
-    image.onload = function () {
-      if (token !== panoPreviewToken) return;
-      var ratio = image.naturalWidth / image.naturalHeight;
-      var details = image.naturalWidth + '×' + image.naturalHeight + ' px · ' + ratio.toFixed(2) + ':1';
-      if (local && file) details += ' · ' + formatBytes(file.size) + ' · será enviada ao salvar';
-      if (info) info.textContent = details;
-    };
-    image.onerror = function () {
-      if (token !== panoPreviewToken) return;
-      preview.hidden = true;
-      if (empty) {
-        empty.hidden = false;
-        empty.textContent = local
-          ? 'Não foi possível ler a imagem selecionada. Escolha outro arquivo JPG, PNG ou WebP.'
-          : 'A foto 360° publicada não pôde ser carregada. Envie novamente pelo painel.';
-      }
-    };
-    image.src = url;
-  }
-
-  function refreshPanoPreview() {
-    var input = $('fPano');
-    var file = input && input.files && input.files[0];
-    if (file) {
-      if (panoLocalUrl) URL.revokeObjectURL(panoLocalUrl);
-      panoLocalUrl = URL.createObjectURL(file);
-      setPanoPreview(panoLocalUrl, true, file);
-      return;
-    }
-
-    if (panoLocalUrl) { URL.revokeObjectURL(panoLocalUrl); panoLocalUrl = ''; }
-    var url = text(getCfg('pano')).trim();
-    var preview = $('panoAdminPreview');
-    var empty = $('panoAdminEmpty');
-    if (!url) {
-      panoPreviewToken += 1;
-      if (preview) preview.hidden = true;
-      if (empty) {
-        empty.hidden = false;
-        empty.textContent = 'Nenhuma foto 360° publicada ainda. Envie uma imagem equiretangular 2:1.';
-      }
-      return;
-    }
-    setPanoPreview(url, false, null);
-  }
-
-  function refreshColors() {
-    var blue = $('fBlue');
-    var yellow = $('fYellow');
-    if (blue) {
-      var blueSwatch = $('blueSwatch');
-      var blueHex = $('blueHex');
-      if (blueSwatch) blueSwatch.style.background = blue.value;
-      if (blueHex) blueHex.textContent = text(blue.value).toUpperCase();
-    }
-    if (yellow) {
-      var yellowSwatch = $('yellowSwatch');
-      var yellowHex = $('yellowHex');
-      if (yellowSwatch) yellowSwatch.style.background = yellow.value;
-      if (yellowHex) yellowHex.textContent = text(yellow.value).toUpperCase();
-    }
-  }
-
-  function setBrandPreview(kind, url, file) {
-    var card = $(kind + 'AdminPreview');
-    var image = $(kind + 'AdminImg');
-    var state = $(kind + 'AdminState');
-    var info = $(kind + 'AdminInfo');
-    if (!card || !image) return;
-
-    if (brandObjectUrls[kind]) {
-      URL.revokeObjectURL(brandObjectUrls[kind]);
-      brandObjectUrls[kind] = '';
-    }
-
-    var src = '';
-    if (file) {
-      try {
-        brandObjectUrls[kind] = URL.createObjectURL(file);
-        src = brandObjectUrls[kind];
-      } catch (e) { src = ''; }
-    }
-    if (!src) src = text(url).trim();
-
-    if (!src) {
-      card.hidden = true;
-      card.classList.remove('is-broken');
-      image.removeAttribute('src');
-      if (state) state.textContent = kind === 'logo' ? 'Logo publicado' : 'Banner publicado';
-      if (info) info.textContent = '';
-      return;
-    }
-
-    card.hidden = false;
-    card.classList.remove('is-broken');
-    image.onload = function () { card.classList.remove('is-broken'); };
-    image.onerror = function () {
-      card.classList.add('is-broken');
-      if (info) info.textContent = 'Imagem indisponível. Verifique a URL ou envie outro arquivo.';
-    };
-    image.src = src;
-    if (state) state.textContent = file ? 'Prévia do arquivo selecionado' : (kind === 'logo' ? 'Logo publicado' : 'Banner publicado');
-    if (info) info.textContent = file ? file.name : 'URL publicada no site';
-  }
-
-  function refreshBrandPreviews() {
-    var logoInput = $('fLogo');
-    var logoFile = logoInput && logoInput.files && logoInput.files[0];
-    setBrandPreview('logo', getCfg('logo'), logoFile);
-
-    var bannerInput = $('fBanner');
-    var bannerFile = bannerInput && bannerInput.files && bannerInput.files[0];
-    var noBanner = $('fNoBanner') && $('fNoBanner').checked;
-    setBrandPreview('banner', noBanner ? '' : getCfg('banner'), noBanner ? null : bannerFile);
-  }
-
-  function refreshContactLinks() {
-    var phone = text($('fPhone') && $('fPhone').value).replace(/\D/g, '');
-    var wa = $('waTestLink');
-    if (wa) {
-      if (phone.length >= 10) {
-        wa.href = 'https://wa.me/' + phone;
-        wa.hidden = false;
-      } else {
-        wa.removeAttribute('href');
-        wa.hidden = true;
-      }
-    }
-
-    var query = text($('fAdrMap') && $('fAdrMap').value).trim();
-    var map = $('mapTestLink');
-    if (map) {
-      if (query) {
-        map.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(query);
-        map.hidden = false;
-      } else {
-        map.removeAttribute('href');
-        map.hidden = true;
-      }
-    }
-
-    var review = text($('fReviews') && $('fReviews').value).trim();
-    var reviewLink = $('reviewsTestLink');
-    if (reviewLink) {
-      if (/^https?:\/\//i.test(review)) {
-        reviewLink.href = review;
-        reviewLink.hidden = false;
-      } else {
-        reviewLink.removeAttribute('href');
-        reviewLink.hidden = true;
-      }
-    }
-  }
-
-  function refreshEmptyStates() {
-    var teamAdminEmpty = $('teamAdminEmpty');
-    var partnersAdminEmpty = $('partnersAdminEmpty');
-    var hotspotsAdminEmpty = $('hotspotsAdminEmpty');
-    if (teamAdminEmpty) teamAdminEmpty.hidden = qsa('#teamAdmin .cms-row').length > 0;
-    if (partnersAdminEmpty) partnersAdminEmpty.hidden = qsa('#partnersAdmin .cms-row').length > 0;
-    if (hotspotsAdminEmpty) hotspotsAdminEmpty.hidden = qsa('#hotspotsAdmin .hotspot-row').length > 0;
-  }
-
-  var SITE_MAP = [
-    { name: 'Cabeçalho', page: 'index.html', target: 'cabecalho', module: 'inicio', note: 'Nome, logo e acesso da marca.' },
-    { name: 'Banner principal', page: 'index.html', target: 'conteudo', module: 'inicio', note: 'Imagem, título, texto e botão.' },
-    { name: 'Sobre a empresa', page: 'index.html', target: 'intro', module: 'configuracoes', note: 'Rótulo, título e texto da apresentação.' },
-    { name: 'Serviços', page: 'index.html', target: 'servicos', module: 'servicos', note: 'Cards individuais com imagem, ordem e estado.' },
-    { name: 'Equipe', page: 'index.html', target: 'equipe', module: 'equipe', note: 'Profissionais reais e fotos.' },
-    { name: 'Avaliações', page: 'index.html', target: 'avaliacoes', module: 'avaliacoes', note: 'Link real do Google.' },
-    { name: 'Parceiros', page: 'index.html', target: 'parceiros', module: 'parceiros', note: 'Logos e marquee.' },
-    { name: 'Galeria', page: 'galeria.html', target: '', module: 'galeria', note: 'Fotos publicadas.' },
-    { name: 'Tour 360°', page: 'index.html', target: 'visita360', module: 'tour360', note: 'Panorama e hotspots.' },
-    { name: 'Contato', page: 'index.html', target: 'contato', module: 'contatos', note: 'WhatsApp, rodapé e canais.' },
-    { name: 'Localização', page: 'index.html', target: 'localizacao', module: 'contatos', note: 'Endereço e mapa.' },
-    { name: 'Rodapé', page: 'index.html', target: 'contato', module: 'contatos', note: 'Texto, contato e redes.' },
-    { name: 'GERENCIAR TUDO', page: 'index.html', target: '', module: 'conteudo', note: 'Textos, imagens, navegação, rodapé, rascunho, cancelar, versões.' }
-  ];
-
-  function publicPageForModule(module) {
-    if (module === 'galeria') return 'galeria.html';
-    if (module === 'avaliacoes') return 'index.html';
-    if (module === 'servicos') return 'index.html';
-    return 'index.html';
-  }
-
-  function publicTargetFor(fieldId, module) {
-    fieldId = fieldId || '';
-    if (fieldId === 'fName' || fieldId === 'fLogo' || fieldId === 'fBlue' || fieldId === 'fYellow') return 'cabecalho';
-    if (fieldId === 'fFoot' || fieldId === 'fInsta') return 'contato';
-    if (fieldId === 'fPhone') return 'contato';
-    if (fieldId === 'fAdrB' || fieldId === 'fAdrT' || fieldId === 'fAdrMap' || fieldId === 'fAdr') return 'localizacao';
-    if (fieldId === 'fReviews') return 'avaliacoes';
-    if (fieldId === 'fSvc' || fieldId.indexOf('svc-') === 0) return 'servicos';
-    if (fieldId === 'fSK' || fieldId === 'fST' || fieldId === 'fSX' || fieldId === 'secServices') return 'servicos';
-    if (fieldId === 'fIK' || fieldId === 'fIT' || fieldId === 'fIX' || fieldId === 'secIntro') return 'intro';
-    if (fieldId === 'fStK' || fieldId === 'fStT' || fieldId === 'fStX' || fieldId === 'secStory') return 'processo';
-    if (fieldId === 'fSpK' || fieldId === 'fSpT' || fieldId === 'fSpX' || fieldId === 'secSpace') return 'tour';
-    if (fieldId === 'fRvK' || fieldId === 'fRvT' || fieldId === 'fRvX' || fieldId === 'secReviews') return 'avaliacoes';
-    if (fieldId === 'fLcK' || fieldId === 'fLcT' || fieldId === 'secLocation') return 'localizacao';
-    if (fieldId === 'fCtaK' || fieldId === 'fCtaT' || fieldId === 'fCtaX' || fieldId === 'fCtaBtn' || fieldId === 'secCta') return 'cta';
-    if (fieldId === 'fTeamK' || fieldId === 'fTeamT' || fieldId === 'fTeamX' || fieldId === 'secTeam') return 'equipe';
-    if (fieldId === 'fPartnersK' || fieldId === 'fPartnersT' || fieldId === 'fPartnersX' || fieldId === 'secPartners') return 'parceiros';
-    if (fieldId === 'fPano' || fieldId.indexOf('fT360') === 0 || fieldId === 't360Enabled' || fieldId === 't360ShowHotspots' || fieldId === 'secTour360') return 'visita360';
-    if (fieldId === 'fSeoTitle' || fieldId === 'fSeoDesc') return '';
-    if (module === 'galeria') return '';
-    if (module === 'equipe') return 'equipe';
-    if (module === 'parceiros') return 'parceiros';
-    if (module === 'avaliacoes') return 'avaliacoes';
-    if (module === 'contatos') return 'contato';
-    if (module === 'inicio') return 'conteudo';
-    if (module === 'servicos') return 'servicos';
-    if (module === 'aparencia') return 'cabecalho';
-    if (module === 'tour360') return 'visita360';
-    if (module === 'configuracoes') return 'conteudo';
-    return '';
-  }
-
-  function publicSectionFor(module, target) {
-    if (target === 'cabecalho') return 'Cabeçalho';
-    if (target === 'conteudo') return 'Banner principal';
-    if (target === 'intro') return 'Sobre a empresa';
-    if (target === 'servicos') return 'Serviços';
-    if (target === 'processo') return 'Processo';
-    if (target === 'tour') return 'Espaço';
-    if (target === 'avaliacoes') return 'Avaliações';
-    if (target === 'localizacao') return 'Localização';
-    if (target === 'cta') return 'CTA final';
-    if (target === 'equipe') return 'Equipe';
-    if (target === 'parceiros') return 'Parceiros';
-    if (target === 'visita360') return 'Tour 360°';
-    if (target === 'contato') return 'Contato / Rodapé';
-    if (module === 'galeria') return 'Galeria';
-    return META[module] ? META[module].title : module;
-  }
-
-  function renderSiteMap() {
-    var host = $('siteMapList'); if (!host) return;
-    host.replaceChildren();
-    SITE_MAP.forEach(function (item) {
-      var card = document.createElement('article');
-      card.className = 'site-map-item';
-      var title = document.createElement('h6'); title.textContent = item.name;
-      var meta = document.createElement('span'); meta.textContent = item.note;
-      var actions = document.createElement('div'); actions.className = 'site-map-actions';
-      var view = document.createElement('button'); view.type = 'button'; view.className = 'btn admin-btn-ghost'; view.textContent = 'VISUALIZAR NO SITE';
-      view.addEventListener('click', function () { openPublicTarget(item.page, item.target); });
-      var edit = document.createElement('button'); edit.type = 'button'; edit.className = 'btn admin-btn-primary'; edit.textContent = 'EDITAR ESTA SEÇÃO';
-      edit.addEventListener('click', function () { setActive(item.module); });
-      var where = document.createElement('small'); where.textContent = 'ADM → ' + (META[item.module] ? META[item.module].title : item.module);
-      actions.append(view, edit);
-      card.append(title, meta, where, actions);
-      host.appendChild(card);
-    });
-  }
-
-  function editableElementFor(trigger) {
-    var id = trigger.getAttribute('data-where-for');
-    if (id) {
-      var byId = document.getElementById(id);
-      if (byId) return byId;
-      var row = trigger.closest ? trigger.closest('.svc-row, .cms-row, .hotspot-row') : null;
-      if (row) {
-        var byClass = row.querySelector('.' + id);
-        if (byClass) return byClass;
-      }
-    }
-    return trigger;
-  }
-
-  function labelText(el, trigger) {
-    var id = el && el.id;
-    var label = id ? document.querySelector('label[for="' + id + '"]') : null;
-    if (!label && el && el.closest) label = el.closest('label');
-    if (label) {
-      var copy = label.cloneNode(true);
-      var btn = copy.querySelector('.where-toggle'); if (btn) btn.remove();
-      var value = copy.textContent.trim();
-      if (value) return value;
-    }
-    if (el && el.classList) {
-      if (el.classList.contains('svc-name')) return 'Título do serviço';
-      if (el.classList.contains('svc-desc')) return 'Descrição do serviço';
-      if (el.classList.contains('svc-active')) return 'Ativar serviço';
-      if (el.classList.contains('svc-image')) return 'Imagem do serviço';
-      if (el.classList.contains('svc-photo-file') || el.classList.contains('svc-detail-file')) return 'Enviar nova imagem';
-      if (el.classList.contains('svc-previous-image')) return 'Imagem anterior';
-    }
-    if (el && el.parentElement) {
-      var siblingLabel = el.parentElement.querySelector('label');
-      if (siblingLabel && siblingLabel.textContent.trim()) return siblingLabel.textContent.trim();
-    }
-    if (el && el.getAttribute && el.getAttribute('aria-label')) return el.getAttribute('aria-label');
-    if (el && el.getAttribute && el.getAttribute('placeholder')) return el.getAttribute('placeholder');
-    if (id) return id;
-    var row = trigger && trigger.closest ? trigger.closest('.svc-row,.cms-row,.hotspot-row') : null;
-    if (row) {
-      var name = row.querySelector('.svc-name,.tm-name,.pt-name,.hs-title');
-      if (name && name.value.trim()) return name.value.trim();
-    }
-    return 'Configuração';
-  }
-
-  function fieldValuePreview(el) {
-    if (!el) return '';
-    if (el.type === 'password') return '••••••';
-    if (el.type === 'file') {
-      var files = el.files ? Array.prototype.slice.call(el.files) : [];
-      return files.length ? files.map(function (f) { return f.name + ' (' + formatBytes(f.size) + ')'; }).join(', ') : 'Nenhum arquivo selecionado.';
-    }
-    if (el.type === 'checkbox') return el.checked ? 'Ativado' : 'Desativado';
-    if (el.tagName === 'SELECT') { var opt = el.options[el.selectedIndex]; return opt ? opt.textContent : ''; }
-    return text(el.value).trim() || 'Campo vazio.';
-  }
-
-  function whereInfoFor(trigger) {
-    var el = editableElementFor(trigger);
-    var section = el.closest ? el.closest('.admin-module') : null;
-    var module = section ? section.getAttribute('data-module') : (trigger.closest('.admin-module') ? trigger.closest('.admin-module').getAttribute('data-module') : 'overview');
-    var fieldId = (el && el.id) || (el && el.className ? String(el.className).split(' ')[0] : '') || trigger.getAttribute('data-where-for') || '';
-    var label = labelText(el, trigger);
-    var target = publicTargetFor(fieldId, module);
-    var page = publicPageForModule(module);
-    if (module === 'galeria') { page = 'galeria.html'; target = ''; }
-    var title = META[module] ? META[module].title : module;
-    return {
-      module: module,
-      label: label,
-      title: title,
-      page: page,
-      target: target,
-      section: publicSectionFor(module, target),
-      path: 'ADM → ' + title + ' → ' + label,
-      value: fieldValuePreview(el),
-      editable: true
-    };
-  }
-
-  function openPublicTarget(page, target) {
-    var url = (page || 'index.html') + (target ? '?highlight=' + encodeURIComponent(target) : '');
-    window.open(url, '_blank', 'noopener');
-  }
-
-  function showWhere(trigger) {
-    var card = $('whereCard'); if (!card) return;
-    var info = whereInfoFor(trigger);
-    $('wherePath').textContent = info.path;
-    $('whereLocation').textContent = 'Página: ' + info.page + ' · Seção: ' + info.section + (info.target ? ' · Identificador: ' + info.target : ' · Sem elemento público específico');
-    $('wherePreview').textContent = info.value;
-    $('whereNote').textContent = info.target ? 'Será destacado temporariamente ao visualizar no site.' : 'Não há elemento público específico; a página abre sem inventar referência.';
-    var view = $('whereView');
-    view.onclick = function () { openPublicTarget(info.page, info.target); };
-    $('whereEdit').onclick = function () { setActive(info.module); if (card.close) card.close(); };
-    $('wherePreviewBtn').onclick = function () { openPublicTarget(info.page, info.target); };
-    $('whereBack').onclick = function () { if (card.close) card.close(); };
-    if (card.showModal) card.showModal(); else card.hidden = false;
-  }
-
-  function injectWhereButtons() {
-    var panel = $('panel'); if (!panel) return;
-    panel.querySelectorAll('.where-toggle[data-where-for]').forEach(function (btn) { btn.remove(); });
-    qsa('#panel input, #panel select, #panel textarea').forEach(function (el) {
-      if (el.type === 'hidden' || el.type === 'button' || el.type === 'submit' || el.type === 'reset' || el.readOnly) return;
-      if (el.id === 'fSvc' || el.id === 'svc-order' || el.closest('#whereCard')) return;
-      if (el.closest('.svc-row') && !el.classList.contains('svc-active')) return; // um botão por serviço
-      var container = el.closest('.admin-field') || el.closest('.admin-check');
-      var row = el.closest('.svc-row, .cms-row, .hotspot-row');
-      if (row) {
-        if (row.querySelector('.where-toggle[data-where-row]')) return;
-        var actions = row.querySelector('.cms-row-actions,.hotspot-row-actions');
-        var btn = makeWhereButton(el.id || (el.className ? String(el.className).split(' ')[0] : 'row'));
-        btn.setAttribute('data-where-row', '1');
-        if (actions) actions.appendChild(btn); else row.appendChild(btn);
-        return;
-      }
-      if (!container) return;
-      if (container.querySelector('.where-toggle')) return;
-      var targetEl = container.querySelector('label') || container;
-      targetEl.insertAdjacentElement('afterend', makeWhereButton(el.id || ''));
-    });
-  }
-
-  function makeWhereButton(forId) {
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'where-toggle';
-    btn.textContent = 'ONDE APARECE NO SITE';
-    btn.title = 'ONDE APARECE NO SITE';
-    btn.setAttribute('data-where-for', forId);
-    btn.setAttribute('data-where-injected', '1');
-    btn.addEventListener('click', function (event) { event.preventDefault(); event.stopPropagation(); showWhere(btn); });
-    return btn;
-  }
-
-  var logoUndoStack = [];
-
-  function snapshotLogoPlacements() {
-    try { return JSON.parse(JSON.stringify(typeof collectLogoPlacements === 'function' ? collectLogoPlacements() : [])); }
-    catch (e) { return []; }
-  }
-
-  function pushLogoUndo() {
-    var snapshot = snapshotLogoPlacements();
-    logoUndoStack.push(snapshot);
-    if (logoUndoStack.length > 50) logoUndoStack.shift();
-    var undo = $('logosUndo'); if (undo) undo.disabled = logoUndoStack.length === 0;
-  }
-
-  function undoLogoPlacements() {
-    if (!logoUndoStack.length) return;
-    var snapshot = logoUndoStack.pop();
-    if (typeof renderLogoPlacementsAdmin === 'function') renderLogoPlacementsAdmin(snapshot);
-    refreshLogoPreviews();
-    var undo = $('logosUndo'); if (undo) undo.disabled = logoUndoStack.length === 0;
-    setMessage('Alteração da logo desfeita. Clique em Salvar alterações para publicar.', 'neutral');
-  }
-
-  function setRowValue(row, selector, value) {
-    var field = row.querySelector(selector);
-    if (field) { field.value = value; field.dispatchEvent(new Event('input', { bubbles: true })); }
-  }
-
-  function refreshLogoPreviews() {
-    qsa('#logoPlacementsAdmin .lp-row').forEach(function (row) {
-      var image = text(row.querySelector('.lp-image').value).trim();
-      var file = row.querySelector('.lp-image-file').files && row.querySelector('.lp-image-file').files[0];
-      var preview = row.querySelector('.lp-preview');
-      var previewImg = row.querySelector('.lp-preview-img');
-      var empty = row.querySelector('.lp-preview-empty');
-      var size = Number(row.querySelector('.lp-size').value) || 100;
-      var maxW = Number(row.querySelector('.lp-width').value) || 240;
-      var maxH = Number(row.querySelector('.lp-height').value) || 120;
-      var margin = Number(row.querySelector('.lp-margin').value) || 0;
-      var spacing = Number(row.querySelector('.lp-spacing').value) || 0;
-      var offsetX = Number(row.querySelector('.lp-offset-x').value) || 0;
-      var offsetY = Number(row.querySelector('.lp-offset-y').value) || 0;
-      var alignX = row.querySelector('.lp-align-x').value;
-      var alignY = row.querySelector('.lp-align-y').value;
-      var position = row.querySelector('.lp-position').value;
-      var scale = size / 100;
-      preview.style.justifyContent = alignX === 'left' ? 'flex-start' : alignX === 'right' ? 'flex-end' : 'center';
-      preview.style.alignItems = alignY === 'top' ? 'flex-start' : alignY === 'bottom' ? 'flex-end' : 'center';
-      preview.style.padding = spacing + 'px';
-      preview.style.margin = margin + 'px';
-      preview.style.setProperty('--lp-preview-size', String(scale));
-      previewImg.style.maxWidth = Math.max(16, maxW * scale) + 'px';
-      previewImg.style.maxHeight = Math.max(16, maxH * scale) + 'px';
-      previewImg.style.transform = 'translate(' + offsetX + 'px,' + offsetY + 'px)';
-      previewImg.draggable = false;
-      preview.hidden = false;
-      var showImage = !!image;
-      if (previewImg) previewImg.hidden = !showImage;
-      if (empty) empty.hidden = showImage;
-      var current = row.querySelector('.lp-preview-label');
-      var localImg = row.querySelector('.lp-local-preview-img');
-      var localUrl = localImg ? (localImg.getAttribute('src') || '') : '';
-      var shownImage = image || localUrl;
-      if (previewImg) {
-        if (shownImage) previewImg.src = shownImage; else previewImg.removeAttribute('src');
-        previewImg.hidden = !showImage && !localUrl;
-      }
-      if (empty) empty.hidden = !!shownImage;
-      if (current) current.textContent = (position === 'custom' ? 'Seção personalizada' : position) + (file ? ' · arquivo local' : '');
-      var customField = row.querySelector('.lp-custom-field');
-      if (customField) customField.hidden = position !== 'custom';
-    });
-  }
-
-  function wireLogoPreviewDrag() {
-    var host = $('logoPlacementsAdmin'); if (!host) return;
-    host.addEventListener('pointerdown', function (event) {
-      var img = event.target.closest('.lp-preview-img'); if (!img) return;
-      var row = img.closest('.lp-row'); if (!row) return;
-      var offsetX = row.querySelector('.lp-offset-x');
-      var offsetY = row.querySelector('.lp-offset-y');
-      pushLogoUndo();
-      var startX = event.clientX, startY = event.clientY;
-      var origX = Number(offsetX.value) || 0, origY = Number(offsetY.value) || 0;
-      img.setPointerCapture && img.setPointerCapture(event.pointerId);
-      event.preventDefault();
-      function move(ev) {
-        offsetX.value = String(Math.round(origX + (ev.clientX - startX)));
-        offsetY.value = String(Math.round(origY + (ev.clientY - startY)));
-        refreshLogoPreviews();
-      }
-      function up() {
-        host.removeEventListener('pointermove', move);
-        host.removeEventListener('pointerup', up);
-        host.removeEventListener('pointercancel', up);
-      }
-      host.addEventListener('pointermove', move);
-      host.addEventListener('pointerup', up);
-      host.addEventListener('pointercancel', up);
-    });
-  }
-
-  function wireLogoPlacementsAdmin() {
-    var host = $('logoPlacementsAdmin'); if (!host || host._logoAdminWired) return;
-    host._logoAdminWired = true;
-    host.addEventListener('input', function (event) { pushLogoUndo(); refreshLogoPreviews(); }, true);
-    host.addEventListener('change', function (event) {
-      pushLogoUndo();
-      if (event.target.closest('.lp-image-file')) { /* preview local abaixo */ }
-      if (event.target.closest('.lp-position')) refreshLogoPreviews();
-      refreshLogoPreviews();
-    }, true);
-    host.addEventListener('change', function (event) {
-      var input = event.target;
-      if (!input || !input.matches || !input.matches('.lp-image-file')) return;
-      var file = input.files && input.files[0]; var row = input.closest('.lp-row'); if (!row) return;
-      var preview = row.querySelector('.lp-local-preview'); var img = row.querySelector('.lp-local-preview-img');
-      if (!file) {
-        if (row._lpLocalUrl) URL.revokeObjectURL(row._lpLocalUrl);
-        row._lpLocalUrl = '';
-        if (preview) preview.hidden = true;
-        if (img) img.removeAttribute('src');
-        refreshLogoPreviews();
-        return;
-      }
-      try {
-        if (row._lpLocalUrl) URL.revokeObjectURL(row._lpLocalUrl);
-        var url = URL.createObjectURL(file);
-        row._lpLocalUrl = url;
-        img.src = url;
-        if (preview) preview.hidden = false;
-        refreshLogoPreviews();
-      } catch (e) { if (preview) preview.hidden = true; }
-    });
-    host.addEventListener('click', function (event) {
-      if (!event.target.closest('.lp-duplicate')) return;
-      var row = event.target.closest('.lp-row'); if (!row) return;
-      pushLogoUndo();
-      var clone = row.cloneNode(true);
-      clone.querySelectorAll('input[type="file"]').forEach(function (f) { f.value = ''; });
-      clone.querySelectorAll('.lp-local-preview').forEach(function (p) { p.hidden = true; });
-      var id = clone.querySelector('.lp-id'); if (id) id.value = 'lp-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
-      host.insertBefore(clone, row.nextSibling);
-      refreshLogoPreviews();
-    });
-    host.addEventListener('click', function (event) { if (event.target.closest('.lp-remove')) pushLogoUndo(); }, true);
-    host.addEventListener('click', function (event) { if (event.target.closest('[data-move]')) pushLogoUndo(); }, true);
-    wireLogoPreviewDrag();
-    document.addEventListener('igor:logos-admin-rendered', refreshLogoPreviews);
-    document.addEventListener('igor:saved', refreshLogoPreviews);
-  }
-
-  /* CMS total: inventário real, texto/imagem, rascunho, cancelar, versões. */
-  var cmsUndoStack = [];
-  var cmsDirty = false;
-
-  function getCfgObj(key) { var v = getCfg(key); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
-
-  function cmsPage(el) { return (location.pathname.split('/').pop() || 'index.html').toLowerCase(); }
-
-  function cmsTextKey(el) {
-    if (el.dataset.cms) return el.dataset.cms;
-    if (el.dataset.cmsText) return el.dataset.cmsText;
-    if (el.id) return cmsPage(el) + '#' + el.id;
-    var key = cmsPage(el) + ':text:' + qsa('*').indexOf(el);
-    if (!el.dataset.cmsKey) el.dataset.cmsKey = key;
-    return el.dataset.cmsKey;
-  }
-
-  function cmsImageKey(el) {
-    if (el.dataset.cmsImage) return el.dataset.cmsImage;
-    if (el.dataset.cmsKey) return el.dataset.cmsKey;
-    if (el.id) return cmsPage(el) + '#' + el.id;
-    var key = cmsPage(el) + ':image:' + qsa('img').indexOf(el);
-    if (!el.dataset.cmsKey) el.dataset.cmsKey = key;
-    return el.dataset.cmsKey;
-  }
-
-  function originalText(el) {
-    if (!el.dataset.cmsOriginalText) el.dataset.cmsOriginalText = el.textContent;
-    return el.dataset.cmsOriginalText;
-  }
-
-  function originalImage(el) {
-    var orig = el.getAttribute('data-cms-original') || el.dataset.cmsOriginal || el.dataset.cmsOriginalSrc || el.getAttribute('src') || '';
-    if (!el.dataset.cmsOriginal) el.dataset.cmsOriginal = orig;
-    if (!el.dataset.cmsOriginalSrc) el.dataset.cmsOriginalSrc = orig;
-    return orig;
-  }
-
-  function markCmsDirty(message) {
-    cmsDirty = true;
-    var node = $('cmsDirty'); if (node) node.textContent = message || 'Alterações não salvas. Salvar publica no Supabase; rascunho salva local; Cancelar restaura.';
-    var undo = $('cmsUndo'); if (undo) undo.disabled = cmsUndoStack.length === 0;
-  }
-
-  function pushCmsUndo() {
-    var snap = JSON.parse(JSON.stringify(getCfgObj('contentOverrides')));
-    var img = JSON.parse(JSON.stringify(getCfgObj('imageOverrides')));
-    cmsUndoStack.push({ contentOverrides: snap, imageOverrides: img });
-    if (cmsUndoStack.length > 50) cmsUndoStack.shift();
-    var undo = $('cmsUndo'); if (undo) undo.disabled = false;
-  }
-
-  function applyCmsLive() { try { if (typeof apply === 'function') apply(); } catch (e) { /* cfg no site */ } }
-
-  function cmsText(el) { return el.textContent.trim(); }
-
-  function renderCmsInventory() {
-    renderCmsTexts(); renderCmsImages(); renderCmsVersions();
-  }
-
-  function renderCmsTexts() {
-    var host = $('cmsTextList'); if (!host) return;
-    host.replaceChildren();
-    var content = getCfgObj('contentOverrides');
-    var nodes = qsa('#panel ~ *', document.body).concat(qsa('main, header, footer, section', document.body)).filter(function (el) { return !el.closest('#panel,#login'); });
-    // Usar document real, não só admin.
-    nodes = qsa('[data-cms], [data-cms-text], h1, h2, h3, h4, p, li, .kicker, .btn', document.body).filter(function (el) { return !el.closest('#panel,#login'); });
-    var seen = {};
-    nodes.forEach(function (el) {
-      var key = cmsTextKey(el); if (seen[key]) return; seen[key] = true;
-      var original = originalText(el); var current = cmsText(el);
-      var override = content[key] && typeof content[key] === 'object' ? (content[key].text || '') : (content[key] || '');
-      var row = document.createElement('div'); row.className = 'cms-total-row'; row.setAttribute('data-cms-row', key);
-      var label = document.createElement('label'); label.textContent = key;
-      var input = document.createElement('input'); input.type = 'text'; input.value = override || current; input.setAttribute('data-cms-text-value', key); input.placeholder = original;
-      var actions = document.createElement('div'); actions.className = 'cms-row-actions';
-      var save = document.createElement('button'); save.type = 'button'; save.className = 'btn'; save.textContent = 'Editar no ADM'; save.setAttribute('data-cms-set-text', key);
-      var restore = document.createElement('button'); restore.type = 'button'; restore.className = 'btn'; restore.textContent = 'Restaurar original'; restore.setAttribute('data-cms-restore-text', key);
-      actions.append(save, restore); row.append(label, input, actions); host.appendChild(row);
-    });
-    if (!host.children.length) host.textContent = 'Nenhum texto editável encontrado.';
-  }
-
-  function renderCmsImages() {
-    var host = $('cmsImageList'); if (!host) return;
-    host.replaceChildren();
-    var map = getCfgObj('imageOverrides');
-    qsa('img', document.body).forEach(function (img) {
-      if (img.closest('#panel,#login')) return;
-      var key = cmsImageKey(img); var original = originalImage(img); var src = img.getAttribute('src') || '';
-      var o = map[key] || {};
-      var row = document.createElement('div'); row.className = 'cms-total-row'; row.setAttribute('data-cms-row', key);
-      var preview = document.createElement('img'); preview.className = 'cms-thumb'; preview.src = o.src || src; preview.alt = o.alt || img.alt || '';
-      var label = document.createElement('label'); label.textContent = key + ' · ' + (original || src);
-      var srcInput = document.createElement('input'); srcInput.type = 'url'; srcInput.placeholder = 'https://... ou assets/...'; srcInput.value = o.src || src; srcInput.setAttribute('data-cms-image-src', key);
-      var altInput = document.createElement('input'); altInput.type = 'text'; altInput.placeholder = 'alt'; altInput.value = o.alt != null ? o.alt : img.alt; altInput.setAttribute('data-cms-image-alt', key);
-      var actions = document.createElement('div'); actions.className = 'cms-row-actions';
-      var save = document.createElement('button'); save.type = 'button'; save.className = 'btn'; save.textContent = 'Editar no ADM'; save.setAttribute('data-cms-set-image', key);
-      var restore = document.createElement('button'); restore.type = 'button'; restore.className = 'btn'; restore.textContent = 'Restaurar original'; restore.setAttribute('data-cms-restore-image', key);
-      var remove = document.createElement('button'); remove.type = 'button'; remove.className = 'btn'; remove.textContent = 'Remover imagem'; remove.setAttribute('data-cms-remove-image', key);
-      actions.append(save, restore, remove); row.append(preview, label, srcInput, altInput, actions); host.appendChild(row);
-    });
-    if (!host.children.length) host.textContent = 'Nenhuma imagem encontrada.';
-  }
-
-  function renderCmsVersions() {
-    var host = $('cmsVersions'); if (!host) return; host.replaceChildren();
-    var versions = getCfg('versions'); versions = Array.isArray(versions) ? versions : [];
-    versions.forEach(function (v) {
-      var row = document.createElement('div'); row.className = 'cms-total-row';
-      var label = document.createElement('label'); label.textContent = (v.at || v.id) + ' · ' + (v.label || 'Antes da publicação');
-      var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn'; btn.textContent = 'Restaurar versão'; btn.setAttribute('data-cms-restore-version', v.id || '');
-      row.append(label, btn); host.appendChild(row);
-    });
-    if (!versions.length) host.textContent = 'Nenhuma versão anterior ainda.';
-  }
-
-  function setCmsText(key, value) {
-    pushCmsUndo(); var map = JSON.parse(JSON.stringify(getCfgObj('contentOverrides'))); var el = qsa('[data-cms="' + key + '"], [data-cms-text="' + key + '"]').filter(function (x) { return !x.closest('#panel,#login'); })[0];
-    if (!el && key.indexOf('#') !== -1) el = document.getElementById(key.split('#')[1]);
-    var original = el ? originalText(el) : (map[key] && map[key].original) || '';
-    map[key] = { ...(map[key] && typeof map[key] === 'object' ? map[key] : {}), text: value, original };
-    try { cfg.contentOverrides = map; } catch (e) { /* cfg */ }
-    applyCmsLive(); markCmsDirty(); renderCmsInventory();
-  }
-
-  function restoreCmsText(key) {
-    pushCmsUndo(); var map = JSON.parse(JSON.stringify(getCfgObj('contentOverrides'))); delete map[key]; try { cfg.contentOverrides = map; } catch (e) { /* cfg */ } applyCmsLive(); markCmsDirty(); renderCmsInventory();
-  }
-
-  function setCmsImage(key, src, alt) {
-    pushCmsUndo(); var map = JSON.parse(JSON.stringify(getCfgObj('imageOverrides'))); var img = qsa('img').filter(function (x) { return cmsImageKey(x) === key; })[0];
-    var original = img ? originalImage(img) : ((map[key] && map[key].original) || '');
-    if (src && !(/^https?:\/\//i.test(src) || src.indexOf('/') === 0 || src.indexOf('assets/') === 0)) { setMessage('Imagem: use https, / ou assets/; formatos reais; não cria referência inválida.', 'error'); return; }
-    map[key] = { ...(map[key] && typeof map[key] === 'object' ? map[key] : {}), src: src || '', alt: alt != null ? alt : (img ? img.alt : ''), original, hidden: false };
-    try { cfg.imageOverrides = map; } catch (e) { /* cfg */ } applyCmsLive(); markCmsDirty(); renderCmsInventory();
-  }
-
-  function restoreCmsImage(key) {
-    pushCmsUndo(); var map = JSON.parse(JSON.stringify(getCfgObj('imageOverrides'))); delete map[key]; try { cfg.imageOverrides = map; } catch (e) { /* cfg */ } applyCmsLive(); markCmsDirty(); renderCmsInventory();
-  }
-
-  function removeCmsImage(key) {
-    if (!window.confirm('Remover esta imagem? Pode restaurar original depois. Salvar publica.')) return;
-    pushCmsUndo(); var map = JSON.parse(JSON.stringify(getCfgObj('imageOverrides'))); map[key] = { ...(map[key] || {}), src: '', hidden: true }; try { cfg.imageOverrides = map; } catch (e) { /* cfg */ } applyCmsLive(); markCmsDirty(); renderCmsInventory();
-  }
-
-  function undoCms() {
-    var snap = cmsUndoStack.pop(); if (!snap) return;
-    try { cfg.contentOverrides = snap.contentOverrides; cfg.imageOverrides = snap.imageOverrides; } catch (e) { /* cfg */ }
-    applyCmsLive(); markCmsDirty('Desfazer aplicado localmente; salvar publica.'); renderCmsInventory();
-    var undo = $('cmsUndo'); if (undo) undo.disabled = cmsUndoStack.length === 0;
-  }
-
-  function saveCmsDraft() {
-    try { localStorage.setItem('igor-cms-draft', JSON.stringify(cfg)); } catch (e) { setMessage('Não foi possível salvar rascunho local.', 'error'); return; }
-    markCmsDirty('Rascunho local salvo. Nada publicado no Supabase. Pré-visualizar abre ?cmsPreview=1.');
-  }
-
-  function cancelCms() {
-    try { localStorage.removeItem('igor-cms-draft'); } catch (e) { /* ignore */ }
-    if (typeof window.restoreCmsDraft === 'function') { window.restoreCmsDraft().then(renderCmsInventory); }
-    cmsDirty = false; var node = $('cmsDirty'); if (node) node.textContent = 'Cancelado. Dados publicados restaurados.';
-  }
-
-  function previewCms() {
-    try { localStorage.setItem('igor-cms-draft', JSON.stringify(cfg)); } catch (e) { /* ignore */ }
-    window.open('index.html?cmsPreview=1', '_blank', 'noopener');
-  }
-
-  function wireCmsTotal() {
-    document.addEventListener('click', function (event) {
-      var setT = event.target.closest('[data-cms-set-text]'); var resT = event.target.closest('[data-cms-restore-text]');
-      var setI = event.target.closest('[data-cms-set-image]'); var resI = event.target.closest('[data-cms-restore-image]'); var remI = event.target.closest('[data-cms-remove-image]');
-      var resV = event.target.closest('[data-cms-restore-version]');
-      if (setT) { var key = setT.getAttribute('data-cms-set-text'); var input = document.querySelector('[data-cms-text-value="' + key + '"]'); setCmsText(key, input ? input.value : ''); event.preventDefault(); }
-      if (resT) { restoreCmsText(resT.getAttribute('data-cms-restore-text')); event.preventDefault(); }
-      if (setI) { var ikey = setI.getAttribute('data-cms-set-image'); var src = document.querySelector('[data-cms-image-src="' + ikey + '"]'); var alt = document.querySelector('[data-cms-image-alt="' + ikey + '"]'); setCmsImage(ikey, src ? src.value : '', alt ? alt.value : ''); event.preventDefault(); }
-      if (resI) { restoreCmsImage(resI.getAttribute('data-cms-restore-image')); event.preventDefault(); }
-      if (remI) { removeCmsImage(remI.getAttribute('data-cms-remove-image')); event.preventDefault(); }
-      if (resV) { if (typeof window.restoreCmsVersion === 'function') window.restoreCmsVersion(resV.getAttribute('data-cms-restore-version')); renderCmsInventory(); event.preventDefault(); }
-    });
-    var saveDraft = $('cmsSaveDraft'); if (saveDraft) saveDraft.addEventListener('click', saveCmsDraft);
-    var publish = $('cmsPublish'); if (publish) publish.addEventListener('click', function () { var s = $('save'); if (s) s.click(); });
-    var preview = $('cmsPreview'); if (preview) preview.addEventListener('click', previewCms);
-    var cancel = $('cmsCancel'); if (cancel) cancel.addEventListener('click', cancelCms);
-    var undo = $('cmsUndo'); if (undo) undo.addEventListener('click', undoCms);
-    document.addEventListener('igor:saved', renderCmsInventory); document.addEventListener('igor:cms-restored', renderCmsInventory); document.addEventListener('igor:cms-cancelled', renderCmsInventory);
-    document.addEventListener('igor:saved', function () { cmsDirty = false; var node = $('cmsDirty'); if (node) node.textContent = 'Salvo no Supabase.'; });
-    window.addEventListener('beforeunload', function (e) { if (!cmsDirty) return; e.preventDefault(); e.returnValue = ''; });
-  }
-
-  function refreshAll() {
-    refreshStats();
-    refreshServicesPreview();
-    refreshGallery();
-    refreshPanoPreview();
-    refreshBrandPreviews();
-    refreshColors();
-    refreshContactLinks();
-    refreshEmptyStates();
-    renderSiteMap();
-    renderLogoPlacementsAdmin(getCfg('logoPlacements'));
-    renderCmsInventory();
-    injectWhereButtons();
-  }
-
-  function resetColors() {
-    var blue = $('fBlue');
-    var yellow = $('fYellow');
-    if (blue) blue.value = '#0b2035';
-    if (yellow) yellow.value = '#f2a51a';
-    refreshColors();
-    setMessage('Cores padrão da marca restauradas no formulário. Clique em Salvar alterações para publicar.', 'neutral');
-  }
-
-  function exportBackup() {
-    var snapshot;
-    try {
-      snapshot = JSON.parse(JSON.stringify(typeof cfg !== 'undefined' && cfg ? cfg : {}));
-    } catch (e) {
-      setMessage('Não foi possível montar o backup da configuração.', 'error');
-      return;
-    }
-
-    var payload = {
-      app: 'Igor Auto Elétrica CMS',
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      updatedAt: (window.siteMeta && window.siteMeta.updatedAt) || '',
-      config: snapshot
-    };
-    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    var url = URL.createObjectURL(blob);
-    var link = document.createElement('a');
-    var now = new Date();
-    var stamp = now.getFullYear() + '-' +
-      String(now.getMonth() + 1).padStart(2, '0') + '-' +
-      String(now.getDate()).padStart(2, '0');
-    link.href = url;
-    link.download = 'igor-auto-config-' + stamp + '.json';
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
-
-    var info = $('exportInfo');
-    if (info) {
-      info.textContent = 'Backup gerado em ' + new Date().toLocaleString('pt-BR') +
-        '. Inclui ' + (snapshot.gallery ? snapshot.gallery.length : 0) + ' foto(s) da galeria e ' +
-        (snapshot.team ? snapshot.team.length : 0) + ' profissional(is).';
-    }
-    setMessage('Backup da configuração gerado. O download foi iniciado pelo navegador.', 'success');
-  }
-
-  /* ------------------------------------------------------------------------
-     Mensagens e validação (sem alterar o salvamento existente)
-     ------------------------------------------------------------------------ */
-  function setMessage(message, tone) {
-    var msg = $('msg');
-    if (!msg) return;
-    msg.textContent = message;
-    msg.style.color = tone === 'error' ? '#b42318' : (tone === 'success' ? '#0f7a3d' : '');
-    msg.setAttribute('data-tone', tone || 'neutral');
-  }
-
-  function fail(message, fieldId) {
-    setMessage(message, 'error');
-    var target = fieldId ? moduleOfElement(fieldId) : null;
-    if (target) setActive(target, { scroll: false });
-    var field = fieldId ? $(fieldId) : null;
-    if (field) {
-      field.focus();
-      if (field.scrollIntoView) field.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    }
-    return false;
-  }
-
-  function validateForm() {
-    var name = $('fName');
-    if (!name || !name.value.trim()) return fail('Informe o nome da oficina antes de salvar.', 'fName');
-
-    var phone = text($('fPhone') && $('fPhone').value).replace(/\D/g, '');
-    if (phone && (phone.length < 10 || phone.length > 13)) {
-      return fail('O WhatsApp deve ter DDD + número (10 a 13 dígitos). Exemplo: 5584981303652.', 'fPhone');
-    }
-
-    var blue = $('fBlue');
-    var yellow = $('fYellow');
-    if (blue && !/^#[0-9a-f]{6}$/i.test(blue.value)) return fail('Escolha uma cor azul válida.', 'fBlue');
-    if (yellow && !/^#[0-9a-f]{6}$/i.test(yellow.value)) return fail('Escolha uma cor de destaque válida.', 'fYellow');
-
-    var zoomMin = $('fT360ZoomMin');
-    var zoomMax = $('fT360ZoomMax');
-    var min = zoomMin && zoomMin.value !== '' ? Number(zoomMin.value) : 35;
-    var max = zoomMax && zoomMax.value !== '' ? Number(zoomMax.value) : 100;
-    if (!isFinite(min) || !isFinite(max) || !(min < max)) {
-      return fail('No Tour 360°, o zoom mínimo precisa ser menor que o zoom máximo.', 'fT360ZoomMin');
-    }
-
-    var serviceList = currentServices();
-    for (var s = 0; s < serviceList.length; s += 1) {
-      if (!serviceList[s].name) {
-        return fail('O serviço ' + (s + 1) + ' está sem título.', null);
-      }
-    }
-
-    var lpRows = qsa('#logoPlacementsAdmin .lp-row');
-    for (var lp = 0; lp < lpRows.length; lp += 1) {
-      var row = lpRows[lp];
-      var lpImage = row.querySelector('.lp-image').value.trim();
-      var lpFile = row.querySelector('.lp-image-file').files && row.querySelector('.lp-image-file').files[0];
-      if (!lpImage && !lpFile) return fail('Logotipo ' + (lp + 1) + ': envie uma imagem PNG/WebP ou remova a posição.', null);
-      if (row.querySelector('.lp-position').value === 'custom') {
-        var customTarget = row.querySelector('.lp-custom-target').value.trim();
-        var targetExists = false;
-        try { targetExists = !!(typeof logoTarget === 'function' && logoTarget({ position: 'custom', customTarget: customTarget })); } catch (e) { targetExists = false; }
-        if (!targetExists) return fail('Seção personalizada inexistente: informe um ID ou data-section real.', null);
-      }
-    }
-
-    var fileInputs = ['fLogo', 'fHeaderLogo', 'fBanner', 'fPano', 'fGallery'];
-    for (var f = 0; f < fileInputs.length; f += 1) {
-      var input = $(fileInputs[f]);
-      var files = input && input.files ? Array.prototype.slice.call(input.files) : [];
-      for (var g = 0; g < files.length; g += 1) {
-        var fileError = fileValidationError(fileInputs[f], files[g]);
-        if (fileError) return fail(fileError, fileInputs[f]);
-      }
-    }
-
-    var rowFileInputs = qsa('.tm-photo-file, .pt-logo-file, .svc-photo-file, .svc-detail-file, .lp-image-file');
-    for (var r = 0; r < rowFileInputs.length; r += 1) {
-      var rowFiles = rowFileInputs[r].files ? Array.prototype.slice.call(rowFileInputs[r].files) : [];
-      for (var k = 0; k < rowFiles.length; k += 1) {
-        var rowError = fileValidationError('row', rowFiles[k]);
-        if (rowError) return fail(rowError, null);
-      }
-    }
-
-    return true;
-  }
-
-  function wireValidation() {
-    document.addEventListener('click', function (event) {
-      var save = event.target && event.target.closest ? event.target.closest('#save') : null;
-      if (!save) return;
-      if (!validateForm()) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
-    }, true);
-
-    document.addEventListener('click', function (event) {
-      var remove = event.target && event.target.closest ? event.target.closest('.tm-remove, .pt-remove, .hs-remove, .svc-remove, .lp-remove') : null;
-      if (!remove) return;
-      var confirmed = window.confirm('Remover este item? A alteração só será publicada depois de clicar em Salvar alterações.');
-      if (!confirmed) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
-    }, true);
-  }
-
-  function fileValidationError(id, file) {
-    var ext = (text(file.name).split('.').pop() || '').toLowerCase();
-    var allowed = id === 'fPano'
-      ? ['jpg', 'jpeg', 'png', 'webp']
-      : ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'];
-    if (allowed.indexOf(ext) === -1) {
-      return id === 'fPano'
-        ? 'A foto 360° deve ser JPG, PNG ou WebP. Formatos como HEIC e SVG não são exibidos no tour.'
-        : 'Formato não suportado. Selecione apenas arquivos de imagem JPG, PNG, WebP, GIF ou AVIF.';
-    }
-    if (file.size > 25 * 1024 * 1024) {
-      return 'A imagem ' + file.name + ' tem ' + formatBytes(file.size) + ' e ultrapassa o limite de 25 MB.';
-    }
-    return '';
-  }
-
-  function handlePanoSelection(input) {
-    var file = input.files && input.files[0];
-    if (!file) { refreshPanoPreview(); return; }
-
-    var error = fileValidationError('fPano', file);
-    if (error) {
-      input.value = '';
-      setMessage(error, 'error');
-      refreshPanoPreview();
-      return;
-    }
-
-    setMessage('Validando a foto 360°…', 'neutral');
-    readImageFile(file).then(function (dimensions) {
-      if (!input.files || input.files[0] !== file) return;
-      sizeInfoFor(input).textContent = (file.name || 'imagem') + ': ' + imageSizeLabel(dimensions) + ' · ' + formatBytes(file.size);
-      var ratio = dimensions.width / dimensions.height;
-      if (dimensions.width < 1024 || dimensions.height < 512 || Math.abs(ratio - 2) > 0.16) {
-        input.value = '';
-        setMessage('A foto 360° precisa ser equiretangular na proporção 2:1 e ter pelo menos 1024×512 px. A imagem tem ' +
-          dimensions.width + '×' + dimensions.height + ' px (' + ratio.toFixed(2) + ':1).', 'error');
-        refreshPanoPreview();
-        return;
-      }
-      setMessage('Foto 360° validada: ' + dimensions.width + '×' + dimensions.height + ' px (' +
-        ratio.toFixed(2) + ':1). Clique em Salvar alterações para publicar.', 'success');
-      refreshPanoPreview();
-    }).catch(function (readError) {
-      input.value = '';
-      setMessage(readError.message || 'Não foi possível ler a foto 360°.', 'error');
-      refreshPanoPreview();
-    });
-  }
-
-  function wireFileValidation() {
-    ['fLogo', 'fHeaderLogo', 'fBanner', 'fPano', 'fGallery'].forEach(function (id) {
-      var input = $(id);
-      if (!input) return;
-      input.addEventListener('change', function () {
-        var files = Array.prototype.slice.call(input.files || []);
-        if (!files.length) {
-          if (id === 'fPano') refreshPanoPreview();
-          if (id === 'fLogo' || id === 'fBanner') refreshBrandPreviews();
-          return;
-        }
-
-        for (var i = 0; i < files.length; i += 1) {
-          var error = fileValidationError(id, files[i]);
-          if (error) {
-            input.value = '';
-            setMessage(error, 'error');
-            if (id === 'fPano') refreshPanoPreview();
-            if (id === 'fLogo' || id === 'fBanner') refreshBrandPreviews();
-            return;
-          }
-        }
-
-        if (id === 'fLogo' || id === 'fBanner') refreshBrandPreviews();
-        if (id === 'fPano') { handlePanoSelection(input); return; }
-        if (id === 'fGallery') {
-          setMessage(files.length + ' foto(s) selecionada(s). Elas serão somadas às existentes ao salvar.', 'neutral');
-        } else {
-          setMessage('Imagem selecionada. Ela será enviada ao salvar as alterações.', 'neutral');
-        }
-      });
-    });
-
-    ['teamAdmin', 'partnersAdmin', 'servicesAdmin', 'logoPlacementsAdmin'].forEach(function (hostId) {
-      var host = $(hostId);
-      if (!host) return;
-      host.addEventListener('change', function (event) {
-        var input = event.target;
-        if (!input || !input.matches || !input.matches('.tm-photo-file, .pt-logo-file, .svc-photo-file, .svc-detail-file, .lp-image-file')) return;
-        var file = input.files && input.files[0];
-        if (!file) return;
-        var error = fileValidationError('row', file);
-        if (error) {
-          input.value = '';
-          setMessage(error, 'error');
-          return;
-        }
-        setMessage('Imagem selecionada. Ela será enviada ao salvar as alterações.', 'neutral');
-      });
-    });
-  }
-
-  /* ------------------------------------------------------------------------
-     Sessão exibida no cabeçalho (somente leitura)
-     ------------------------------------------------------------------------ */
-  function loadUser() {
-    try {
-      if (typeof supabaseClient === 'undefined' || !supabaseClient || !supabaseClient.auth) return;
-      supabaseClient.auth.getSession().then(function (result) {
-        var user = result && result.data && result.data.session && result.data.session.user;
-        if (!user) return;
-        var label = $('adminUserLabel');
-        var roleLabel = $('adminUserRole');
-        var email = text(user.email).trim();
-        var role = user.app_metadata && user.app_metadata.role;
-        if (label && email) label.textContent = email;
-        if (roleLabel) roleLabel.textContent = role === 'admin' ? 'Administrador · role admin' : 'Sessão Supabase';
-      }).catch(function () { /* mantém o rótulo neutro */ });
-    } catch (e) { /* mantém o rótulo neutro */ }
-  }
-
-  /* ------------------------------------------------------------------------
-     Abertura/fechamento do painel (reage ao site.js, sem alterar a auth)
-     ------------------------------------------------------------------------ */
-  function onPanelVisible() {
-    if (!panel) return;
-    var visible = panel.style.display && panel.style.display !== 'none';
-    if (visible === lastVisible) return;
-    lastVisible = visible;
-
-    if (visible) {
-      document.body.classList.add('adm-open');
-      if (shell) shell.classList.add('is-ready');
-      var saved = storageGet('adm.module');
-      setActive(MODULES.indexOf(saved) !== -1 ? saved : activeModule, { scroll: false });
-      refreshAll();
-      loadUser();
-    } else {
-      document.body.classList.remove('adm-open');
-      closeDrawer();
-      document.title = baseTitle;
-    }
-  }
-
-  /* ------------------------------------------------------------------------
-     Inicialização
-     ------------------------------------------------------------------------ */
   function init() {
-    panel = $('panel');
-    shell = panel && panel.querySelector('.admin-shell');
-    content = $('adminContent');
-    nav = $('adminNav');
-    if (!panel || !shell || !content || !nav) return;
-    if (shell.getAttribute('data-adm-ready') === '1') return;
-    shell.setAttribute('data-adm-ready', '1');
-
-    document.addEventListener('change', function (event) {
-      var input = event.target;
-      if (!input || !input.matches || !input.matches('input[type="file"]')) return;
-      if (!panel.contains(input)) return;
-      showImageDimensions(input);
-    }, true);
-
-    nav.addEventListener('click', function (event) {
-      var button = event.target.closest ? event.target.closest('.admin-nav[data-module]') : null;
-      if (!button) return;
-      setActive(button.getAttribute('data-module'));
-    });
-
-    content.addEventListener('click', function (event) {
-      var shortcut = event.target.closest ? event.target.closest('[data-goto]') : null;
-      if (!shortcut) return;
-      setActive(shortcut.getAttribute('data-goto'));
-    });
-
-    sidebarEl = $('adminSidebar');
-    sidebarToggle = $('adminSidebarToggle');
-    if (sidebarToggle) {
-      sidebarToggle.addEventListener('click', function () {
-        if (isMobileLayout()) {
-          closeDrawer();
-          return;
-        }
-        setCollapsed(!shell.classList.contains('is-collapsed'));
-      });
-    }
-    var collapsed = false;
-    try { collapsed = window.localStorage.getItem('adm.sidebarCollapsed') === '1'; } catch (e) { /* ignore */ }
-    setCollapsed(collapsed);
-    window.addEventListener('resize', syncSidebarMode);
-
-    var menuButton = $('adminMenuBtn');
-    if (menuButton) {
-      menuButton.addEventListener('click', function () {
-        if (shell.classList.contains('drawer-open')) closeDrawer();
-        else openDrawer();
-      });
-    }
-    var backdrop = $('adminBackdrop');
-    if (backdrop) backdrop.addEventListener('click', closeDrawer);
-    document.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape') closeDrawer();
-    });
-
-    var whereClose = $('whereClose');
-    if (whereClose) whereClose.addEventListener('click', function () { var card = $('whereCard'); if (card && card.close) card.close(); });
-
-    var closeButton = $('close');
-    if (closeButton) {
-      closeButton.addEventListener('click', function () {
-        document.body.classList.remove('adm-open');
-        closeDrawer();
-      });
-    }
-
-    var services = $('fSvc');
-    if (services) services.addEventListener('input', function () { refreshServicesPreview(); refreshStats(); });
-    ['fPhone', 'fAdrMap', 'fReviews'].forEach(function (id) {
-      var field = $(id);
-      if (field) field.addEventListener('input', refreshContactLinks);
-    });
-    ['fBlue', 'fYellow'].forEach(function (id) {
-      var field = $(id);
-      if (field) field.addEventListener('input', refreshColors);
-    });
-
-    var resetButton = $('colorsReset');
-    if (resetButton) resetButton.addEventListener('click', resetColors);
-    var exportButton = $('exportConfig');
-    if (exportButton) exportButton.addEventListener('click', exportBackup);
-    var noBanner = $('fNoBanner');
-    if (noBanner) noBanner.addEventListener('change', refreshBrandPreviews);
-
-    wireLogoPlacementsAdmin();
-    wireCmsTotal();
-    var logoAdd = $('logoPlacementAdd');
-    if (logoAdd) logoAdd.addEventListener('click', function () {
-      var host = $('logoPlacementsAdmin'); if (!host || typeof renderLogoPlacementsAdmin !== 'function') return;
-      pushLogoUndo();
-      var current = typeof collectLogoPlacements === 'function' ? collectLogoPlacements() : [];
-      current.push({
-        id: 'lp-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
-        image: '', alt: 'Logotipo', position: 'cabecalho', customTarget: '',
-        size: 100, maxWidth: 240, maxHeight: 120, alignX: 'center', alignY: 'middle',
-        offsetX: 0, offsetY: 0, margin: 8, spacing: 8, showDesktop: true, showMobile: true, active: true
-      });
-      renderLogoPlacementsAdmin(current);
-      refreshLogoPreviews();
-    });
-    var logosUndo = $('logosUndo');
-    if (logosUndo) logosUndo.addEventListener('click', undoLogoPlacements);
-
-    document.addEventListener('igor:saved', function () {
-      refreshAll();
-    });
-
-    ['teamAdd', 'partnerAdd', 'hotspotAdd'].forEach(function (id) {
-      var button = $(id);
-      if (button) button.addEventListener('click', function () { window.setTimeout(refreshEmptyStates, 0); });
-    });
-    ['teamAdmin', 'partnersAdmin', 'hotspotsAdmin'].forEach(function (id) {
-      var host = $(id);
-      if (host) host.addEventListener('click', function () { window.setTimeout(refreshEmptyStates, 0); });
-    });
-
-    var msg = $('msg');
-    if (msg && 'MutationObserver' in window) {
-      var observer = new MutationObserver(function () {
-        var current = text(msg.textContent).trim();
-        var inlineColor = text(msg.style.color).toLowerCase();
-        if (!current) {
-          msg.removeAttribute('data-tone');
-          return;
-        }
-        if (/salvo no supabase/i.test(current) || inlineColor === '#0f7a3d' || inlineColor === 'rgb(15, 122, 61)') {
-          msg.setAttribute('data-tone', 'success');
-        } else if (/não foi possível|erro|falha|informe|precisa|válid/i.test(current) || inlineColor === '#b42318') {
-          msg.setAttribute('data-tone', 'error');
-        } else {
-          msg.setAttribute('data-tone', 'neutral');
-        }
-        if (/salvo no supabase/i.test(current)) refreshAll();
-      });
-      observer.observe(msg, { childList: true, characterData: true, subtree: true });
-    }
-
-    wireValidation();
-    wireFileValidation();
-
-    if ('MutationObserver' in window) {
-      new MutationObserver(onPanelVisible).observe(panel, { attributes: true, attributeFilter: ['style', 'class'] });
-    }
-    onPanelVisible();
+    if (window.supabase?.createClient) sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    $('loginForm')?.addEventListener('submit', handleLogin);
+    $('editorModal')?.addEventListener('submit', handleEditorSubmit);
+    $('editorModal')?.addEventListener('cancel', event => { if (saving) event.preventDefault(); else closeEditor(); });
+    $('editorModal')?.addEventListener('close', () => { /* revocation happens in closeEditor */ });
+    $('editorModal')?.addEventListener('click', event => { if (event.target === $('editorModal') && !saving) closeEditor(); });
+    $('confirmModal')?.addEventListener('cancel', event => { if (saving) event.preventDefault(); });
+    $('confirmModal')?.addEventListener('click', event => { if (event.target === $('confirmModal') && !saving && $('confirmModal').open) $('confirmModal').close(); });
+    document.querySelectorAll('.nav-item[data-section]').forEach(button => button.addEventListener('click', () => renderSection(button.dataset.section)));
+    document.querySelectorAll('[data-goto]')?.forEach?.(button => button.addEventListener('click', () => renderSection(button.dataset.goto))); // dynamic shortcuts handled by delegation below
+    document.addEventListener('click', event => { const shortcut = event.target.closest?.('[data-goto]'); if (shortcut) renderSection(shortcut.dataset.goto); });
+    $('logout')?.addEventListener('click', logout);
+    $('menuToggle')?.addEventListener('click', () => { const app = $('app'); app?.classList.contains('drawer-open') ? closeDrawer() : openDrawer(); });
+    $('backdrop')?.addEventListener('click', closeDrawer);
+    $('sidebarToggle')?.addEventListener('click', toggleCollapsed);
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') closeDrawer(); });
+    window.addEventListener('resize', () => { if (!window.matchMedia('(max-width: 900px)').matches) closeDrawer(); });
+    restoreSession();
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

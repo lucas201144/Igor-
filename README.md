@@ -3,7 +3,8 @@
 Site institucional responsivo da Igor Auto Elétrica, em Parnamirim/RN.
 
 ## Estrutura
-- `index.html`: página inicial e painel administrativo.
+- `index.html`: página inicial pública.
+- `adm.html`: painel administrativo simples e responsivo.
 - `servicos.html`: página independente de serviços.
 - `galeria.html`: carrossel de fotos e acesso à visita 360°.
 - `avaliacoes.html`: abre o link de avaliações do Google configurado no painel.
@@ -15,7 +16,7 @@ Site institucional responsivo da Igor Auto Elétrica, em Parnamirim/RN.
 - `components/`: trechos reutilizáveis de cabeçalho e rodapé para manutenção.
 
 ## Painel administrativo
-Na página inicial, use **Área restrita** e entre com a conta de administrador do Supabase Auth. O painel permite alterar textos, contatos, cores, banner, logo, foto 360°, link de avaliações e adicionar várias fotos à galeria.
+Na página inicial, use **Área restrita** (`adm.html`) e entre com a conta de administrador do Supabase Auth. O painel permite administrar galeria, serviços, equipe, avaliações, parceiros e configurações do site, enviar imagens e publicar ou desativar conteúdo. A autorização exige `user.app_metadata.role === 'admin'`.
 
 Os uploads dependem do bucket público `site-assets` e das políticas de Storage já configuradas no projeto Supabase. A configuração do site é gravada na tabela `site_config` (registro `id = main`). Não coloque chave `service_role` no frontend.
 

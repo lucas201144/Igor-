@@ -1356,3 +1356,13 @@ html[data-motion="off"] .team-card,.team-card:hover{transform:none!important}
 }
 @media(max-width:860px){.logo-placement-slot.lp-mobile-off{display:none!important}}
 @media(min-width:861px){.logo-placement-slot.lp-desktop-off{display:none!important}}
+
+.review-card { overflow: hidden; }
+.review-card .review-image { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.review-card .review-content { padding: clamp(16px, 3vw, 24px); }
+
+a.team-summary-link {
+  display: inline-flex; min-height: 0; padding: 4px 0; border: 0; border-bottom: 1px solid currentColor;
+  background: transparent; color: inherit; box-shadow: none; font-size: .82rem;
+}
+ a.team-summary-link:hover { background: transparent; color: inherit; box-shadow: none; opacity: .75; }

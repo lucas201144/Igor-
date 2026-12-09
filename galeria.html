@@ -143,7 +143,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const items = gallery
       .map(item => typeof item === 'string' ? { url: item } : item)
-      .filter(item => item && item.url);
+      .filter(item => item && item.url && item.active !== false && item.published !== false)
+      .map((item, originalIndex) => ({ ...item, _originalIndex: originalIndex, _order: Number(item.order ?? item.ordenacao ?? originalIndex + 1) || originalIndex + 1 }))
+      .sort((a, b) => a._order - b._order || a._originalIndex - b._originalIndex);
 
     if (!items.length) {
       if (status) status.textContent = '';
@@ -160,7 +162,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       const img = document.createElement('img');
       img.src = item.url;
-      img.alt = item.alt || 'Foto da oficina Igor Auto Elétrica';
+      img.alt = item.alt || item.description || item.name || item.title || 'Foto da oficina Igor Auto Elétrica';
       img.loading = 'lazy';
       img.decoding = 'async';
       img.width = 1200;

@@ -496,7 +496,10 @@ function renderServices(text) {
   host.replaceChildren();
   // Configurações antigas (sem servicesComplete) continuam recebendo os cinco
   // serviços canônicos. Depois que o admin salva a lista, ela é a fonte da verdade.
-  const lines = getPublicServices(text).filter(service => service.active !== false);
+  const lines = getPublicServices(text).filter(service => service.active !== false)
+    .map((service, originalIndex) => ({ service, originalIndex, order: numberOr(service.order ?? service.ordenacao, originalIndex + 1) }))
+    .sort((a, b) => a.order - b.order || a.originalIndex - b.originalIndex)
+    .map(entry => entry.service);
   lines.forEach((service, index) => {
     const name = service.name || 'Serviço';
     const description = service.description || '';
@@ -1904,7 +1907,7 @@ function renderTeam() {
   });
   if (summary && list.length) {
     const a = document.createElement('a');
-    a.className = 'btn team-summary-link';
+    a.className = 'link-arrow team-summary-link';
     a.href = 'equipe.html';
     a.innerHTML = 'Conheça nossa equipe <span aria-hidden="true">↗</span>';
     grid.appendChild(a);
@@ -1956,11 +1959,14 @@ function renderReviews() {
     const text = r.text || r.texto || '';
     const platform = r.platform || r.plataforma || 'Origem não informada';
     const url = String(r.url || r.link || '').trim();
-    card.innerHTML = '<div class="review-head"><strong>' + escapeHtml(name) + '</strong><span>' + escapeHtml(platform) + '</span></div>' +
+    const image = safeImageUrl(r.image || r.photo || r.foto || '');
+    card.innerHTML = (image ? '<img class="review-image" src="' + escapeHtml(image) + '" alt="" loading="lazy" decoding="async">' : '') +
+      '<div class="review-content"><div class="review-head"><strong>' + escapeHtml(name) + '</strong><span>' + escapeHtml(platform) + '</span></div>' +
       (rating ? '<p class="review-rating" aria-label="Nota ' + rating + ' de 5">' + rating + '/5</p>' : '') +
       '<p>' + escapeHtml(text) + '</p>' +
       (r.date || r.data ? '<small>' + escapeHtml(r.date || r.data) + '</small>' : '') +
-      (/^https?:\/\//i.test(url) ? '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener">Ver avaliação original ↗</a>' : '');
+      (/^https?:\/\//i.test(url) ? '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener">Ver avaliação original ↗</a>' : '') + '</div>';
+    if (image) { const img = card.querySelector('img'); if (img) img.onerror = () => { img.style.display = 'none'; }; }
     host.appendChild(card);
   });
   const empty = $('reviewsListEmpty'); if (empty) empty.hidden = list.length > 0;

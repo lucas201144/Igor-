@@ -1,47 +1,59 @@
-# Admin — arquitetura atual
+# Admin — arquitetura simples
 
-O painel é o `#panel` embutido em `index.html`. Não existe um segundo admin.
+Página administrativa: `adm.html`. Não existe outro painel, nem painel escondido em `index.html`.
 
-## Responsabilidades
+## Estrutura
 
-- `admin.js` — interface do painel (UI-only):
-  - navegação entre os 11 módulos (um `<section class="admin-module" data-module="...">` por módulo);
-  - menu em quatro grupos: Principal, Conteúdo, Mídia e Configuração;
-  - título profissional visível em cada módulo e título da aba sincronizado;
-  - sidebar recolhível (desktop) e drawer (mobile);
-  - cabeçalho com módulo atual e e-mail real da sessão;
-  - dashboard com contagens derivadas do CMS e estado do conteúdo;
-  - **MAPA DO SITE** com estrutura real e atalhos;
-  - **ONDE APARECE NO SITE** em toda configuração editável: prévia, página, seção, `VISUALIZAR NO SITE`, `EDITAR ESTA SEÇÃO`, `PRÉ-VISUALIZAR`, `Voltar para edição`;
-  - prévias de serviços, galeria, cores, logo/banner, pano 360° e links de contato;
-  - **GERENCIAR LOGOTIPOS** independente de `cfg.logo`, com `cfg.logoPlacements`, upload PNG/WebP transparente, preview/drag/reorder/duplicate/remove/undo, posições reais, responsividade;
-  - validação de formulário, confirmação de exclusão e mensagens;
-  - restauração de cores e exportação de backup JSON.
-- `../site.js` — continua sendo a camada de dados/autenticação:
-  - `#login`, `#lgGo`, `app_metadata.role === 'admin'`;
-  - `openPanel`, `saveCloudConfig`, `uploadImage`, `apply`, `fields`;
-  - leitura/gravação de `site_config` (`id=main`) e upload em `site-assets`;
-  - serviços estruturados com imagem/previousImage/ordem/active, preservando fallback legado;
-  - logotipos posicionáveis `logoPlacements`, `kind="logo-placement"`, sem tocar `cfg.logo`/parceiros;
-  - evento `igor:saved` após Supabase confirmar; `motion` evento `igor:motion`.
+- `assets/js/admin/admin.js` — autenticação, CRUD, uploads, formulários, modais, mensagens e renderização.
+- `assets/css/admin/admin.css` — visual exclusivo do painel, responsivo.
+- `assets/js/site.js` + `assets/js/cms-public.js` — renderização pública; não contêm uma segunda interface administrativa ativa.
 
-## Serviços
+## Menu
 
-Cada card `.svc-row` tem `svc-name`, `svc-desc`, `svc-image`, `svc-previous-image`, `svc-photo-file`, `svc-active`, ordem e remoção. Upload `kind="service"` usa `site-assets/service`. A troca altera somente aquele serviço. `#fSvc` é mantido sincronizado como campo legado oculto; `cfg.services` pode ser string legada ou array de objetos.
+1. Visão geral
+2. Galeria
+3. Serviços
+4. Equipe
+5. Avaliações
+6. Parceiros
+7. Configurações
+8. Sair
 
-## Regras preservadas
+Sem submenus. A sidebar recolhe no computador e abre como menu compacto no celular.
 
-- Nenhum `service_role` no frontend.
-- Nenhuma concessão automática de admin.
-- Nenhuma mudança de RLS, tabela ou bucket.
-- Nenhum dado, review, profissional ou parceiro inventado.
-- `#save` e `#close` continuam com os mesmos IDs e o mesmo comportamento de `site.js`.
-- 51 IDs de campo originais preservados; IDs adicionados são reais.
+## Dados preservados
 
-## Por que não há 11 arquivos JS
+- Tabela `site_config`, registro `id = 'main'`, coluna `config` (JSON/JSONB); todo o conteúdo desconhecido é lido e devolvido sem apagar chaves.
+- Bucket `site-assets`; uploads não removem arquivos já enviados ao remover registros.
+- Autenticação Supabase existente; exige `user.app_metadata.role === 'admin'`.
+- RLS, permissões, estrutura de dados, URLs públicas e páginas públicas permanecem.
+- Nenhuma informação inventada, `service_role`, `localStorage`, dados fictícios ou persistência paralela.
 
-Os módulos são telas do mesmo formulário (`#cfg` → `site_config`). A gravação é uma só:
-`saveCloudConfig(cfg)` + upload + `apply()`. Separar cada módulo em um JS próprio duplicaria a
-orquestração ou criaria arquivos vazios. A separação real é por responsabilidade:
-`admin.js` (UI) e `site.js` (dados/autenticação), com os módulos definidos como seções
-independentes no HTML.
+## Entidades e campos
+
+- **Galeria:** imagem, nome, descrição, ordem, publicado/desativado.
+- **Serviços:** imagem, nome, descrição, ordem, publicado/desativado. Campos adicionais já existentes são preservados.
+- **Equipe:** foto, nome, cargo, biografia, ordem, status. Campos adicionais já existentes são preservados.
+- **Avaliações:** nome, texto, nota 0–5, imagem opcional, ordem, status. Só conteúdo real; nada é inventado.
+- **Parceiros:** logotipo, nome, link, ordem, status. Campos adicionais já existentes são preservados.
+
+## Configurações
+
+- Identidade: nome, logo, logo do cabeçalho, favicon, cor principal, cor de destaque.
+- Estrutura: visibilidade das seções reais da página inicial.
+- Cabeçalho e navegação: links, ordem, visibilidade, nova aba, botão, link do botão, visibilidade do botão.
+- Contato: WhatsApp, e-mail, Instagram, horários, endereço, localização curta, busca do mapa, rodapé.
+
+Campos já armazenados no Supabase que não fazem parte deste formulário permanecem intactos.
+
+## Formulários
+
+Todos usam o mesmo padrão: campos identificados, upload com prévia, Salvar, Cancelar, confirmação de exclusão, mensagem de sucesso/erro, carregamento, modais para operações simples e validação. Operações só informam sucesso após confirmação do Supabase.
+
+## Testes locais
+
+```bash
+python -m http.server 8123 --bind 127.0.0.1
+```
+
+Abra `http://127.0.0.1:8123/adm.html`. Não é necessário conhecimento técnico no uso normal.

@@ -157,8 +157,20 @@
     })).filter(x => x.label && x.href && x.visible).sort((a, b) => a.order - b.order);
   }
 
+  function applyHeaderCta(cfg) {
+    const el = document.querySelector('.header-cta'); if (!el) return;
+    const label = trim(cfg.headerButtonText); const href = trim(cfg.headerButtonLink);
+    if (label) {
+      const arrow = document.createElement('span'); arrow.textContent = '↗';
+      el.replaceChildren(document.createTextNode(label + ' '), arrow);
+    }
+    if (href) el.href = href;
+    if (cfg.headerButtonVisible === false) el.hidden = true;
+    else if (cfg.headerButtonVisible === true || label || href) el.hidden = false;
+  }
+
   function applyNavigation(cfg) {
-    const items = navItems(cfg); if (!items.length) return;
+    const items = navItems(cfg); if (!items.length) return; // Keep real public links unless a complete replacement list is supplied.
     document.querySelectorAll('.navlinks').forEach(nav => {
       if (nav.closest('#panel,#login')) return;
       [...nav.querySelectorAll('a')].forEach(a => a.remove());
@@ -188,7 +200,14 @@
 
   function applyContacts(cfg) {
     const phone = trim(cfg.phone || cfg.contact?.phone).replace(/\D/g, '');
+    const email = trim(cfg.email || cfg.contact?.email); const insta = trim(cfg.insta).replace(/^@/, '');
+    if (email) { const el = document.querySelector('#contactEmail, [data-contact-email]'); if (el) { setTextSafe(el, email); if (el.tagName === 'A') el.href = 'mailto:' + email; } }
+    if (insta) { const el = document.querySelector('#contactInsta, [data-contact-instagram]'); if (el) { setTextSafe(el, '@' + insta); if (el.tagName === 'A') { el.href = 'https://instagram.com/' + encodeURIComponent(insta); el.target = '_blank'; el.rel = 'noopener'; } } document.querySelectorAll('a[href^="https://instagram.com"],a[href^="https://www.instagram.com"]').forEach(a => { a.href = 'https://instagram.com/' + encodeURIComponent(insta); }); }
+    const address = trim(cfg.address); if (address) { const el = document.querySelector('#contactAddress, [data-contact-address]'); if (el) setTextSafe(el, address); }
+    const addressBrief = trim(cfg.addressBrief); if (addressBrief) { const el = document.querySelector('#contactAddressBrief, [data-contact-address-brief]'); if (el) setTextSafe(el, addressBrief); }
+    const hours = trim(cfg.hours || cfg.contactHours); if (hours) { const el = document.querySelector('#contactHours, [data-contact-hours]'); if (el) setTextSafe(el, hours); }
     if (phone) {
+      const phoneDisplay = document.querySelector('#contactPhone, [data-contact-phone]'); if (phoneDisplay) setTextSafe(phoneDisplay, phone);
       document.querySelectorAll('.floating-wa, a[href^="https://wa.me"], a[href^="tel:"]').forEach(a => {
         if (a.closest('#panel,#login')) return;
         if (a.href.startsWith('https://wa.me') || a.classList.contains('floating-wa')) { a.href = 'https://wa.me/' + phone; a.target = '_blank'; a.rel = 'noopener'; }
@@ -232,7 +251,7 @@
   }
 
   function applyCms(cfg) {
-    applyTextOverrides(cfg); applyImageOverrides(cfg); applyNavigation(cfg); applyFooter(cfg); applyContacts(cfg); applySeo(cfg); renderServiceDetails(cfg);
+    applyTextOverrides(cfg); applyImageOverrides(cfg); applyHeaderCta(cfg); applyNavigation(cfg); applyFooter(cfg); applyContacts(cfg); applySeo(cfg); renderServiceDetails(cfg);
     document.documentElement.dataset.cmsReady = '1';
   }
 

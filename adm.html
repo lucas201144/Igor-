@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b2035">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Painel administrativo · Igor Auto Elétrica</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/admin/admin.css?v=20261209">
+  <link rel="icon" href="data:,">
+</head>
+<body class="admin-page">
+  <a class="skip-link" href="#adminContent">Ir para o conteúdo</a>
+
+  <section id="login" class="login-screen" aria-labelledby="loginTitle">
+    <div class="login-card">
+      <span class="login-mark" aria-hidden="true"><i data-lucide="zap"></i></span>
+      <p class="eyebrow">Igor Auto Elétrica</p>
+      <h1 id="loginTitle">Painel administrativo</h1>
+      <p class="login-intro">Entre com sua conta de administrador para editar o site.</p>
+
+      <form id="loginForm" class="admin-form login-form" novalidate>
+        <div class="field">
+          <label for="loginEmail">E-mail</label>
+          <input id="loginEmail" name="email" type="email" autocomplete="username" required placeholder="voce@empresa.com.br">
+        </div>
+        <div class="field">
+          <label for="loginPassword">Senha</label>
+          <input id="loginPassword" name="password" type="password" autocomplete="current-password" required placeholder="Sua senha">
+        </div>
+        <p id="loginMessage" class="form-message" role="alert" aria-live="polite"></p>
+        <button id="loginSubmit" class="btn btn-primary btn-block" type="submit">
+          <i data-lucide="log-in" aria-hidden="true"></i><span>Entrar</span>
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <div id="app" class="admin-shell" hidden>
+    <button id="backdrop" class="sidebar-backdrop" type="button" aria-label="Fechar menu" tabindex="-1"></button>
+
+    <aside id="sidebar" class="sidebar" aria-label="Menu administrativo">
+      <div class="sidebar-top">
+        <a class="sidebar-brand" href="adm.html" aria-label="Igor Auto Elétrica — painel administrativo">
+          <span class="brand-symbol" aria-hidden="true">
+            <img id="adminLogo" alt="" hidden>
+            <i data-lucide="zap" id="adminLogoIcon"></i>
+          </span>
+          <span class="brand-copy">
+            <strong id="sidebarCompany">Igor Auto Elétrica</strong>
+            <small>Painel administrativo</small>
+          </span>
+        </a>
+        <button id="sidebarToggle" class="icon-button sidebar-collapse" type="button" aria-expanded="true" aria-controls="sidebar" aria-label="Recolher menu">
+          <i data-lucide="panel-left-close" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Seções do painel">
+        <button class="nav-item is-active" type="button" data-section="overview" aria-current="page">
+          <i data-lucide="layout-dashboard" aria-hidden="true"></i><span class="nav-label">Visão geral</span>
+        </button>
+        <button class="nav-item" type="button" data-section="gallery">
+          <i data-lucide="images" aria-hidden="true"></i><span class="nav-label">Galeria</span>
+        </button>
+        <button class="nav-item" type="button" data-section="services">
+          <i data-lucide="wrench" aria-hidden="true"></i><span class="nav-label">Serviços</span>
+        </button>
+        <button class="nav-item" type="button" data-section="team">
+          <i data-lucide="users" aria-hidden="true"></i><span class="nav-label">Equipe</span>
+        </button>
+        <button class="nav-item" type="button" data-section="reviews">
+          <i data-lucide="star" aria-hidden="true"></i><span class="nav-label">Avaliações</span>
+        </button>
+        <button class="nav-item" type="button" data-section="partners">
+          <i data-lucide="handshake" aria-hidden="true"></i><span class="nav-label">Parceiros</span>
+        </button>
+        <button class="nav-item" type="button" data-section="settings">
+          <i data-lucide="settings" aria-hidden="true"></i><span class="nav-label">Configurações</span>
+        </button>
+        <button id="logout" class="nav-item nav-item--logout" type="button">
+          <i data-lucide="log-out" aria-hidden="true"></i><span class="nav-label">Sair</span>
+        </button>
+      </nav>
+
+      <p class="sidebar-session"><span class="status-dot" aria-hidden="true"></span><span id="sessionInfo">Sessão administrativa</span></p>
+    </aside>
+
+    <main class="admin-main">
+      <header class="admin-header">
+        <div class="header-leading">
+          <button id="menuToggle" class="icon-button menu-toggle" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="Abrir menu">
+            <i data-lucide="menu" aria-hidden="true"></i>
+          </button>
+          <div class="header-heading">
+            <p class="eyebrow">Igor Auto Elétrica</p>
+            <h1 id="adminTitle">Visão geral</h1>
+            <p id="adminSubtitle">Gerencie o conteúdo do site.</p>
+          </div>
+        </div>
+        <a id="viewSite" class="btn btn-secondary view-site" href="index.html" target="_blank" rel="noopener">
+          <i data-lucide="external-link" aria-hidden="true"></i><span>Ver site</span>
+        </a>
+      </header>
+
+      <div id="adminContent" class="admin-content" tabindex="-1">
+        <div class="empty-state">Carregando…</div>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="editorModal" class="modal" aria-labelledby="editorTitle"></dialog>
+  <dialog id="confirmModal" class="modal modal--confirm" aria-labelledby="confirmTitle"></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
+  <script src="assets/js/admin/admin.js?v=20261209" defer></script>
+</body>
+</html>
