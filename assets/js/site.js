@@ -1880,7 +1880,9 @@ function renderTeam() {
   if (empty) empty.hidden = list.length > 0;
   items.forEach((t, i) => {
     const card = document.createElement('article');
-    card.className = 'team-card motion-reveal';
+    // renderTeam replaces server-rendered cards after motion.js has scanned the DOM;
+    // these replacements must not retain the hidden initial motion-reveal state.
+    card.className = 'team-card motion-reveal is-visible visible';
     const photo = String(t.photo || t.foto || '').trim();
     const safePhoto = safeImageUrl(photo);
     const name = t.name || t.nome || '';
