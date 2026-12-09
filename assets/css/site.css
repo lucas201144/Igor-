@@ -1361,12 +1361,33 @@ html[data-motion="off"] .team-card,.team-card:hover{transform:none!important}
 .review-card .review-image { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
 .review-card .review-content { padding: clamp(16px, 3vw, 24px); }
 
+.team-section .section-heading {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px clamp(12px, 1.5vw, 18px);
+  margin-bottom: clamp(24px, 3vw, 36px);
+}
+.team-section .section-heading > div { grid-column: 1; grid-row: 1; min-width: 0; }
+.team-section .section-heading > .team-summary-link { grid-column: 2; grid-row: 1; justify-self: end; margin-top: 0; padding: 3px 0; }
+.team-section .section-heading > p { grid-column: 1 / -1; grid-row: 2; margin-top: 2px; padding-top: 4px; }
+.team-section .section-heading h2 { margin-top: 12px; }
+.team-section .kicker { gap: 8px; }
+.team-section .kicker::before { width: 18px; opacity: .58; }
+
 a.team-summary-link {
   display: inline-flex;
   justify-self: start;
+  align-self: start;
+  flex-grow: 0;
+  flex-shrink: 1;
+  flex-basis: auto;
+  position: static;
+  inset: auto;
   width: max-content;
   max-width: 100%;
+  height: auto;
   min-height: 0;
+  max-height: none;
   margin-top: 4px;
   padding: 3px 0;
   border: 0;
@@ -1392,3 +1413,15 @@ a.team-summary-link:hover {
   opacity: 1;
 }
 a.team-summary-link:focus-visible { outline: 2px solid var(--amber); outline-offset: 4px; border-radius: 3px; }
+
+@media(max-width:620px){
+  .team-section .section-heading {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    margin-bottom: clamp(22px, 5vw, 28px);
+  }
+  .team-section .section-heading > div { grid-column: 1; grid-row: auto; }
+  .team-section .section-heading > .team-summary-link { grid-column: 1; grid-row: auto; justify-self: start; }
+  .team-section .section-heading > p { grid-column: 1; grid-row: auto; }
+  .team-section .kicker::before { width: 16px; }
+}

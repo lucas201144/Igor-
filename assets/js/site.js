@@ -1868,6 +1868,8 @@ function starsHTML(n, label) {
 function renderTeam() {
   const grid = $('teamGrid'); const empty = $('teamEmpty');
   if (!grid) return;
+  const section = grid.closest('.team-section');
+  if (section) section.querySelectorAll('.team-summary-link').forEach(link => link.remove());
   const list = (Array.isArray(cfg.team) ? cfg.team : [])
     .filter(t => t && t.active !== false && t.ativo !== false && (t.name || t.nome || t.photo || t.foto))
     .map((t, i) => ({ ...t, _order: numberOr(t.order ?? t.ordenacao ?? i, i) }))
@@ -1910,7 +1912,8 @@ function renderTeam() {
     a.className = 'link-arrow team-summary-link';
     a.href = 'equipe.html';
     a.innerHTML = 'Conheça nossa equipe <span aria-hidden="true">↗</span>';
-    grid.appendChild(a);
+    const heading = section?.querySelector('.section-heading');
+    (heading || grid).appendChild(a);
   }
 }
 
