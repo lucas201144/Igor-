@@ -1371,6 +1371,14 @@ html[data-motion="off"] .team-card,.team-card:hover{transform:none!important}
 .team-section .section-heading > .team-summary-link { grid-column: 2; grid-row: 1; justify-self: end; margin-top: 0; padding: 3px 0; }
 .team-section .section-heading > p { grid-column: 1 / -1; grid-row: 2; margin-top: 2px; padding-top: 4px; }
 .team-section .section-heading h2 { margin-top: 12px; }
+.team-section .team-grid { align-items: start; }
+.team-section .team-card { align-self: start; }
+.team-section .team-photo {
+  aspect-ratio: 4 / 3;
+  min-height: 0;
+  height: auto;
+}
+.team-section .team-photo img { object-fit: cover; object-position: center; }
 .team-section .kicker { gap: 8px; }
 .team-section .kicker::before { width: 18px; opacity: .58; }
 
