@@ -58,6 +58,10 @@
     }
   }
 
+  function excludedCmsElement(el) {
+    return !!el.closest('#adminContent,#panel,#login,.admin-shell,.team-card,.team-photo,.team-modal,.review-card,.review-list,.partner-item,.partners-marquee,.gallery-grid,.gallery-item,.service-card,.service-showcase,.service-detail,.service-detail-media,.logo-placement-slot,.brand-mark,.skip-link,.pano-controls,.tour360-popup,.tour360-hotspots,.lightbox');
+  }
+
   function keyFor(el, type) {
     if (el.dataset.cms) return el.dataset.cms;
     if (el.dataset.cmsKey) return el.dataset.cmsKey;
@@ -65,7 +69,7 @@
     if (el.dataset.cmsImage) return el.dataset.cmsImage;
     if (el.id) return `${page()}#${el.id}`;
     const root = document.body || document.documentElement;
-    const all = [...root.querySelectorAll(type === 'image' ? 'img' : '*')];
+    const all = [...root.querySelectorAll(type === 'image' ? 'img' : '*')].filter(node => !excludedCmsElement(node));
     const idx = all.indexOf(el);
     return `${page()}:${type}:${idx}`;
   }
@@ -80,9 +84,9 @@
     const map = (cfg.contentOverrides && typeof cfg.contentOverrides === 'object' && !Array.isArray(cfg.contentOverrides)) ? cfg.contentOverrides : {};
     // Genérico data-cms, id, e chaves page#id / page:...
     document.querySelectorAll('[data-cms], [data-cms-text], [id], .kicker, h1, h2, h3, h4, h5, h6, p, li, small, .lede, .btn, .link-arrow, .team-summary-link, .team-more, .service-link, .header-cta, .brand-name b, .brand-name small, .admin-test-link, button, a').forEach(el => {
-      if (el.closest('#panel,#login')) return;
+      if (excludedCmsElement(el)) return;
       if (['SCRIPT', 'STYLE', 'IMG', 'INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) return;
-      const keys = [el.dataset.cms, el.dataset.cmsText, el.id, keyFor(el, 'text'), `${page()}#${el.id}`, el.id ? el.id : null].filter(Boolean);
+      const keys = [el.dataset.cms, el.dataset.cmsText, el.dataset.cmsKey, el.id ? `${page()}#${el.id}` : null, el.id, keyFor(el, 'text')].filter(Boolean);
       for (const k of keys) {
         if (map[k] && typeof map[k] === 'object') {
           if (map[k].text != null) { setTextSafe(el, map[k].text); break; }
@@ -103,8 +107,8 @@
   function applyImageOverrides(cfg) {
     const map = (cfg.imageOverrides && typeof cfg.imageOverrides === 'object' && !Array.isArray(cfg.imageOverrides)) ? cfg.imageOverrides : {};
     document.querySelectorAll('img').forEach(img => {
-      if (img.closest('#panel,#login')) return;
-      const keys = [img.dataset.cmsImage, img.dataset.cmsKey, img.dataset.cms, img.id ? `${page()}#${img.id}` : null, img.id, keyFor(img, 'image')].filter(Boolean);
+      if (excludedCmsElement(img)) return;
+      const keys = [img.dataset.cms, img.dataset.cmsImage, img.dataset.cmsKey, img.id ? `${page()}#${img.id}` : null, img.id, keyFor(img, 'image')].filter(Boolean);
       let applied = false;
       for (const k of keys) {
         const o = map[k]; if (!o || typeof o !== 'object') continue;
