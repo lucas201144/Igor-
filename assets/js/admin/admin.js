@@ -101,6 +101,12 @@
     return error?.message || error?.error_description || error?.details || fallback;
   }
 
+  // Opt-in diagnostics. No credentials, session data or private keys are logged.
+  function cmsDebug(stage, key = '', url = '', details = {}) {
+    if (!window.IGOR_CMS_DEBUG) return;
+    console.info('[CMS image]', { stage, key, url, ...details });
+  }
+
   function renderIcons() {
     try { window.lucide?.createIcons(); } catch { /* icons are progressive enhancement */ }
   }
@@ -129,6 +135,7 @@
     const hiddenId = 'f_' + hiddenName;
     const previewId = hiddenId + '_preview';
     const placeholderId = hiddenId + '_placeholder';
+    cmsDebug('renderUploadField', hiddenName, previewValue || value, { originalValue: value });
     return `<div class="upload-field field"><label for="${fileId}">${escapeHtml(label)}</label>
       <input id="${hiddenId}" name="${hiddenName}" type="hidden" value="${escapeHtml(value)}">
       <div class="upload-preview${logo ? ' logo-upload' : ''}">
@@ -166,6 +173,7 @@
       else { targetPreview.removeAttribute('src'); targetPreview.hidden = true; }
     }
     if (targetPlaceholder) targetPlaceholder.hidden = !!url;
+    cmsDebug('preview', root.closest?.('form')?.dataset.key || hiddenName, url);
     const button = clearButton || fieldRoot?.querySelector(`[data-clear-image="${hiddenName}"]`);
     if (button) button.disabled = !url;
   }
@@ -586,7 +594,9 @@
       doc.querySelectorAll('img').forEach(el => {
         if (excludedContent(el)) return;
         const src = el.getAttribute('src') || el.currentSrc || ''; if (!src || src.startsWith('data:')) return;
-        found.push({ kind: 'images', key: contentKey(el, basePage, 'image'), name: contentName(el, 'image'), page, pageLabel: pageLabel(page), section: sectionName(el), type: 'Imagem', purpose: contentPurpose(el, 'image'), current: src, location: `${pageLabel(page)} › ${sectionName(el)}`, alt: el.getAttribute('alt') || '', original: el.dataset.cmsOriginal || src });
+        const key = contentKey(el, basePage, 'image');
+        cmsDebug('scan', key, src, { page, section: sectionName(el), original: el.dataset.cmsOriginal || src });
+        found.push({ kind: 'images', key, name: contentName(el, 'image'), page, pageLabel: pageLabel(page), section: sectionName(el), type: 'Imagem', purpose: contentPurpose(el, 'image'), current: src, location: `${pageLabel(page)} › ${sectionName(el)}`, alt: el.getAttribute('alt') || '', original: el.dataset.cmsOriginal || src });
       });
       return found;
     } catch { return []; } finally { frame.remove(); }
@@ -623,6 +633,7 @@
       groupItems.forEach(item => {
         const location = `<p class="content-location"><span>${escapeHtml(item.page)}</span> · ${escapeHtml(item.section)}</p>`;
         if (item.kind === 'images') {
+          cmsDebug('list', item.key, item.current, { page: item.page, section: item.section, original: item.original });
           const preview = item.current ? `<img src="${escapeHtml(item.current)}" alt="" loading="lazy">` : '<i data-lucide="image" aria-hidden="true"></i>';
           html += `<article class="content-item content-item--image" data-content-key="${escapeHtml(item.key)}"><div class="content-thumb">${preview}</div><div class="content-copy"><div class="content-item-heading"><strong>${escapeHtml(item.name)}</strong><span class="content-type">Imagem</span></div><p class="content-purpose">${escapeHtml(item.purpose)}</p>${location}<small class="content-key">${escapeHtml(item.key)}</small></div><button class="btn btn-secondary btn-sm" type="button" data-content-edit="image" data-key="${escapeHtml(item.key)}"><i data-lucide="image" aria-hidden="true"></i>Trocar imagem</button></article>`;
         } else {
@@ -648,7 +659,13 @@
     content.querySelectorAll('[data-content-mode]').forEach(button => button.addEventListener('click', () => { siteContentMode = button.dataset.contentMode === 'images' ? 'images' : 'texts'; renderSiteContent(); }));
     // Mode changes rescan unless this render already has current inventory; rescan below when empty or explicitly requested.
     content.addEventListener('click', event => { const button = event.target.closest?.('[data-content-edit]'); if (!button) return; const item = siteContentItems.find(entry => entry.key === button.dataset.key && entry.kind === (button.dataset.contentEdit === 'image' ? 'images' : 'texts')); if (item) openSiteContentEditor(item); });
-    try { siteContentItems = await scanSiteContent(); siteContentLoading = false; renderSiteContentList(); }
+    try {
+      if (window.IGOR_CMS_DEBUG) {
+        const persisted = await fetchFullConfig(); const imageOverrides = asObject(persisted.imageOverrides);
+        Object.entries(imageOverrides).forEach(([key, item]) => { const value = asObject(item); cmsDebug('supabase', key, value.src || value.url || value.image || '', { src: value.src, url: value.url, image: value.image, original: value.original, hidden: value.hidden }); });
+      }
+      siteContentItems = await scanSiteContent(); siteContentLoading = false; renderSiteContentList();
+    }
     catch (error) { siteContentLoading = false; siteContentError = errorMessage(error, 'Não foi possível carregar o conteúdo.'); renderSiteContentList(); }
   }
 
@@ -657,6 +674,7 @@
   function openSiteContentEditor(item) {
     const modal = $('editorModal'); if (!modal) return;
     const isImage = item.kind === 'images'; const originalValue = item.current || '';
+    if (isImage) cmsDebug('openEditor', item.key, originalValue, { original: item.original || originalValue, page: item.page, section: item.section });
     const readonly = `<div class="content-meta-grid"><div><small>Nome</small><strong>${escapeHtml(item.name)}</strong></div><div><small>Localização</small><strong>${escapeHtml(item.location)}</strong></div><div><small>Finalidade</small><strong>${escapeHtml(item.purpose)}</strong></div><div><small>Identificador</small><code>${escapeHtml(item.key)}</code></div></div>`;
     const body = isImage
       ? renderUploadField({ fileName: 'imageFile', hiddenName: 'imageValue', label: 'Trocar imagem', value: originalValue, previewValue: originalValue, kind: 'content' }) + `<div class="field"><label for="contentImageAlt">Texto alternativo</label><input id="contentImageAlt" name="alt" value="${escapeHtml(item.alt || item.name)}" placeholder="Descrição da imagem"></div><div class="field"><label>Imagem atual</label><div class="content-current-preview"><img src="${escapeHtml(originalValue)}" alt=""><span>Imagem atualmente publicada</span></div></div>`
@@ -679,16 +697,20 @@
         if (verifiedValue !== value) throw new Error('Erro ao confirmar a gravação: o texto salvo no Supabase não corresponde ao enviado.');
       } else {
         const currentSrc = form.querySelector('[name="imageValue"]')?.value || form.dataset.original || '';
+        const hasNewFile = !!form.querySelector('[name="imageFile"]')?.files?.[0];
+        cmsDebug('submit', key, currentSrc, { hasNewFile, original: form.dataset.original || '' });
         let value;
         try { value = await readImageValue(form, 'imageFile', 'imageValue', 'content'); }
         catch (error) { throw new Error('Erro ao enviar imagem: ' + errorMessage(error)); }
         value = text(value).trim();
+        cmsDebug('uploadComplete', key, value, { hasNewFile, currentSrc });
         if (!value) throw new Error('URL inválida: nenhuma URL definitiva de imagem foi retornada.');
         if (value.startsWith('blob:')) throw new Error('URL inválida: a imagem ainda aponta para uma prévia local temporária.');
         if (value !== currentSrc && value === form.dataset.original && !form.querySelector('[name="imageFile"]')?.files?.[0]) throw new Error('URL inválida: nenhuma imagem nova foi selecionada.');
         const alt = formValue(form, 'alt');
         await persistConfig(config => { const overrides = asObject(config.imageOverrides); const existing = asObject(overrides[key]); config.imageOverrides = { ...overrides, [key]: { ...existing, src: value, url: value, image: value, alt, original: existing.original || currentSrc, hidden: false } }; });
         const savedImage = asObject(asObject(currentConfig.imageOverrides)[key]);
+        cmsDebug('verified', key, savedImage.src || savedImage.url || savedImage.image || '', { src: savedImage.src, url: savedImage.url, image: savedImage.image, original: savedImage.original, hidden: savedImage.hidden });
         if (savedImage.src !== value || savedImage.url !== value || savedImage.image !== value) throw new Error('Erro ao confirmar a gravação: a URL salva no Supabase não corresponde à imagem enviada.');
       }
       closeEditor(); notify('Conteúdo salvo no Supabase. O site público mostrará a alteração.'); await renderSiteContent();
