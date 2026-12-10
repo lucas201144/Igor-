@@ -274,19 +274,16 @@
     await mutator(next);
     const payload = { id: CONFIG_ID, config: next, updated_at: new Date().toISOString() };
     const { error } = await sb.from(CONFIG_TABLE).upsert(payload, { onConflict: 'id' });
-    if (error) throw error;
-
-    // Confirmar a gravação lendo novamente o registro. Não mostrar sucesso
-    // apenas porque o Supabase aceitou a requisição de escrita.
-    const verified = await fetchFullConfig();
+    if (error) throw new Error('Erro ao salvar configuração no Supabase: ' + errorMessage(error));
+    let verified;
+    try { verified = await fetchFullConfig(); }
+    catch (readError) { throw new Error('A gravação foi enviada, mas não foi possível confirmar a gravação: ' + errorMessage(readError)); }
     const stable = value => Array.isArray(value)
       ? value.map(stable)
       : value && typeof value === 'object'
         ? Object.fromEntries(Object.keys(value).sort().map(key => [key, stable(value[key])]))
         : value;
-    if (JSON.stringify(stable(verified)) !== JSON.stringify(stable(next))) {
-      throw new Error('O Supabase não confirmou todos os dados salvos. A alteração não foi considerada concluída.');
-    }
+    if (JSON.stringify(stable(verified)) !== JSON.stringify(stable(next))) throw new Error('O Supabase não confirmou todos os dados salvos. A alteração não foi considerada concluída.');
     currentConfig = verified;
     return verified;
   }
@@ -675,12 +672,24 @@
     const key = form?.dataset.key; if (!key) return; const kind = form.dataset.kind; rootMessage(form, ''); setSaving(form, true); rootMessage(form, 'Salvando no Supabase…');
     try {
       if (kind === 'text') {
-        const value = formValue(form, 'value'); const original = form.dataset.original || ''; if (original && value.trim() === original.trim()) { closeEditor(); return; }
+        const value = formValue(form, 'value'); const original = form.dataset.original || '';
+        if (original && value.trim() === original.trim()) { closeEditor(); return; }
         await persistConfig(config => { const overrides = asObject(config.contentOverrides); config.contentOverrides = { ...overrides, [key]: value }; });
+        const verifiedValue = asObject(currentConfig.contentOverrides)[key];
+        if (verifiedValue !== value) throw new Error('Erro ao confirmar a gravação: o texto salvo no Supabase não corresponde ao enviado.');
       } else {
         const currentSrc = form.querySelector('[name="imageValue"]')?.value || form.dataset.original || '';
-        const value = await readImageValue(form, 'imageFile', 'imageValue', 'content'); const alt = formValue(form, 'alt');
-        await persistConfig(config => { const overrides = asObject(config.imageOverrides); const existing = asObject(overrides[key]); config.imageOverrides = { ...overrides, [key]: { ...existing, src: value, url: value, image: value, alt, original: existing.original || currentSrc, hidden: !value } }; });
+        let value;
+        try { value = await readImageValue(form, 'imageFile', 'imageValue', 'content'); }
+        catch (error) { throw new Error('Erro ao enviar imagem: ' + errorMessage(error)); }
+        value = text(value).trim();
+        if (!value) throw new Error('URL inválida: nenhuma URL definitiva de imagem foi retornada.');
+        if (value.startsWith('blob:')) throw new Error('URL inválida: a imagem ainda aponta para uma prévia local temporária.');
+        if (value !== currentSrc && value === form.dataset.original && !form.querySelector('[name="imageFile"]')?.files?.[0]) throw new Error('URL inválida: nenhuma imagem nova foi selecionada.');
+        const alt = formValue(form, 'alt');
+        await persistConfig(config => { const overrides = asObject(config.imageOverrides); const existing = asObject(overrides[key]); config.imageOverrides = { ...overrides, [key]: { ...existing, src: value, url: value, image: value, alt, original: existing.original || currentSrc, hidden: false } }; });
+        const savedImage = asObject(asObject(currentConfig.imageOverrides)[key]);
+        if (savedImage.src !== value || savedImage.url !== value || savedImage.image !== value) throw new Error('Erro ao confirmar a gravação: a URL salva no Supabase não corresponde à imagem enviada.');
       }
       closeEditor(); notify('Conteúdo salvo no Supabase. O site público mostrará a alteração.'); await renderSiteContent();
     } catch (error) { rootMessage(form, errorMessage(error), 'error'); notify(errorMessage(error), 'error'); } finally { setSaving(form, false); }
