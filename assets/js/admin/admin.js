@@ -275,8 +275,20 @@
     const payload = { id: CONFIG_ID, config: next, updated_at: new Date().toISOString() };
     const { error } = await sb.from(CONFIG_TABLE).upsert(payload, { onConflict: 'id' });
     if (error) throw error;
-    currentConfig = next;
-    return next;
+
+    // Confirmar a gravação lendo novamente o registro. Não mostrar sucesso
+    // apenas porque o Supabase aceitou a requisição de escrita.
+    const verified = await fetchFullConfig();
+    const stable = value => Array.isArray(value)
+      ? value.map(stable)
+      : value && typeof value === 'object'
+        ? Object.fromEntries(Object.keys(value).sort().map(key => [key, stable(value[key])]))
+        : value;
+    if (JSON.stringify(stable(verified)) !== JSON.stringify(stable(next))) {
+      throw new Error('O Supabase não confirmou todos os dados salvos. A alteração não foi considerada concluída.');
+    }
+    currentConfig = verified;
+    return verified;
   }
 
   function itemObject(item) { return item && typeof item === 'object' && !Array.isArray(item) ? item : {}; }
@@ -542,7 +554,7 @@
     if (el.dataset.cmsKey) return el.dataset.cmsKey;
     if (el.id) return `${page}#${el.id}`;
     const root = el.ownerDocument?.body || el.ownerDocument?.documentElement; if (!root) return `${page}:${type}:0`;
-    const all = [...root.querySelectorAll(type === 'image' ? 'img' : '*')]; const index = all.indexOf(el); return `${page}:${type}:${Math.max(0, index)}`;
+    const all = [...root.querySelectorAll(type === 'image' ? 'img' : '*')].filter(node => !excludedContent(node)); const index = all.indexOf(el); return `${page}:${type}:${Math.max(0, index)}`;
   }
 
   function contentPurpose(el, type = 'text') {
