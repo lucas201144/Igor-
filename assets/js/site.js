@@ -633,7 +633,9 @@ function renderLogoPlacements(list) {
   document.querySelectorAll('.logo-placement-slot').forEach(slot => slot.remove());
   logoPlacementList(list).forEach(placement => {
     if (!placement.active) return;
-    if (!placement.image) return; // sem logo não cria slot
+    // Logo do cabeçalho é gerenciada por headerLogo/brand-mark (fluxo atual).
+    if (placement.position === 'cabecalho') return;
+    if (!placement.image) return; // sem logo não cria slot // sem logo não cria slot
     const target = logoTarget(placement);
     if (!target) return; // sem posição real no site
     const slot = document.createElement('div');
@@ -751,7 +753,7 @@ function apply() {
       if (mark.id === 'brandMark' && !document.getElementById('logo')) img.id = 'logo';
     }
     if (hasLogo) {
-      img.src = src;
+      if (img.getAttribute('src') !== src) img.src = src;
       img.alt = cfg.name || 'Igor Auto Elétrica';
       img.style.display = 'block';
       img.onerror = () => {

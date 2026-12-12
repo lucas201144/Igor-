@@ -347,7 +347,8 @@
       mark.querySelectorAll('strong,small').forEach(el => { el.style.display = hasLogo ? 'none' : ''; });
       let el = mark.querySelector('img');
       if (!el) { el = document.createElement('img'); el.alt = cfg.name || 'Igor Auto Elétrica'; el.loading = 'eager'; mark.appendChild(el); }
-      el.src = hasLogo ? src : ''; el.style.display = hasLogo ? 'block' : 'none';
+      if (hasLogo) { if (el.getAttribute('src') !== src) el.src = src; el.style.display = 'block'; }
+      else { if (el.getAttribute('src')) el.removeAttribute('src'); el.style.display = 'none'; }
     });
     const favicon = safe(cfg.favicon || cfg.logo);
     if (favicon) {
