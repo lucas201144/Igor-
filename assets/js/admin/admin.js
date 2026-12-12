@@ -514,60 +514,100 @@
     if (section === 'team') return renderTeamCatalog();
     const meta = ENTITY[section];
     const items = sortedItems(meta.key);
+    const activeCount = items.filter(({ item }) => itemActive(item)).length;
+    const hiddenCount = items.length - activeCount;
     const addButton = `<button class="btn btn-primary" type="button" data-action="add"><i data-lucide="plus" aria-hidden="true"></i>${escapeHtml(meta.addLabel)}</button>`;
-    let list = `<div class="cards-grid" id="entityGrid">`;
-    if (!items.length) list += `<div class="empty-state">${escapeHtml(meta.empty)}</div>`;
+    const stats = `<div class="entity-summary" aria-label="Resumo">
+      <div class="entity-stat"><strong>${items.length}</strong><span>${items.length === 1 ? 'item cadastrado' : 'itens cadastrados'}</span></div>
+      <div class="entity-stat"><strong>${activeCount}</strong><span>visíveis no site</span></div>
+      <div class="entity-stat"><strong>${hiddenCount}</strong><span>ocultos</span></div>
+    </div>`;
+
+    let list = `<div class="catalog-grid" id="entityGrid">`;
+    if (!items.length) {
+      list += `<div class="empty-state"><i data-lucide="${section === 'gallery' ? 'images' : section === 'services' ? 'wrench' : 'handshake'}" aria-hidden="true"></i><p><strong>${escapeHtml(meta.empty)}</strong><br>Use o botão acima para cadastrar o primeiro item.</p></div>`;
+    }
     items.forEach(({ item, originalIndex, order }) => {
       const source = itemObject(item);
       const name = itemName(item, section === 'gallery' ? 'Imagem sem nome' : 'Sem nome');
       const description = section === 'services'
         ? text(source.description).trim()
-        : section === 'team'
-          ? text(source.role || source.cargo || source.bio || source.biografia).trim()
-          : section === 'reviews'
-            ? text(source.text || source.texto).trim()
-            : section === 'partners'
-              ? text(source.url || source.link).trim()
-              : itemDescription(item);
+        : section === 'partners'
+          ? text(source.url || source.link).trim()
+          : itemDescription(item);
       const image = itemImage(item, meta.key);
-      const card = `
-        <article class="card">
-          <div class="card-media">${imageOrPlaceholder(image, section === 'partners', section === 'gallery' ? 'image' : 'image')}</div>
-          <div class="card-body">
-            <h3>${escapeHtml(name)}</h3>
-            <p>${escapeHtml(description || (section === 'gallery' ? 'Sem descrição.' : section === 'team' ? 'Sem cargo ou biografia.' : section === 'partners' ? 'Sem link.' : 'Sem descrição.'))}</p>
-            <div class="card-meta"><span class="order-label">Ordem ${numberOr(order, originalIndex + 1)}</span>${statusBadge(item)}</div>
-            <div class="card-actions">
+      const active = itemActive(item);
+      const kicker = section === 'gallery' ? 'Imagem da galeria' : section === 'services' ? 'Serviço' : 'Parceiro';
+      const metaLine = section === 'gallery'
+        ? `<span><i data-lucide="arrow-up-down" aria-hidden="true"></i>Ordem ${numberOr(order, originalIndex + 1)}</span><span><i data-lucide="${image ? 'image' : 'image-off'}" aria-hidden="true"></i>${image ? 'Imagem cadastrada' : 'Sem imagem'}</span>`
+        : section === 'services'
+          ? `<span><i data-lucide="arrow-up-down" aria-hidden="true"></i>Ordem ${numberOr(order, originalIndex + 1)}</span><span><i data-lucide="${image ? 'image' : 'image-off'}" aria-hidden="true"></i>${image ? 'Com imagem' : 'Sem imagem'}</span>`
+          : `<span><i data-lucide="arrow-up-down" aria-hidden="true"></i>Ordem ${numberOr(order, originalIndex + 1)}</span><span><i data-lucide="${description ? 'link' : 'unlink'}" aria-hidden="true"></i>${description ? 'Com link' : 'Sem link'}</span>`;
+      list += `
+        <article class="catalog-card${active ? '' : ' is-hidden-item'}">
+          <div class="catalog-media">
+            ${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(name)}" loading="lazy" decoding="async"${section === 'partners' ? ' class="logo-image"' : ''}>` : `<div class="catalog-placeholder"><i data-lucide="${section === 'partners' ? 'handshake' : section === 'services' ? 'wrench' : 'image'}" aria-hidden="true"></i><span>Sem imagem</span></div>`}
+            <span class="catalog-order">#${numberOr(order, originalIndex + 1)}</span>
+          </div>
+          <div class="catalog-body">
+            <div class="catalog-head">
+              <div style="min-width:0">
+                <p class="catalog-kicker">${kicker}</p>
+                <h3>${escapeHtml(name)}</h3>
+              </div>
+              <span class="status${active ? '' : ' is-disabled'}">${active ? 'Visível' : 'Oculto'}</span>
+            </div>
+            <p class="catalog-text">${escapeHtml(description || (section === 'gallery' ? 'Sem descrição.' : section === 'services' ? 'Sem descrição cadastrada.' : 'Sem link cadastrado.'))}</p>
+            <div class="catalog-meta">${metaLine}</div>
+            <div class="catalog-actions card-actions">
               <button class="btn btn-secondary btn-sm" type="button" data-action="edit" data-index="${originalIndex}"><i data-lucide="pencil" aria-hidden="true"></i>Editar</button>
               <button class="btn btn-danger-soft btn-sm" type="button" data-action="delete" data-index="${originalIndex}"><i data-lucide="trash-2" aria-hidden="true"></i>Excluir</button>
             </div>
           </div>
         </article>`;
-      list += card;
     });
     list += `</div>`;
-    return page(section, list, addButton);
+    return page(section, stats + list, addButton);
   }
 
   function renderReviews() {
     const items = sortedItems('reviews');
+    const activeCount = items.filter(({ item }) => itemActive(item)).length;
+    const hiddenCount = items.length - activeCount;
     const add = `<button class="btn btn-primary" type="button" data-action="add"><i data-lucide="plus" aria-hidden="true"></i>Adicionar avaliação</button>`;
-    let list = `<div class="review-list" id="entityGrid">`;
-    if (!items.length) list += `<div class="empty-state">Nenhuma avaliação cadastrada.</div>`;
-    items.forEach(({ item, originalIndex }) => {
+    const stats = `<div class="entity-summary" aria-label="Resumo">
+      <div class="entity-stat"><strong>${items.length}</strong><span>${items.length === 1 ? 'avaliação cadastrada' : 'avaliações cadastradas'}</span></div>
+      <div class="entity-stat"><strong>${activeCount}</strong><span>visíveis no site</span></div>
+      <div class="entity-stat"><strong>${hiddenCount}</strong><span>ocultas</span></div>
+    </div>`;
+    let list = `<div class="reviews-admin-list" id="entityGrid">`;
+    if (!items.length) list += `<div class="empty-state"><i data-lucide="star" aria-hidden="true"></i><p><strong>Nenhuma avaliação cadastrada.</strong><br>Adicione avaliações para exibir no site.</p></div>`;
+    items.forEach(({ item, originalIndex, order }) => {
       const source = itemObject(item);
       const name = text(source.name || source.nome || 'Avaliação').trim();
       const body = text(source.text || source.texto).trim();
       const rating = Math.max(0, Math.min(5, numberOr(source.rating ?? source.nota, 0)));
+      const stars = '★'.repeat(Math.round(rating)) + '☆'.repeat(5 - Math.round(rating));
       const image = itemImage(item, 'reviews');
-      list += `<article class="review-card${image ? '' : ' review-card--no-image'}">
-        ${image ? `<div class="review-card-media"><img src="${escapeHtml(image)}" alt="" loading="lazy" decoding="async"></div>` : ''}
-        <div class="review-card-copy"><h3>${escapeHtml(name)}</h3><p class="review-rating">Nota ${escapeHtml(rating)} de 5</p><p class="review-text">${escapeHtml(body || 'Sem texto.')}</p>${statusBadge(item)}</div>
-        <div class="review-actions"><button class="btn btn-secondary btn-sm" type="button" data-action="edit" data-index="${originalIndex}">Editar</button><button class="btn btn-danger-soft btn-sm" type="button" data-action="delete" data-index="${originalIndex}">Excluir</button></div>
+      const active = itemActive(item);
+      list += `<article class="review-admin-card${image ? '' : ' review-admin-card--no-image'}${active ? '' : ' is-hidden-item'}">
+        <div class="review-admin-media">${image ? `<img src="${escapeHtml(image)}" alt="Foto de ${escapeHtml(name)}" loading="lazy" decoding="async">` : '<i data-lucide="user-round" aria-hidden="true"></i>'}</div>
+        <div class="review-admin-copy">
+          <div class="review-admin-top">
+            <div style="min-width:0"><p class="catalog-kicker">Avaliação #${numberOr(order, originalIndex + 1)}</p><h3>${escapeHtml(name)}</h3></div>
+            <span class="status${active ? '' : ' is-disabled'}">${active ? 'Visível' : 'Oculta'}</span>
+          </div>
+          <div class="review-admin-stars" aria-label="Nota ${rating} de 5">${stars} <span style="color:var(--muted);font-size:.74rem;letter-spacing:normal">${escapeHtml(rating)}/5</span></div>
+          <p>${escapeHtml(body || 'Sem texto cadastrado.')}</p>
+        </div>
+        <div class="review-admin-actions">
+          <button class="btn btn-secondary btn-sm" type="button" data-action="edit" data-index="${originalIndex}"><i data-lucide="pencil" aria-hidden="true"></i>Editar</button>
+          <button class="btn btn-danger-soft btn-sm" type="button" data-action="delete" data-index="${originalIndex}"><i data-lucide="trash-2" aria-hidden="true"></i>Excluir</button>
+        </div>
       </article>`;
     });
     list += `</div>`;
-    return page('reviews', list, add);
+    return page('reviews', stats + list, add);
   }
 
   function page(section, body, actions = '') {
@@ -578,7 +618,7 @@
   function renderOverview() {
     const company = text(currentConfig.name || 'Igor Auto Elétrica').trim();
     const logo = text(currentConfig.headerLogo || currentConfig.logo).trim();
-    const shortcuts = ['gallery', 'services', 'team', 'reviews', 'partners', 'settings'];
+    const shortcuts = ['siteContent','gallery', 'services', 'team', 'reviews', 'partners', 'settings'];
     const connectionIcon = connectionState === 'connected' ? 'circle-check' : connectionState === 'error' ? 'circle-alert' : 'loader-circle';
     const connectionTitle = connectionState === 'connected' ? 'Conectado ao Supabase' : connectionState === 'error' ? 'Sem conexão com o Supabase' : 'Verificando conexão…';
     const shortcutButtons = shortcuts.map(section => `<button class="shortcut" type="button" data-goto="${section}"><i data-lucide="${SECTION_META[section].icon}" aria-hidden="true"></i><span><strong>${escapeHtml(SECTION_META[section].title)}</strong><span>${escapeHtml(section === 'settings' ? 'Identidade, seções e contato' : 'Abrir e administrar')}</span></span></button>`).join('');
@@ -1808,6 +1848,71 @@
     refreshMeta();
   }
 
+  function setupEntityEditor(modal, entity) {
+    const form = modal.querySelector('#editorForm[data-entity="' + entity + '"]');
+    if (!form) return;
+    const nameEl = form.querySelector('[data-entity-preview-name]');
+    const descEl = form.querySelector('[data-entity-preview-desc]');
+    const statusEl = form.querySelector('[data-entity-preview-status]');
+    const orderEl = form.querySelector('[data-entity-preview-order]');
+    const photo = form.querySelector('[data-entity-preview-photo]');
+    const placeholder = form.querySelector('[data-entity-preview-placeholder]');
+    const sync = () => {
+      const name = formValue(form, 'name') || (entity === 'gallery' ? 'Nome da imagem' : entity === 'services' ? 'Nome do serviço' : entity === 'reviews' ? 'Nome do avaliador' : 'Nome do parceiro');
+      const desc = formValue(form, 'description') || formValue(form, 'text') || formValue(form, 'url') || (entity === 'reviews' ? 'O texto da avaliação aparecerá aqui.' : entity === 'partners' ? 'O link aparecerá aqui quando cadastrado.' : 'A descrição aparecerá aqui.');
+      const active = formChecked(form, 'active');
+      const order = Math.max(1, numberOr(formValue(form, 'order'), 1));
+      const rating = formValue(form, 'rating');
+      if (nameEl) nameEl.textContent = name;
+      if (descEl) descEl.textContent = desc;
+      if (statusEl) statusEl.textContent = active ? 'Visível' : 'Oculto';
+      if (orderEl) orderEl.textContent = entity === 'reviews' ? ('Nota ' + (rating || '0') + '/5') : ('Ordem ' + order);
+      const src = form.querySelector('#f_imageValue_preview')?.getAttribute('src') || text(form.querySelector('[name="imageValue"]')?.value).trim();
+      if (photo) { if (src) { photo.src = src; photo.hidden = false; } else { photo.removeAttribute('src'); photo.hidden = true; } }
+      if (placeholder) placeholder.hidden = !!src;
+    };
+    form.querySelectorAll('input, textarea, select').forEach(input => {
+      input.addEventListener('input', sync);
+      input.addEventListener('change', sync);
+    });
+    const fileInput = form.querySelector('[name="imageFile"]');
+    const hidden = form.querySelector('[name="imageValue"]');
+    const clear = form.querySelector('[data-clear-image="imageValue"]');
+    const refreshMeta = () => {
+      const file = fileInput?.files?.[0] || null;
+      const url = form.querySelector('#f_imageValue_preview')?.getAttribute('src') || text(hidden?.value).trim();
+      updateEntityImageMeta(form, url, file);
+      sync();
+    };
+    fileInput?.addEventListener('change', () => setTimeout(refreshMeta, 30));
+    clear?.addEventListener('click', () => setTimeout(refreshMeta, 30));
+    refreshMeta();
+  }
+
+  async function updateEntityImageMeta(form, url, file) {
+    const dimEl = form.querySelector('[data-entity-meta-dim]');
+    const formatEl = form.querySelector('[data-entity-meta-format]');
+    const sizeEl = form.querySelector('[data-entity-meta-size]');
+    const set = (dim, format, size) => {
+      if (dimEl) dimEl.textContent = dim || '—';
+      if (formatEl) formatEl.textContent = format || '—';
+      if (sizeEl) sizeEl.textContent = size || '—';
+    };
+    if (!url && !file) { set('—', '—', '—'); return; }
+    const tools = window.IgorCmsImages;
+    const format = tools?.formatOf ? tools.formatOf(file?.name || url, file?.type || '') : (file?.name || url || '').split('.').pop()?.toUpperCase() || '—';
+    const size = file ? (tools?.formatBytes ? tools.formatBytes(file.size) : Math.round(file.size / 1024) + ' KB') : 'Já salva no site';
+    set('Lendo…', format, size);
+    try {
+      const meta = tools?.readMetadata ? await tools.readMetadata(url, file || null) : null;
+      if (!form.isConnected) return;
+      set(meta?.dimensions || 'Indisponível', meta?.format || format, file ? (meta?.size || size) : size);
+    } catch {
+      if (!form.isConnected) return;
+      set('Indisponível', format, size);
+    }
+  }
+
   function openEditor(entity, index = null) {
     if (!ENTITY[entity]) return;
     const original = originalFor(entity, index);
@@ -1818,17 +1923,73 @@
     let body = '';
 
     if (entity === 'gallery') {
-      const name = text(source.name || source.title || source.alt || source.description).trim();
-      const description = text(source.description || source.alt).trim();
-      body += renderUploadField({ fileName: 'imageFile', hiddenName: 'imageValue', label: 'Enviar imagem', value: text(source.url || source.src || source.image), kind: ENTITY[entity].kind, logo: false });
-      body += `<div class="field-row">${field('name', 'Nome', name)}${field('order', 'Ordem', order, 'number', { extra: 'min="1" step="1"' })}</div>`;
-      body += textarea('description', 'Descrição', description, { rows: 3 });
-      body += checkbox('active', 'Publicado', source.active !== false && source.published !== false);
+      const gName = text(source.name || source.title || source.alt || source.description).trim();
+      const gDesc = text(source.description || source.alt).trim();
+      const gImage = text(source.url || source.src || source.image).trim();
+      const gActive = source.active !== false && source.published !== false;
+      body += `
+      <div class="entity-editor">
+        <div class="entity-editor-main">
+          <section class="entity-editor-block">
+            <div class="entity-editor-block-head"><p class="eyebrow">Imagem</p><h3>Foto da galeria</h3><p>Selecione a imagem e confira a prévia antes de salvar.</p></div>
+            ${renderUploadField({ fileName: 'imageFile', hiddenName: 'imageValue', label: 'Selecionar imagem', value: gImage, previewValue: gImage, kind: ENTITY[entity].kind, hint: 'JPG, PNG, WebP, GIF ou AVIF · até 25 MB.', resetOnly: false, clearLabel: 'Remover imagem' })}
+            <div class="team-editor-image-meta" data-entity-image-meta><span><i data-lucide="scan" aria-hidden="true"></i><strong>Dimensões:</strong> <span data-entity-meta-dim>—</span></span><span><i data-lucide="file-image" aria-hidden="true"></i><strong>Formato:</strong> <span data-entity-meta-format>—</span></span><span><i data-lucide="hard-drive" aria-hidden="true"></i><strong>Tamanho:</strong> <span data-entity-meta-size>—</span></span></div>
+          </section>
+          <section class="entity-editor-block">
+            <div class="entity-editor-block-head"><p class="eyebrow">Informações</p><h3>Detalhes da imagem</h3><p>Use um nome e descrição claros para organizar a galeria.</p></div>
+            ${field('name', 'Nome da imagem', gName, 'text', { extra: 'data-entity-input="name"' })}
+            ${textarea('description', 'Descrição / texto alternativo', gDesc, { rows: 3, extra: 'data-entity-input="description"' })}
+          </section>
+          <section class="entity-editor-block">
+            <div class="entity-editor-block-head"><p class="eyebrow">Organização</p><h3>Exibição</h3><p>Controle a ordem e se a imagem aparece no site.</p></div>
+            <div class="field-row">${field('order', 'Ordem de exibição', order, 'number', { extra: 'min="1" step="1" data-entity-input="order"' })}<div class="field team-editor-toggle-field"><span class="field-label">Visibilidade</span><label class="checkbox team-editor-toggle"><input type="checkbox" name="active"${gActive ? ' checked' : ''} data-entity-input="active"><span>Exibir na galeria do site</span></label></div></div>
+          </section>
+        </div>
+        <aside class="entity-editor-side">
+          <div class="entity-editor-block">
+            <div class="entity-editor-block-head"><p class="eyebrow">Pré-visualização</p><h3>Como ficará</h3><p>A prévia acompanha os campos e a imagem selecionada.</p></div>
+            <article class="entity-editor-preview">
+              <div class="entity-preview-media"><img data-entity-preview-photo alt=""${gImage ? ` src="${escapeHtml(gImage)}"` : ' hidden'}><div class="entity-preview-placeholder" data-entity-preview-placeholder${gImage ? ' hidden' : ''}><i data-lucide="image" aria-hidden="true"></i><span>Sem imagem</span></div></div>
+              <div class="entity-preview-body"><p class="catalog-kicker">Galeria</p><h4 data-entity-preview-name>${escapeHtml(gName || 'Nome da imagem')}</h4><p data-entity-preview-desc>${escapeHtml(gDesc || 'A descrição aparecerá aqui.')}</p><div class="entity-preview-meta"><span class="entity-preview-pill" data-entity-preview-status>${gActive ? 'Visível' : 'Oculta'}</span><span class="entity-preview-pill" data-entity-preview-order>Ordem ${escapeHtml(order)}</span></div></div>
+            </article>
+            <p class="entity-preview-note"><i data-lucide="info" aria-hidden="true"></i>A alteração só é publicada depois de salvar.</p>
+          </div>
+        </aside>
+      </div>`;
     } else if (entity === 'services') {
-      body += renderUploadField({ fileName: 'imageFile', hiddenName: 'imageValue', label: 'Imagem', value: text(source.image || source.coverImage), kind: ENTITY[entity].kind });
-      body += field('name', 'Nome', text(source.name || source.title), 'text', { required: true });
-      body += textarea('description', 'Descrição', text(source.description || source.text), { rows: 4 });
-      body += `<div class="field-row">${field('order', 'Ordem de exibição', order, 'number', { extra: 'min="1" step="1"' })}${checkbox('active', 'Publicado', source.active !== false)}</div>`;
+      const sName = text(source.name || source.title).trim();
+      const sDesc = text(source.description || source.text).trim();
+      const sImage = text(source.image || source.coverImage).trim();
+      const sActive = source.active !== false;
+      body += `
+      <div class="entity-editor">
+        <div class="entity-editor-main">
+          <section class="entity-editor-block">
+            <div class="entity-editor-block-head"><p class="eyebrow">Informações do serviço</p><h3>Conteúdo principal</h3><p>Edite o nome e a descrição exibidos no site.</p></div>
+            ${field('name', 'Nome do serviço', sName, 'text', { required: true, extra: 'data-entity-input="name"' })}
+            ${textarea('description', 'Descrição', sDesc, { rows: 5, extra: 'data-entity-input="description"' })}
+          </section>
+          <section class="entity-editor-block">
+            <div class="entity-editor-block-head"><p class="eyebrow">Imagem</p><h3>Imagem do serviço</h3><p>A prévia aparece antes de salvar. A troca só é publicada ao clicar em Salvar.</p></div>
+            ${renderUploadField({ fileName: 'imageFile', hiddenName: 'imageValue', label: 'Selecionar imagem', value: sImage, previewValue: sImage, kind: ENTITY[entity].kind, hint: 'JPG, PNG, WebP, GIF ou AVIF · até 25 MB.', resetOnly: false, clearLabel: 'Remover imagem' })}
+            <div class="team-editor-image-meta" data-entity-image-meta><span><i data-lucide="scan" aria-hidden="true"></i><strong>Dimensões:</strong> <span data-entity-meta-dim>—</span></span><span><i data-lucide="file-image" aria-hidden="true"></i><strong>Formato:</strong> <span data-entity-meta-format>—</span></span><span><i data-lucide="hard-drive" aria-hidden="true"></i><strong>Tamanho:</strong> <span data-entity-meta-size>—</span></span></div>
+          </section>
+          <section class="entity-editor-block">
+            <div class="entity-editor-block-head"><p class="eyebrow">Organização</p><h3>Exibição</h3><p>Defina ordem e visibilidade no site.</p></div>
+            <div class="field-row">${field('order', 'Ordem de exibição', order, 'number', { extra: 'min="1" step="1" data-entity-input="order"' })}<div class="field team-editor-toggle-field"><span class="field-label">Visibilidade</span><label class="checkbox team-editor-toggle"><input type="checkbox" name="active"${sActive ? ' checked' : ''} data-entity-input="active"><span>Exibir serviço no site</span></label></div></div>
+          </section>
+        </div>
+        <aside class="entity-editor-side">
+          <div class="entity-editor-block">
+            <div class="entity-editor-block-head"><p class="eyebrow">Pré-visualização</p><h3>Como ficará</h3></div>
+            <article class="entity-editor-preview">
+              <div class="entity-preview-media"><img data-entity-preview-photo alt=""${sImage ? ` src="${escapeHtml(sImage)}"` : ' hidden'}><div class="entity-preview-placeholder" data-entity-preview-placeholder${sImage ? ' hidden' : ''}><i data-lucide="wrench" aria-hidden="true"></i><span>Sem imagem</span></div></div>
+              <div class="entity-preview-body"><p class="catalog-kicker">Serviço</p><h4 data-entity-preview-name>${escapeHtml(sName || 'Nome do serviço')}</h4><p data-entity-preview-desc>${escapeHtml(sDesc || 'A descrição do serviço aparecerá aqui.')}</p><div class="entity-preview-meta"><span class="entity-preview-pill" data-entity-preview-status>${sActive ? 'Visível' : 'Oculto'}</span><span class="entity-preview-pill" data-entity-preview-order>Ordem ${escapeHtml(order)}</span></div></div>
+            </article>
+            <p class="entity-preview-note"><i data-lucide="info" aria-hidden="true"></i>Prévia visual. O site só muda após salvar.</p>
+          </div>
+        </aside>
+      </div>`;
     } else if (entity === 'team') {
       const teamName = text(source.name || source.nome).trim();
       const teamRole = text(source.role || source.cargo || source.especialidade).trim();
@@ -1905,31 +2066,98 @@
           <p class="team-preview-note"><i data-lucide="info" aria-hidden="true"></i>Esta prévia é apenas visual. O cadastro real só muda após salvar.</p>
         </aside>
       </div>`;
-    } else if (entity === 'reviews') {    } else if (entity === 'reviews') {
-      body += renderUploadField({ fileName: 'imageFile', hiddenName: 'imageValue', label: 'Imagem (opcional)', value: text(source.image || source.photo), kind: ENTITY[entity].kind });
-      body += `<div class="field-row">${field('name', 'Nome', text(source.name || source.nome), 'text', { required: true })}${field('rating', 'Nota (0 a 5)', numberOr(source.rating ?? source.nota, 0), 'number', { extra: 'min="0" max="5" step="0.5"' })}</div>`;
-      body += textarea('text', 'Texto da avaliação', text(source.text || source.texto), { rows: 4 });
-      body += `<div class="field-row">${field('order', 'Ordem', order, 'number', { extra: 'min="1" step="1"' })}${checkbox('active', 'Publicado', source.active !== false && source.ativo !== false)}</div>`;
+    } else if (entity === 'reviews') {
+      const rName = text(source.name || source.nome).trim();
+      const rText = text(source.text || source.texto).trim();
+      const rImage = text(source.image || source.photo).trim();
+      const rRating = Math.max(0, Math.min(5, numberOr(source.rating ?? source.nota, 0)));
+      const rActive = source.active !== false && source.ativo !== false;
+      body += `
+      <div class="entity-editor">
+        <div class="entity-editor-main">
+          <section class="entity-editor-block">
+            <div class="entity-editor-block-head"><p class="eyebrow">Informações da avaliação</p><h3>Conteúdo</h3><p>Edite nome, nota e texto da avaliação.</p></div>
+            <div class="field-row">${field('name', 'Nome do avaliador', rName, 'text', { required: true, extra: 'data-entity-input="name"' })}${field('rating', 'Nota (0 a 5)', rRating, 'number', { extra: 'min="0" max="5" step="0.5" data-entity-input="rating"' })}</div>
+            ${textarea('text', 'Texto da avaliação', rText, { rows: 5, extra: 'data-entity-input="description"' })}
+          </section>
+          <section class="entity-editor-block">
+            <div class="entity-editor-block-head"><p class="eyebrow">Foto (opcional)</p><h3>Imagem do avaliador</h3><p>Use apenas se houver foto disponível.</p></div>
+            ${renderUploadField({ fileName: 'imageFile', hiddenName: 'imageValue', label: 'Selecionar foto', value: rImage, previewValue: rImage, kind: ENTITY[entity].kind, hint: 'JPG, PNG, WebP, GIF ou AVIF · até 25 MB.', resetOnly: false, clearLabel: 'Remover imagem' })}
+            <div class="team-editor-image-meta" data-entity-image-meta><span><i data-lucide="scan" aria-hidden="true"></i><strong>Dimensões:</strong> <span data-entity-meta-dim>—</span></span><span><i data-lucide="file-image" aria-hidden="true"></i><strong>Formato:</strong> <span data-entity-meta-format>—</span></span><span><i data-lucide="hard-drive" aria-hidden="true"></i><strong>Tamanho:</strong> <span data-entity-meta-size>—</span></span></div>
+          </section>
+          <section class="entity-editor-block">
+            <div class="entity-editor-block-head"><p class="eyebrow">Organização</p><h3>Exibição</h3></div>
+            <div class="field-row">${field('order', 'Ordem de exibição', order, 'number', { extra: 'min="1" step="1" data-entity-input="order"' })}<div class="field team-editor-toggle-field"><span class="field-label">Visibilidade</span><label class="checkbox team-editor-toggle"><input type="checkbox" name="active"${rActive ? ' checked' : ''} data-entity-input="active"><span>Exibir avaliação no site</span></label></div></div>
+          </section>
+        </div>
+        <aside class="entity-editor-side">
+          <div class="entity-editor-block">
+            <div class="entity-editor-block-head"><p class="eyebrow">Pré-visualização</p><h3>Como ficará</h3></div>
+            <article class="entity-editor-preview">
+              <div class="entity-preview-media"><img data-entity-preview-photo alt=""${rImage ? ` src="${escapeHtml(rImage)}"` : ' hidden'}><div class="entity-preview-placeholder" data-entity-preview-placeholder${rImage ? ' hidden' : ''}><i data-lucide="user-round" aria-hidden="true"></i><span>Sem foto</span></div></div>
+              <div class="entity-preview-body"><p class="catalog-kicker">Avaliação</p><h4 data-entity-preview-name>${escapeHtml(rName || 'Nome do avaliador')}</h4><p data-entity-preview-desc>${escapeHtml(rText || 'O texto da avaliação aparecerá aqui.')}</p><div class="entity-preview-meta"><span class="entity-preview-pill" data-entity-preview-status>${rActive ? 'Visível' : 'Oculta'}</span><span class="entity-preview-pill" data-entity-preview-order>Nota ${escapeHtml(rRating)}/5</span></div></div>
+            </article>
+            <p class="entity-preview-note"><i data-lucide="info" aria-hidden="true"></i>Prévia visual. O site só muda após salvar.</p>
+          </div>
+        </aside>
+      </div>`;
     } else if (entity === 'partners') {
-      body += renderUploadField({ fileName: 'imageFile', hiddenName: 'imageValue', label: 'Logotipo', value: text(source.logo || source.image), kind: ENTITY[entity].kind, logo: true });
-      body += `<div class="field-row">${field('name', 'Nome', text(source.name || source.nome), 'text', { required: true })}${field('url', 'Link', text(source.url || source.link))}</div>`;
-      body += `<div class="field-row">${field('order', 'Ordem', order, 'number', { extra: 'min="1" step="1"' })}${checkbox('active', 'Publicado', source.active !== false && source.ativo !== false)}</div>`;
+      const pName = text(source.name || source.nome).trim();
+      const pUrl = text(source.url || source.link).trim();
+      const pImage = text(source.logo || source.image).trim();
+      const pActive = source.active !== false && source.ativo !== false;
+      body += `
+      <div class="entity-editor">
+        <div class="entity-editor-main">
+          <section class="entity-editor-block">
+            <div class="entity-editor-block-head"><p class="eyebrow">Informações do parceiro</p><h3>Identificação</h3><p>Cadastre nome e link (quando existir).</p></div>
+            <div class="field-row">${field('name', 'Nome do parceiro', pName, 'text', { required: true, extra: 'data-entity-input="name"' })}${field('url', 'Link (opcional)', pUrl, 'url', { extra: 'placeholder="https://..." data-entity-input="url"' })}</div>
+          </section>
+          <section class="entity-editor-block">
+            <div class="entity-editor-block-head"><p class="eyebrow">Logotipo</p><h3>Imagem do parceiro</h3><p>Prefira PNG/SVG/WebP com fundo transparente quando possível.</p></div>
+            ${renderUploadField({ fileName: 'imageFile', hiddenName: 'imageValue', label: 'Selecionar logotipo', value: pImage, previewValue: pImage, kind: ENTITY[entity].kind, logo: true, hint: 'JPG, PNG, WebP, GIF ou AVIF · até 25 MB.', resetOnly: false, clearLabel: 'Remover logotipo' })}
+            <div class="team-editor-image-meta" data-entity-image-meta><span><i data-lucide="scan" aria-hidden="true"></i><strong>Dimensões:</strong> <span data-entity-meta-dim>—</span></span><span><i data-lucide="file-image" aria-hidden="true"></i><strong>Formato:</strong> <span data-entity-meta-format>—</span></span><span><i data-lucide="hard-drive" aria-hidden="true"></i><strong>Tamanho:</strong> <span data-entity-meta-size>—</span></span></div>
+          </section>
+          <section class="entity-editor-block">
+            <div class="entity-editor-block-head"><p class="eyebrow">Organização</p><h3>Exibição</h3></div>
+            <div class="field-row">${field('order', 'Ordem de exibição', order, 'number', { extra: 'min="1" step="1" data-entity-input="order"' })}<div class="field team-editor-toggle-field"><span class="field-label">Visibilidade</span><label class="checkbox team-editor-toggle"><input type="checkbox" name="active"${pActive ? ' checked' : ''} data-entity-input="active"><span>Exibir parceiro no site</span></label></div></div>
+          </section>
+        </div>
+        <aside class="entity-editor-side">
+          <div class="entity-editor-block">
+            <div class="entity-editor-block-head"><p class="eyebrow">Pré-visualização</p><h3>Como ficará</h3></div>
+            <article class="entity-editor-preview">
+              <div class="entity-preview-media" style="background:#fff"><img data-entity-preview-photo class="logo-image" alt=""${pImage ? ` src="${escapeHtml(pImage)}"` : ' hidden'}><div class="entity-preview-placeholder" data-entity-preview-placeholder${pImage ? ' hidden' : ''}><i data-lucide="handshake" aria-hidden="true"></i><span>Sem logotipo</span></div></div>
+              <div class="entity-preview-body"><p class="catalog-kicker">Parceiro</p><h4 data-entity-preview-name>${escapeHtml(pName || 'Nome do parceiro')}</h4><p data-entity-preview-desc>${escapeHtml(pUrl || 'O link aparecerá aqui quando cadastrado.')}</p><div class="entity-preview-meta"><span class="entity-preview-pill" data-entity-preview-status>${pActive ? 'Visível' : 'Oculto'}</span><span class="entity-preview-pill" data-entity-preview-order>Ordem ${escapeHtml(order)}</span></div></div>
+            </article>
+            <p class="entity-preview-note"><i data-lucide="info" aria-hidden="true"></i>Prévia visual. O site só muda após salvar.</p>
+          </div>
+        </aside>
+      </div>`;
     }
-
     const labels = { gallery: 'imagem', services: 'serviço', team: 'integrante', reviews: 'avaliação', partners: 'parceiro' };
     const title = (editing ? 'Editar ' : 'Adicionar ') + labels[entity];
-    const subtitle = entity === 'team'
-      ? 'Edite os dados do integrante. A foto só é enviada ao salvar e a prévia é apenas visual.'
-      : 'Campos marcados com * são obrigatórios.';
-    const bodyClass = entity === 'team' ? 'team-editor-wrap' : 'field-row';
-    modal.classList.toggle('modal--team', entity === 'team');
-    modal.innerHTML = `<form id="editorForm" class="admin-form modal-form${entity === 'team' ? ' modal-form--team' : ''}" novalidate data-entity="${entity}" data-index="${editing ? index : ''}">
+    const subtitles = {
+      team: 'Edite os dados do integrante. A foto só é enviada ao salvar e a prévia é apenas visual.',
+      gallery: 'Organize a imagem, descrição e ordem. A alteração só aparece no site depois de salvar.',
+      services: 'Atualize o conteúdo do serviço com prévia visual antes de publicar.',
+      reviews: 'Revise nome, nota, texto e foto opcional antes de salvar.',
+      partners: 'Cadastre o parceiro com logotipo, link e ordem de exibição.'
+    };
+    const subtitle = subtitles[entity] || 'Campos marcados com * são obrigatórios.';
+    const isTeam = entity === 'team';
+    const isEntityEditor = ['gallery', 'services', 'reviews', 'partners'].includes(entity);
+    const bodyClass = isTeam ? 'team-editor-wrap' : isEntityEditor ? 'entity-editor-wrap' : 'field-row';
+    modal.classList.toggle('modal--team', isTeam);
+    modal.classList.toggle('modal--entity', isEntityEditor);
+    modal.innerHTML = `<form id="editorForm" class="admin-form modal-form${isTeam ? ' modal-form--team' : isEntityEditor ? ' modal-form--entity' : ''}" novalidate data-entity="${entity}" data-index="${editing ? index : ''}">
       <div class="modal-header"><div><h2 id="editorTitle">${escapeHtml(title)}</h2><p>${escapeHtml(subtitle)}</p></div><button type="button" class="icon-button modal-close" data-cancel aria-label="Fechar"><i data-lucide="x" aria-hidden="true"></i></button></div>
       <div class="${bodyClass}">${body}</div><p class="form-message" role="alert" aria-live="polite"></p>
       <div class="form-actions"><button type="button" class="btn btn-ghost" data-cancel>Cancelar</button><button type="submit" class="btn btn-primary"><span>Salvar</span></button></div>
     </form>`;
     setupUpload(modal, 'imageFile', 'imageValue', ENTITY[entity].kind);
-    if (entity === 'team') setupTeamEditor(modal);
+    if (isTeam) setupTeamEditor(modal);
+    if (isEntityEditor) setupEntityEditor(modal, entity);
     modal.querySelectorAll('[data-cancel]').forEach(button => button.addEventListener('click', closeEditor));
     modal.showModal(); renderIcons(); modal.querySelector('input,textarea,select')?.focus();
   }
@@ -1987,7 +2215,7 @@
   function closeEditor() {
     const modal = $('editorModal'); if (!modal) return;
     modal.querySelectorAll('img').forEach(revokePreview);
-    modal.classList.remove('modal--team');
+    modal.classList.remove('modal--team', 'modal--entity');
     if (modal.open) modal.close(); else modal.removeAttribute('open');
     saving = false;
   }
