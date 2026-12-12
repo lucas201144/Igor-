@@ -300,9 +300,9 @@ em,.accent{
   display:flex;
   flex-direction:column;
   justify-content:flex-end;
-  min-height:min(880px,calc(100svh - 56px));
+  min-height:min(820px,calc(90svh - 56px));
   margin:0;
-  padding:clamp(64px,10vw,120px) var(--gutter) clamp(32px,5vw,56px);
+  padding:clamp(72px,8vw,100px) var(--gutter) clamp(24px,3.5vw,44px);
   background:var(--navy-deep);
   color:#fff;
 }
@@ -1318,6 +1318,13 @@ html[data-motion="off"] .team-card,.team-card:hover{transform:none!important}
 #cabecalho .brand-lockup{order:0;margin-right:auto;gap:0;min-width:0;position:relative;z-index:4;transform:translate(var(--header-logo-x,0px),var(--header-logo-y,0px))}
 #cabecalho .brand-lockup .brand-mark{width:var(--header-logo-size,36px);height:var(--header-logo-size,36px);flex:0 0 var(--header-logo-size,36px)}
 #cabecalho .brand-lockup img{height:100%;width:100%;max-width:none!important;max-height:none!important;object-fit:contain;background:transparent!important;display:block}
+@media(max-width:900px){
+  #cabecalho .brand-lockup{flex:0 1 auto;min-width:0;max-width:calc(100% - 56px)}
+  #cabecalho .brand-lockup .brand-mark{width:min(var(--header-logo-size,36px),40px);height:min(var(--header-logo-size,36px),40px);flex:0 0 auto}
+}
+@media(max-width:480px){
+  #cabecalho .brand-lockup .brand-mark{width:min(var(--header-logo-size,36px),34px);height:min(var(--header-logo-size,36px),34px)}
+}
 #cabecalho .navlinks{margin-left:auto}
 #cabecalho .brand-name,#cabecalho .brand-mark strong,#cabecalho .brand-mark small,#cabecalho .brand-name b,#cabecalho .brand-name small{display:none!important}
 #cabecalho .brand-mark,#cabecalho .brand-mark.has-logo{border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;border-radius:0!important}
