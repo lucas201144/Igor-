@@ -300,9 +300,9 @@ em,.accent{
   display:flex;
   flex-direction:column;
   justify-content:flex-end;
-  min-height:clamp(560px,78svh,760px);
+  min-height:min(880px,calc(100svh - 56px));
   margin:0;
-  padding:clamp(72px,7vw,96px) var(--gutter) clamp(24px,3.5vw,40px);
+  padding:clamp(64px,10vw,120px) var(--gutter) clamp(32px,5vw,56px);
   background:var(--navy-deep);
   color:#fff;
 }
@@ -349,8 +349,8 @@ em,.accent{
 .hero-meta{
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
   gap:clamp(14px,3vw,40px);
-  margin-top:clamp(28px,4vw,52px);
-  padding-top:18px;
+  margin-top:clamp(44px,6vw,80px);
+  padding-top:22px;
   border-top:1px solid rgba(255,255,255,.22);
   animation:titleIn 1s .55s var(--ease) both;
 }
@@ -997,7 +997,7 @@ em,.accent{
   .nav-only-mobile{display:block}
   [data-nav-open="true"] .navlinks{opacity:1;visibility:visible;pointer-events:auto;transform:none}
   .header-cta{display:none}
-  .hero{min-height:clamp(520px,74svh,700px)}
+  .hero{min-height:min(760px,calc(100svh - 56px))}
   .hero-scroll-cue{display:none}
   .hero-meta{grid-template-columns:1fr;gap:16px}
   .hero-meta div{flex-direction:column;align-items:flex-start;gap:4px}
@@ -1017,7 +1017,7 @@ em,.accent{
   html{scroll-padding-top:78px}
   .brand-name small{display:none}
   .brand-name b{font-size:.85rem}
-  .hero{padding-top:clamp(68px,10vw,88px);padding-bottom:24px;min-height:clamp(480px,72svh,640px)}
+  .hero{padding-top:56px;min-height:min(700px,92svh)}
   .hero h1{font-size:clamp(2.3rem,11.2vw,4.6rem)}
   .hero p{font-size:.95rem}
   .hero-actions{gap:14px}
