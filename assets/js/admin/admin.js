@@ -683,51 +683,107 @@
     return renderUploadField({ fileName: name + 'File', hiddenName: name, label, value, previewValue: options.previewValue ?? value, kind, hint: options.hint, logo: options.logo });
   }
 
+  let settingsCategory = 'identidade';
+
   function renderSettings() {
     const current = currentConfig || {};
     const sectionState = asObject(current.sections);
-    // renderSection supplies the outer form.
-    return `<div class="settings-body">
-      <fieldset class="form-section"><legend>Identidade visual</legend>
-        <div class="field"><label for="setName">Nome da empresa</label><input id="setName" name="name" value="${escapeHtml(current.name || 'Igor Auto Elétrica')}" required></div>
-        ${renderUploadForSettings('logo', 'Logo', text(current.logo), 'logo', { logo: true, hint: 'Imagem com proporção original. JPG, PNG, WebP, GIF ou AVIF · até 25 MB.' })}
-        ${renderUploadForSettings('headerLogo', 'Logo do cabeçalho (opcional)', text(current.headerLogo), 'logo-header', { previewValue: current.headerLogo || current.logo, logo: true, hint: 'Se vazio, o cabeçalho usa a logo principal.' })}
-        ${renderUploadForSettings('favicon', 'Favicon', text(current.favicon), 'favicon', { logo: true, hint: 'Ícone pequeno exibido na aba do navegador.' })}
-        <div class="field-row">
-          <div class="field"><label for="setBlue">Cor principal</label><input id="setBlue" name="blue" type="color" value="${normalizeColor(current.blue || current.customTheme?.primary, '#0b2035')}"></div>
-          <div class="field"><label for="setYellow">Cor de destaque</label><input id="setYellow" name="yellow" type="color" value="${normalizeColor(current.yellow || current.customTheme?.accent, '#f2a51a')}"></div>
-        </div>
-      </fieldset>
+    const categories = [
+      { id: 'identidade', icon: 'palette', title: 'Identidade visual', desc: 'Nome, logos, favicon e cores do site.' },
+      { id: 'estrutura', icon: 'layout-template', title: 'Estrutura do site', desc: 'Seções exibidas na página inicial.' },
+      { id: 'navegacao', icon: 'navigation', title: 'Cabeçalho e navegação', desc: 'Menu, botão do cabeçalho e links.' },
+      { id: 'contato', icon: 'phone', title: 'Contato e localização', desc: 'WhatsApp, e-mail, endereço, horários e rodapé.' }
+    ];
+    if (!categories.some(c => c.id === settingsCategory)) settingsCategory = 'identidade';
 
-      <fieldset class="form-section"><legend>Estrutura do site</legend>
-        <p class="field-hint">Escolha quais seções reais aparecem na página inicial. Conteúdo e páginas públicas permanecem preservados.</p>
-        <div class="field-row">
-          ${SECTION_DEFINITIONS.map(section => checkbox('section_' + section.key, section.label, sectionState[section.key] !== false)).join('')}
-        </div>
-      </fieldset>
+    const cards = categories.map(c => `
+      <button type="button" class="settings-cat-card${settingsCategory === c.id ? ' is-active' : ''}" data-settings-cat="${c.id}">
+        <span class="settings-cat-icon"><i data-lucide="${c.icon}" aria-hidden="true"></i></span>
+        <span class="settings-cat-copy"><strong>${escapeHtml(c.title)}</strong><small>${escapeHtml(c.desc)}</small></span>
+      </button>`).join('');
 
-      <fieldset class="form-section"><legend>Cabeçalho e navegação</legend>
-        <div class="field-row">
-          <div class="field"><label for="setHeaderButtonText">Texto do botão</label><input id="setHeaderButtonText" name="headerButtonText" value="${escapeHtml(current.headerButtonText || 'Fale conosco')}" placeholder="Fale conosco"></div>
-          <div class="field"><label for="setHeaderButtonLink">Link do botão</label><input id="setHeaderButtonLink" name="headerButtonLink" value="${escapeHtml(current.headerButtonLink || 'contato.html')}" placeholder="contato.html"></div>
-        </div>
-        ${checkbox('headerButtonVisible', 'Mostrar botão no cabeçalho', current.headerButtonVisible !== false)}
-        <div class="field"><label>Links da navegação</label><div id="navigationRows" class="nav-rows"></div></div>
-        <button id="navigationAdd" class="btn btn-secondary btn-sm" type="button"><i data-lucide="plus" aria-hidden="true"></i>Adicionar link</button>
-      </fieldset>
+    const navRows = asArray(current.navigation).length ? asArray(current.navigation) : asArray(current.navLinks);
 
-      <fieldset class="form-section"><legend>Informações de contato</legend>
-        <div class="field-row">
-          <div class="field"><label for="setPhone">WhatsApp (DDD + número)</label><input id="setPhone" name="phone" type="tel" inputmode="tel" value="${escapeHtml(current.phone || '')}" placeholder="5584981303652"></div>
-          <div class="field"><label for="setEmail">E-mail</label><input id="setEmail" name="email" type="email" value="${escapeHtml(current.email || '')}" placeholder="contato@empresa.com.br"></div>
-          <div class="field"><label for="setInsta">Instagram (@usuário)</label><input id="setInsta" name="insta" value="${escapeHtml(current.insta || '')}" placeholder="@igor_auto.eletrica"></div>
-          <div class="field"><label for="setHours">Horários</label><input id="setHours" name="hours" value="${escapeHtml(current.hours || current.contactHours || '')}" placeholder="Segunda a sexta…"></div>
-          <div class="field"><label for="setAddressBrief">Localização curta</label><input id="setAddressBrief" name="addressBrief" value="${escapeHtml(current.addressBrief || '')}"></div>
-          <div class="field"><label for="setAddressMap">Busca do mapa</label><input id="setAddressMap" name="addressMap" value="${escapeHtml(current.addressMap || current.mapQuery || '')}"></div>
+    return `<div class="settings-layout">
+      <div class="settings-cats" aria-label="Categorias de configurações">${cards}</div>
+      <p class="field-hint" style="margin:-4px 0 14px">A logo do cabeçalho é editada em <button type="button" class="btn btn-ghost btn-sm" data-goto="siteContent" style="vertical-align:middle">Conteúdo do Site &gt; Logo do Cabeçalho</button> para evitar duplicação.</p>
+
+      <div class="settings-panel" data-settings-panel="identidade"${settingsCategory === 'identidade' ? '' : ' hidden'}>
+        <div class="form-section settings-block">
+          <div class="settings-block-head"><p class="eyebrow">Identidade visual</p><h3>Marca</h3><p>Informações principais da marca exibidas no site.</p></div>
+          <div class="field-row">
+            <div class="field"><label for="setName">Nome da empresa</label><input id="setName" name="name" value="${escapeHtml(current.name || 'Igor Auto Elétrica')}" required></div>
+            <div class="field"><label for="setNameSubtitle">Subtítulo / especialidade</label><input id="setNameSubtitle" name="nameSubtitle" value="${escapeHtml(current.nameSubtitle || 'Elétrica Automotiva')}" placeholder="Elétrica Automotiva"></div>
+          </div>
         </div>
-        <div class="field"><label for="setAddress">Endereço</label><textarea id="setAddress" name="address" rows="2">${escapeHtml(current.address || '')}</textarea></div>
-        <div class="field"><label for="setFooter">Texto do rodapé</label><textarea id="setFooter" name="footer" rows="2">${escapeHtml(current.footer || current.footerText || '')}</textarea></div>
-      </fieldset>
+
+        <div class="form-section settings-block">
+          <div class="settings-block-head"><p class="eyebrow">Identidade visual</p><h3>Logos</h3><p>Logo principal usada pelo site. A logo do cabeçalho tem ajuste próprio em Conteúdo do Site.</p></div>
+          ${renderUploadForSettings('logo', 'Logo principal (oficial)', text(current.logo), 'logo', { logo: true, hint: 'PNG, JPG, WebP, GIF ou AVIF · até 25 MB. Prefira imagem nítida.' })}
+          <div class="field-hint" style="margin-top:8px">Versões adicionais: caso precise de outra versão (ex.: sem fundo), use o upload da logo principal com o arquivo desejado ou adicione a versão pelo fluxo de imagens do site; o sistema mantém a URL salva no Supabase.</div>
+        </div>
+
+        <div class="form-section settings-block">
+          <div class="settings-block-head"><p class="eyebrow">Identidade visual</p><h3>Favicon</h3><p>Ícone da aba do navegador.</p></div>
+          ${renderUploadForSettings('favicon', 'Favicon', text(current.favicon), 'favicon', { logo: true, hint: 'Recomendado: PNG quadrado (32x32 ou 512x512). Também aceita JPG/WebP/GIF/AVIF.' })}
+        </div>
+
+        <div class="form-section settings-block">
+          <div class="settings-block-head"><p class="eyebrow">Identidade visual</p><h3>Cores do site</h3><p>Cores principais usadas na identidade. O seletor mostra a cor atual e permite ajustar.</p></div>
+          <div class="field-row">
+            <div class="field"><label for="setBlue">Cor principal</label><input id="setBlue" name="blue" type="color" value="${normalizeColor(current.blue || current.customTheme?.primary, '#0b2035')}"><small class="field-hint">Usada em áreas escuras/estruturais.</small></div>
+            <div class="field"><label for="setYellow">Cor de destaque</label><input id="setYellow" name="yellow" type="color" value="${normalizeColor(current.yellow || current.customTheme?.accent, '#f2a51a')}"><small class="field-hint">Usada em destaques e botões.</small></div>
+          </div>
+        </div>
+
+        <div class="form-section settings-block">
+          <div class="settings-block-head"><p class="eyebrow">Identidade visual</p><h3>Tipografia</h3><p>A tipografia atual do site é definida pelo design padrão (Manrope/Instrument Serif no tema público). Não há campo de fonte salvo no config atual para evitar configuração quebrada.</p></div>
+          <p class="field-hint">Se você quiser, posso cadastrar um controle real de tipografia no config em uma etapa separada, mantendo o padrão atual como fallback.</p>
+        </div>
+      </div>
+
+      <div class="settings-panel" data-settings-panel="estrutura"${settingsCategory === 'estrutura' ? '' : ' hidden'}>
+        <div class="form-section settings-block">
+          <div class="settings-block-head"><p class="eyebrow">Estrutura do site</p><h3>Seções da página inicial</h3><p>Escolha quais seções reais aparecem na página inicial. O conteúdo permanece salvo.</p></div>
+          <div class="settings-check-grid">
+            ${SECTION_DEFINITIONS.map(section => checkbox('section_' + section.key, section.label, sectionState[section.key] !== false)).join('')}
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-panel" data-settings-panel="navegacao"${settingsCategory === 'navegacao' ? '' : ' hidden'}>
+        <div class="form-section settings-block">
+          <div class="settings-block-head"><p class="eyebrow">Cabeçalho e navegação</p><h3>Botão do cabeçalho</h3><p>Texto e destino do botão principal do topo.</p></div>
+          <div class="field-row">
+            <div class="field"><label for="setHeaderButtonText">Texto do botão</label><input id="setHeaderButtonText" name="headerButtonText" value="${escapeHtml(current.headerButtonText || 'Fale conosco')}" placeholder="Fale conosco"></div>
+            <div class="field"><label for="setHeaderButtonLink">Link do botão</label><input id="setHeaderButtonLink" name="headerButtonLink" value="${escapeHtml(current.headerButtonLink || 'contato.html')}" placeholder="contato.html"></div>
+          </div>
+          ${checkbox('headerButtonVisible', 'Mostrar botão no cabeçalho', current.headerButtonVisible !== false)}
+        </div>
+
+        <div class="form-section settings-block">
+          <div class="settings-block-head"><p class="eyebrow">Cabeçalho e navegação</p><h3>Links do menu</h3><p>Edite texto, destino, ordem e visibilidade. O salvamento preserva a configuração existente.</p></div>
+          <div class="field"><div id="navigationRows" class="nav-rows"></div></div>
+          <button id="navigationAdd" class="btn btn-secondary btn-sm" type="button"><i data-lucide="plus" aria-hidden="true"></i>Adicionar link</button>
+        </div>
+      </div>
+
+      <div class="settings-panel" data-settings-panel="contato"${settingsCategory === 'contato' ? '' : ' hidden'}>
+        <div class="form-section settings-block">
+          <div class="settings-block-head"><p class="eyebrow">Contato e localização</p><h3>Informações principais</h3><p>Dados usados no site público, botões de contato e rodapé.</p></div>
+          <div class="field-row">
+            <div class="field"><label for="setPhone">WhatsApp (DDD + número)</label><input id="setPhone" name="phone" type="tel" inputmode="tel" value="${escapeHtml(current.phone || '')}" placeholder="5584981303652"></div>
+            <div class="field"><label for="setEmail">E-mail</label><input id="setEmail" name="email" type="email" value="${escapeHtml(current.email || '')}" placeholder="contato@empresa.com.br"></div>
+            <div class="field"><label for="setInsta">Instagram (@usuário)</label><input id="setInsta" name="insta" value="${escapeHtml(current.insta || '')}" placeholder="@igor_auto.eletrica"></div>
+            <div class="field"><label for="setHours">Horários</label><input id="setHours" name="hours" value="${escapeHtml(current.hours || current.contactHours || '')}" placeholder="Segunda a sexta…"></div>
+            <div class="field"><label for="setAddressBrief">Localização curta</label><input id="setAddressBrief" name="addressBrief" value="${escapeHtml(current.addressBrief || '')}"></div>
+            <div class="field"><label for="setAddressMap">Busca do mapa</label><input id="setAddressMap" name="addressMap" value="${escapeHtml(current.addressMap || current.mapQuery || '')}"></div>
+          </div>
+          <div class="field"><label for="setAddress">Endereço</label><textarea id="setAddress" name="address" rows="2">${escapeHtml(current.address || '')}</textarea></div>
+          <div class="field"><label for="setFooter">Texto do rodapé</label><textarea id="setFooter" name="footer" rows="2">${escapeHtml(current.footer || current.footerText || '')}</textarea></div>
+        </div>
+      </div>
+
       <p id="settingsMessage" class="form-message" role="alert" aria-live="polite"></p>
     </div>`;
   }
@@ -973,53 +1029,32 @@
   function buildSpecialItems(page, scan, config) {
     const items = [];
     if (page === 'index.html') {
-      const section = 'Cabeçalho, menu e identidade';
-      items.push(makeConfigTextItem(config, {
-        page, sectionId: 'global-identity', section, order: -1000,
-        label: 'Nome da empresa', configKey: 'name', fallback: scan.defaults.name,
-        type: 'Identidade', global: true, required: true,
-        hint: 'Nome exibido no rodapé e nos textos de identidade do site.'
-      }));
-      items.push(makeConfigTextItem(config, {
-        page, sectionId: 'global-identity', section, order: -990,
-        label: 'Subtítulo da marca', configKey: 'nameSubtitle', fallback: scan.defaults.nameSubtitle,
-        type: 'Identidade', global: true,
-        hint: 'Linha de apoio exibida abaixo do nome da empresa.'
-      }));
-      const nav = navigationSource(config, scan);
-      const navConfigured = asArray(config.navigation).length > 0 || asArray(config.navLinks).length > 0;
-      nav.forEach((navItem, index) => {
-        const navLabel = navItem.label || ('Link ' + (index + 1));
-        items.push({
-          kind: 'texts', key: 'nav:' + index, keys: [], id: 'nav-' + index, configKind: 'navigation',
-          navIndex: index, name: navLabel, label: 'Item do menu · ' + navLabel,
-          type: 'Menu', current: navLabel, defaultValue: navLabel, hasOverride: navConfigured,
-          page, pageLabel: pageLabel(page), sectionId: 'global-identity', section,
-          order: -980 + index, element: 'nav', global: true, required: true,
-          hint: 'Destino: ' + (navItem.href || 'não definido') + ' · menu global' + (navItem.visible === false ? ' · item oculto' : '')
-        });
-      });
-      const footerSection = 'Rodapé';
-      items.push(makeConfigTextItem(config, {
-        page, sectionId: 'global-footer', section: footerSection, order: 100000,
-        label: 'Texto do rodapé', configKey: 'footer', aliases: ['footerText'], fallback: scan.defaults.footer,
-        type: 'Rodapé', global: true, hint: 'Aplicado ao rodapé de todas as páginas.'
-      }));
-      items.push(makeConfigTextItem(config, {
-        page, sectionId: 'global-footer', section: footerSection, order: 100010,
-        label: 'Instagram', configKey: 'insta', fallback: scan.defaults.insta,
-        type: 'Contato', global: true, hint: 'Exibido no rodapé e nas áreas de contato.'
-      }));
-    }
-    if (page === 'contato.html') {
-      const section = 'Informações de contato';
-      CONTACT_FIELDS.forEach((field, index) => {
-        items.push(makeConfigTextItem(config, {
-          page, sectionId: 'global-contact', section, order: 0.5 + index / 100,
-          label: field.label, configKey: field.configKey, fallback: scan.defaults.contact[field.configKey] || '',
-          type: 'Contato', global: true,
-          hint: 'Aplicado em todas as páginas que exibem este contato.'
-        }));
+      // Logo do cabeçalho: função existente (config.headerLogo) reorganizada aqui.
+      // Não duplica: a edição foi removida de Configurações Gerais.
+      const headerLogo = text(config.headerLogo).trim();
+      const fallbackLogo = text(config.logo).trim();
+      items.push({
+        kind: 'images',
+        key: 'config:headerLogo',
+        keys: [],
+        configKey: 'headerLogo',
+        configKind: 'configImage',
+        label: 'Logo do cabeçalho',
+        name: 'Logo exibida no topo do site',
+        type: 'Identidade visual',
+        current: headerLogo || fallbackLogo,
+        defaultValue: fallbackLogo,
+        original: fallbackLogo,
+        alt: text(config.name || 'Igor Auto Elétrica').trim(),
+        hasOverride: !!headerLogo,
+        page,
+        pageLabel: pageLabel(page),
+        sectionId: 'global-header-logo',
+        section: 'Logo do cabeçalho',
+        order: -2000,
+        element: 'config',
+        global: true,
+        hint: 'Altera somente a logo do cabeçalho. Se remover, o cabeçalho volta a usar a logo principal das Configurações Gerais.'
       });
     }
     return items;
@@ -1177,25 +1212,27 @@
     const altName = 'alt_' + uid;
     const current = text(item.current);
     const fileNameLabel = (() => { try { return decodeURIComponent(current.split('/').pop().split('?')[0]) || 'imagem'; } catch { return 'imagem'; } })();
+    const isConfigImage = item.configKind === 'configImage';
+    const restoreLabel = item.configKey === 'headerLogo' ? 'Usar logo principal' : 'Usar imagem original';
     return `<form class="cms-field cms-field--image" data-cms-field="${escapeHtml(uid)}" data-kind="images" data-initial-src="${escapeHtml(current)}" data-initial-alt="${escapeHtml(item.alt || '')}" novalidate>
       <div class="cms-field-head">
-        <div class="cms-field-heading"><span class="cms-field-type">Imagem</span><h4>${escapeHtml(item.label)}</h4><p>${escapeHtml(item.name)}</p></div>
+        <div class="cms-field-heading"><span class="cms-field-type">${escapeHtml(item.type)}</span><h4>${escapeHtml(item.label)}</h4><p>${escapeHtml(item.name)}</p></div>
         <div class="cms-field-badges">
           ${item.global ? '<span class="cms-badge cms-badge--global">Global</span>' : ''}
-          ${item.hasOverride ? '<span class="cms-badge cms-badge--changed">Substituída</span>' : '<span class="cms-badge cms-badge--muted">Original</span>'}
+          ${item.hasOverride ? '<span class="cms-badge cms-badge--changed">Personalizada</span>' : '<span class="cms-badge cms-badge--muted">Original</span>'}
         </div>
       </div>
       <div class="cms-image-grid">
-        ${renderUploadField({ fileName, hiddenName, label: 'Selecionar nova imagem', value: current, previewValue: current, kind: 'content', hint: 'A prévia aparece imediatamente. A imagem só é publicada ao salvar.', resetOnly: true })}
+        ${renderUploadField({ fileName, hiddenName, label: item.configKey === 'headerLogo' ? 'Selecionar logo do cabeçalho' : 'Selecionar nova imagem', value: current, previewValue: current, kind: item.configKey === 'headerLogo' ? 'logo-header' : 'content', hint: item.configKey === 'headerLogo' ? 'PNG, JPG, WebP, GIF ou AVIF · até 25 MB. Prévia imediata; só publica ao salvar.' : 'A prévia aparece imediatamente. A imagem só é publicada ao salvar.', resetOnly: true, clearLabel: 'Cancelar seleção' })}
         <div class="cms-image-side">
-          <div class="field"><label for="cms_alt_${uid}">Texto alternativo</label><input id="cms_alt_${uid}" name="${altName}" value="${escapeHtml(item.alt || '')}" placeholder="Descrição da imagem"></div>
+          ${isConfigImage ? `<p class="field-hint">Esta alteração afeta apenas o cabeçalho. A logo principal continua em Configurações Gerais &gt; Identidade Visual.</p>` : `<div class="field"><label for="cms_alt_${uid}">Texto alternativo</label><input id="cms_alt_${uid}" name="${altName}" value="${escapeHtml(item.alt || '')}" placeholder="Descrição da imagem"></div>`}
           <p class="cms-image-file"><i data-lucide="file-image" aria-hidden="true"></i><span title="${escapeHtml(current)}">${escapeHtml(fileNameLabel)}</span></p>
           <p class="cms-image-meta" data-image-meta="${escapeHtml(current)}">Lendo dimensões…</p>
         </div>
       </div>
       <p class="form-message" data-field-status role="status" aria-live="polite"></p>
       <div class="cms-field-actions">
-        ${item.hasOverride ? '<button type="button" class="btn btn-ghost btn-sm" data-cms-restore>Usar imagem original</button>' : ''}
+        ${item.hasOverride ? `<button type="button" class="btn btn-ghost btn-sm" data-cms-restore>${escapeHtml(restoreLabel)}</button>` : ''}
         <button type="button" class="btn btn-ghost btn-sm" data-cms-revert disabled>Desfazer seleção</button>
         <button type="submit" class="btn btn-primary btn-sm" disabled><i data-lucide="upload" aria-hidden="true"></i><span>Salvar imagem</span></button>
       </div>
@@ -1247,7 +1284,9 @@
     }
     host.querySelectorAll('img[src^="blob:"]').forEach(image => { try { URL.revokeObjectURL(image.src); } catch { /* prévia já liberada */ } });
     host.innerHTML = `<section class="page-section content-manager" data-cms-studio>
-      <div class="page-header cms-page-header"><div><p class="eyebrow">Conteúdo institucional</p><h2>CONTEÚDO DO SITE</h2><p>Escolha a página, depois a seção. Cada campo é salvo individualmente e confirmado no Supabase.</p></div></div>
+      <div class="page-header cms-page-header"><div><p class="eyebrow">Conteúdo do site</p><h2>CONTEÚDO DO SITE</h2><p>Escolha a página, depois a seção. Edite textos e imagens com prévia e salvamento confirmado no Supabase.</p></div></div>
+      <div class="cms-global-note" style="margin-top:0;margin-bottom:14px"><i data-lucide="info" aria-hidden="true"></i><span><strong>Organização:</strong> logo do cabeçalho fica aqui (Página inicial). Nome da empresa, logo principal, favicon, cores, menu/navegação, contato e rodapé ficam em <button type="button" class="btn btn-ghost btn-sm" data-goto="settings" style="margin-left:6px;vertical-align:middle">Configurações Gerais</button></span></div>
+      <div class="cms-global-note" style="margin-top:0;margin-bottom:14px"><i data-lucide="info" aria-hidden="true"></i><span><strong>Organização:</strong> logo do cabeçalho fica aqui (Página inicial). Nome da empresa, logo principal, favicon, cores, menu/navegação, contato e rodapé ficam em <button type="button" class="btn btn-ghost btn-sm" data-goto="settings" style="margin-left:6px;vertical-align:middle">Configurações Gerais</button></span></div>
       ${pagePickerHtml()}
       ${siteContentLoading && scan ? '<p class="cms-updating"><i data-lucide="loader-circle" aria-hidden="true"></i>Atualizando dados…</p>' : ''}
       <div class="cms-stage">${body}</div>
@@ -1524,7 +1563,8 @@
     setSaving(form, true, 'Salvar imagem');
     try {
       if (file && !form.dataset.uploadedUrl) {
-        try { value = await uploadImage(file, 'content'); }
+        const uploadKind = item.configKey === 'headerLogo' ? 'logo-header' : 'content';
+        try { value = await uploadImage(file, uploadKind); }
         catch (error) { throw new Error('Erro ao enviar imagem: ' + errorMessage(error)); }
         form.dataset.uploadedUrl = value;
         cmsDebug('uploadComplete', item.key, value, { page: item.page, section: item.section });
@@ -1533,6 +1573,24 @@
       if (!value) throw new Error('Nenhuma URL definitiva de imagem foi retornada.');
       if (value.startsWith('blob:')) throw new Error('A imagem ainda aponta para uma prévia local temporária. Salve novamente.');
       if (!safeImageUrl(value)) throw new Error('A URL da imagem não é válida.');
+
+      if (item.configKind === 'configImage' && item.configKey) {
+        // Reaproveita campo existente do config (sem criar chave duplicada).
+        await persistConfig(config => { config[item.configKey] = value; });
+        if (text(currentConfig[item.configKey]) !== value) {
+          throw new Error('O Supabase não confirmou a imagem salva. A alteração não foi considerada concluída.');
+        }
+        siteContentConfig = clone(currentConfig);
+        item.current = value;
+        item.alt = alt;
+        item.original = safeImageUrl(currentConfig.logo) || item.original || item.defaultValue;
+        item.hasOverride = !!text(currentConfig[item.configKey]).trim();
+        setSaving(form, false, 'Salvar imagem');
+        notify('Logo do cabeçalho salva e confirmada no Supabase.');
+        paintSiteContent();
+        return;
+      }
+
       const existing = asObject(asObject(currentConfig.imageOverrides)[item.overrideKey || item.key]);
       const original = item.original || item.defaultValue || initialSrc;
       await persistConfig(config => {
@@ -1569,6 +1627,20 @@
     const keys = new Set([...asArray(item.keys), item.overrideKey, item.key].filter(Boolean));
     setSaving(form, true, 'Salvar imagem');
     try {
+      if (item.configKind === 'configImage' && item.configKey) {
+        await persistConfig(config => { config[item.configKey] = ''; });
+        if (text(currentConfig[item.configKey]).trim()) {
+          throw new Error('O Supabase não confirmou a restauração da imagem original.');
+        }
+        siteContentConfig = clone(currentConfig);
+        item.original = safeImageUrl(currentConfig.logo) || item.original || item.defaultValue;
+        item.current = item.original;
+        item.hasOverride = false;
+        setSaving(form, false, 'Salvar imagem');
+        notify('Logo do cabeçalho restaurada para a logo principal.');
+        paintSiteContent();
+        return;
+      }
       await persistConfig(config => {
         const overrides = { ...asObject(config.imageOverrides) };
         keys.forEach(key => { delete overrides[key]; });
@@ -1643,7 +1715,7 @@
     }
     if (activeSection === 'siteContent') { renderSiteContent(); return; }
     if (activeSection === 'settings') {
-      content.innerHTML = `<section class="page-section"><div class="page-header"><div><p class="eyebrow">Configurações</p><h2>Configurações</h2><p>Somente opções que alteram elementos reais do site.</p></div></div><form id="settingsForm" class="admin-form settings-form novalidate">${renderSettings()}<div class="form-actions"><button class="btn btn-ghost" type="button" data-cancel-settings>Cancelar</button><button class="btn btn-primary" type="submit"><span>Salvar</span></button></div></form></section>`;
+      content.innerHTML = `<section class="page-section"><div class="page-header"><div><p class="eyebrow">Configurações</p><h2>Configurações Gerais</h2><p>Gerencie identidade, estrutura, navegação e contato sem duplicar funções.</p></div></div><form id="settingsForm" class="admin-form settings-form novalidate">${renderSettings()}<div class="form-actions"><button class="btn btn-ghost" type="button" data-cancel-settings>Cancelar</button><button class="btn btn-primary" type="submit"><span>Salvar</span></button></div></form></section>`;
       wireSettings(content);
       renderIcons();
       return;
@@ -1664,11 +1736,15 @@
     const current = currentConfig || {};
     const navigation = (Array.isArray(current.navigation) ? current.navigation : Array.isArray(current.navLinks) ? current.navLinks : []).map((item, index) => ({ ...itemObject(item), order: numberOr(item.order, index + 1) })).sort((a, b) => a.order - b.order);
     renderNavigationRows(navigation);
-    // `renderSettings()` returns inner content, not a nested form. Move its fields into the actual form if needed.
-    // In current rendering fields are already inside form; setup uploads in scope.
-    ['logo', 'headerLogo', 'favicon'].forEach(name => setupUpload(form, name + 'File', name, name === 'favicon' ? 'favicon' : name === 'headerLogo' ? 'logo-header' : 'logo'));
+    ['logo', 'favicon'].forEach(name => setupUpload(form, name + 'File', name, name === 'favicon' ? 'favicon' : 'logo'));
+    form.querySelectorAll('[data-settings-cat]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        settingsCategory = btn.dataset.settingsCat || 'identidade';
+        form.querySelectorAll('[data-settings-cat]').forEach(b => b.classList.toggle('is-active', b.dataset.settingsCat === settingsCategory));
+        form.querySelectorAll('[data-settings-panel]').forEach(panel => { panel.hidden = panel.dataset.settingsPanel !== settingsCategory; });
+      });
+    });
     form.querySelector('#navigationAdd')?.addEventListener('click', () => {
-      // Add a row without discarding edits made to existing rows.
       const rows = [...form.querySelectorAll('.nav-row')];
       const container = form.querySelector('#navigationRows');
       const row = document.createElement('div');
@@ -1734,16 +1810,18 @@
       SECTION_DEFINITIONS.forEach(section => { sectionState[section.key] = formChecked(form, 'section_' + section.key); });
 
       const logo = await readImageValue(form, 'logoFile', 'logo', 'logo');
-      const headerLogo = await readImageValue(form, 'headerLogoFile', 'headerLogo', 'logo-header');
+      // headerLogo é editado exclusivamente em Conteúdo do Site > Logo do Cabeçalho (sem duplicar).
+      const headerLogo = text(currentConfig?.headerLogo || '').trim();
       const favicon = await readImageValue(form, 'faviconFile', 'favicon', 'favicon');
       const footer = formValue(form, 'footer');
       const address = formValue(form, 'address');
       const hours = formValue(form, 'hours');
       const name = formValue(form, 'name') || 'Igor Auto Elétrica';
+      const nameSubtitle = formValue(form, 'nameSubtitle') || 'Elétrica Automotiva';
 
       await persistConfig(config => {
         Object.assign(config, {
-          name, logo, headerLogo, favicon, blue, yellow, phone, email: formValue(form, 'email'), insta: formValue(form, 'insta'),
+          name, nameSubtitle, logo, headerLogo, favicon, blue, yellow, phone, email: formValue(form, 'email'), insta: formValue(form, 'insta'),
           addressBrief: formValue(form, 'addressBrief'), address, addressMap, mapQuery: addressMap || address,
           hours, contactHours: hours, footer, footerText: footer, navigation,
           headerButtonText: formValue(form, 'headerButtonText'), headerButtonLink, headerButtonVisible: formChecked(form, 'headerButtonVisible'),
