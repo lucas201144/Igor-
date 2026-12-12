@@ -257,18 +257,35 @@
     const video = fieldRoot?.querySelector('video') || $( 'f_' + hiddenName + '_preview_video');
     const targetPlaceholder = fieldRoot?.querySelector('.upload-placeholder') || $('f_' + hiddenName + '_placeholder') || root.querySelector('[id$="_placeholder"]');
     const isVideo = !!url && mediaKindFor(url) === 'video';
+    const isGif = !!url && mediaKindFor(url) === 'gif';
+    const form = hidden?.closest('form');
+    const loopInput = form?.querySelector('input[name^="loop_"]');
+    const loop = loopInput ? loopInput.checked : true;
     if (img) {
       revokePreview(img);
       if (url && !isVideo) { img.src = url; img.hidden = false; }
       else { img.removeAttribute('src'); img.hidden = true; }
     }
     if (video) {
-      if (url && isVideo) { video.src = url; video.hidden = false; video.muted = true; }
+      if (url && isVideo) { video.src = url; video.hidden = false; video.muted = true; video.loop = !!loop; video.controls = true; }
       else { try { video.pause(); } catch {} video.removeAttribute('src'); video.load?.(); video.hidden = true; }
     }
+    const warn = form?.querySelector('[data-loop-warning]');
+    if (warn) {
+      if (isGif && !loop) {
+        const can = !!(window.IgorCmsImages?.canControlGifLoop);
+        warn.hidden = false;
+        warn.textContent = can
+          ? 'GIF com loop desativado: no site público será reproduzido uma vez (quando suportado pelo navegador). Para controle total, prefira MP4/WebM.'
+          : 'Este navegador não controla repetição de GIF. O GIF pode continuar em loop; para controle total use vídeo MP4/WebM.';
+        warn.className = 'field-hint cms-loop-warning is-warning';
+      } else if (isVideo && !loop) {
+        warn.hidden = false; warn.textContent = 'Vídeo configurado para tocar uma vez (sem loop).'; warn.className = 'field-hint cms-loop-warning';
+      } else { warn.hidden = true; warn.textContent = ''; warn.className = 'field-hint cms-loop-warning'; }
+    }
     if (targetPlaceholder) targetPlaceholder.hidden = !!url;
-    cmsDebug('preview', root.closest?.('form')?.dataset.key || hiddenName, url, { isVideo });
-    const button = clearButton || fieldRoot?.querySelector(`[data-clear-image="${hiddenName}"]`);
+    cmsDebug('preview', root.closest?.('form')?.dataset.key || hiddenName, url, { isVideo, isGif, loop });
+    const button = clearButton || fieldRoot?.querySelector(`[data-clear-image=\"${hiddenName}\"]`);
     if (button) button.disabled = !url;
   }
 
@@ -1136,7 +1153,9 @@
       item.hasOverride = true;
       item.overrideKey = found.key;
       item.hidden = !!override.hidden;
+      if (override.loop !== undefined) item.loop = override.loop !== false && override.loop !== 0 && override.loop !== 'false';
     }
+    if (item.loop === undefined) item.loop = true;
     return item;
   }
 
@@ -1241,11 +1260,15 @@
     const fileName = 'imageFile_' + uid;
     const hiddenName = 'imageValue_' + uid;
     const altName = 'alt_' + uid;
+    const loopName = 'loop_' + uid;
     const current = text(item.current);
     const fileNameLabel = (() => { try { return decodeURIComponent(current.split('/').pop().split('?')[0]) || 'imagem'; } catch { return 'imagem'; } })();
     const isConfigImage = item.configKind === 'configImage';
     const restoreLabel = item.configKey === 'headerLogo' ? 'Usar logo principal' : 'Usar imagem original';
-    return `<form class="cms-field cms-field--image" data-cms-field="${escapeHtml(uid)}" data-kind="images" data-initial-src="${escapeHtml(current)}" data-initial-alt="${escapeHtml(item.alt || '')}" novalidate>
+    const kind = item.configKey === 'headerLogo' ? 'logo-header' : 'content';
+    const showLoop = !isConfigImage && allowsVideoForKind(kind);
+    const loopChecked = item.loop !== false;
+    return `<form class="cms-field cms-field--image" data-cms-field="${escapeHtml(uid)}" data-kind="images" data-initial-src="${escapeHtml(current)}" data-initial-alt="${escapeHtml(item.alt || '')}" data-initial-loop="${loopChecked ? '1' : '0'}" novalidate>
       <div class="cms-field-head">
         <div class="cms-field-heading"><span class="cms-field-type">${escapeHtml(item.type)}</span><h4>${escapeHtml(item.label)}</h4><p>${escapeHtml(item.name)}</p></div>
         <div class="cms-field-badges">
@@ -1254,9 +1277,10 @@
         </div>
       </div>
       <div class="cms-image-grid">
-        ${renderUploadField({ fileName, hiddenName, label: item.configKey === 'headerLogo' ? 'Selecionar logo do cabeçalho' : 'Selecionar nova imagem', value: current, previewValue: current, kind: item.configKey === 'headerLogo' ? 'logo-header' : 'content', hint: item.configKey === 'headerLogo' ? 'PNG, JPG, WebP, GIF ou AVIF · até 25 MB. Prévia imediata; só publica ao salvar.' : 'A prévia aparece imediatamente. A imagem só é publicada ao salvar.', resetOnly: true, clearLabel: 'Cancelar seleção' })}
+        ${renderUploadField({ fileName, hiddenName, label: item.configKey === 'headerLogo' ? 'Selecionar logo do cabeçalho' : 'Selecionar nova mídia', value: current, previewValue: current, kind, hint: item.configKey === 'headerLogo' ? 'PNG, JPG, WebP, GIF ou AVIF · até 25 MB. Prévia imediata; só publica ao salvar.' : 'Imagem/GIF/vídeo. Prévia imediata; só publica ao salvar.', resetOnly: true, clearLabel: 'Cancelar seleção' })}
         <div class="cms-image-side">
           ${isConfigImage ? `<p class="field-hint">Esta alteração afeta apenas o cabeçalho. A logo principal continua em Configurações Gerais &gt; Identidade Visual.</p>` : `<div class="field"><label for="cms_alt_${uid}">Texto alternativo</label><input id="cms_alt_${uid}" name="${altName}" value="${escapeHtml(item.alt || '')}" placeholder="Descrição da imagem"></div>`}
+          ${showLoop ? `<div class="field cms-loop-field" data-loop-field><label class="checkbox"><input type="checkbox" name="${loopName}" ${loopChecked ? 'checked' : ''}><span>Repetir automaticamente (loop)</span></label><small class="field-hint" data-loop-hint>Vídeo: reinicia ao terminar quando ativado. GIF: a repetição é controlada quando o navegador suporta; se desativado e não houver suporte, use MP4/WebM para controle total.</small><p class="field-hint cms-loop-warning" data-loop-warning hidden></p></div>` : ''}
           <p class="cms-image-file"><i data-lucide="file-image" aria-hidden="true"></i><span title="${escapeHtml(current)}">${escapeHtml(fileNameLabel)}</span></p>
           <p class="cms-image-meta" data-image-meta="${escapeHtml(current)}">Lendo dimensões…</p>
         </div>
@@ -1265,7 +1289,7 @@
       <div class="cms-field-actions">
         ${item.hasOverride ? `<button type="button" class="btn btn-ghost btn-sm" data-cms-restore>${escapeHtml(restoreLabel)}</button>` : ''}
         <button type="button" class="btn btn-ghost btn-sm" data-cms-revert disabled>Desfazer seleção</button>
-        <button type="submit" class="btn btn-primary btn-sm" disabled><i data-lucide="upload" aria-hidden="true"></i><span>Salvar imagem</span></button>
+        <button type="submit" class="btn btn-primary btn-sm" disabled><i data-lucide="upload" aria-hidden="true"></i><span>Salvar mídia</span></button>
       </div>
     </form>`;
   }
@@ -1288,7 +1312,7 @@
       <p class="cms-visible-count" data-cms-visible-count aria-live="polite">${items.length} campos visíveis</p>
       <div class="cms-field-groups">
         ${texts.length ? `<section class="cms-field-group" data-cms-group="texts"><div class="cms-group-head"><h4>Textos</h4><span>${texts.length}</span></div>${texts.map(renderTextField).join('')}</section>` : ''}
-        ${images.length ? `<section class="cms-field-group" data-cms-group="images"><div class="cms-group-head"><h4>Imagens</h4><span>${images.length}</span></div>${images.map(renderImageField).join('')}</section>` : ''}
+        ${images.length ? `<section class="cms-field-group" data-cms-group="images"><div class="cms-group-head"><h4>Imagens e mídias</h4><span>${images.length}</span></div>${images.map(renderImageField).join('')}</section>` : ''}
       </div>
       <p class="cms-filter-empty" data-cms-filter-empty hidden>Nenhum campo corresponde à pesquisa ou ao filtro.</p>
     </div>`;
@@ -1492,7 +1516,12 @@
           form.querySelector('[data-clear-image]')?.click();
           const alt = form.querySelector('[name="alt_' + item.uid + '"]');
           if (alt) alt.value = form.dataset.initialAlt || '';
+          const loopInput = form.querySelector('[name="loop_' + item.uid + '"]');
+          if (loopInput) loopInput.checked = form.dataset.initialLoop !== '0';
           form.dataset.uploadedUrl = '';
+          // refresh preview loop state
+          const hidden = form.querySelector('input[name^="imageValue_"]');
+          if (hidden) setPreview(form, hidden.name, hidden.value || '');
         } else {
           const input = form.querySelector('[name="value"]');
           if (input) input.value = form.dataset.initial || '';
@@ -1517,6 +1546,10 @@
       const form = event.target.closest?.('form.cms-field');
       if (!form) return;
       if (event.target.matches?.('input[type="file"]')) form.dataset.uploadedUrl = '';
+      if (event.target.matches?.('input[name^="loop_"]')) {
+        const hidden = form.querySelector('input[name^="imageValue_"]');
+        if (hidden) setPreview(form, hidden.name, hidden.value || '');
+      }
       updateCmsFieldState(form);
     });
   }
@@ -1529,7 +1562,9 @@
     if (form.dataset.kind === 'images') {
       const file = form.querySelector('input[type="file"]')?.files?.[0];
       const alt = text(form.querySelector('input[name^="alt_"]')?.value).trim();
-      dirty = !!file || !!form.dataset.uploadedUrl || alt !== text(form.dataset.initialAlt).trim();
+      const loopInput = form.querySelector('input[name^="loop_"]');
+      const loopDirty = loopInput ? (loopInput.checked !== (form.dataset.initialLoop !== '0')) : false;
+      dirty = !!file || !!form.dataset.uploadedUrl || alt !== text(form.dataset.initialAlt).trim() || loopDirty;
     } else {
       const input = form.querySelector('[name="value"]');
       if (input) {
@@ -1655,14 +1690,17 @@
     const fileInput = form.querySelector('input[type="file"]');
     const hidden = form.querySelector('input[name^="imageValue_"]');
     const altInput = form.querySelector('input[name^="alt_"]');
+    const loopInput = form.querySelector('input[name^="loop_"]');
     const file = fileInput?.files?.[0];
     const alt = text(altInput?.value).trim();
     let value = text(hidden?.value).trim();
     if (form.dataset.uploadedUrl) value = form.dataset.uploadedUrl;
     const initialSrc = text(form.dataset.initialSrc).trim();
     const initialAlt = text(form.dataset.initialAlt).trim();
-    if (!file && !form.dataset.uploadedUrl && value === initialSrc && alt === initialAlt) {
-      rootMessage(form, 'Selecione uma nova imagem ou altere o texto alternativo.', 'error');
+    const loop = loopInput ? loopInput.checked : (item.loop !== false);
+    const initialLoop = form.dataset.initialLoop !== '0';
+    if (!file && !form.dataset.uploadedUrl && value === initialSrc && alt === initialAlt && loop === initialLoop) {
+      rootMessage(form, 'Selecione uma nova mídia ou altere uma configuração.', 'error');
       return;
     }
     setSaving(form, true, 'Salvar imagem');
@@ -1701,18 +1739,22 @@
       await persistConfig(config => {
         const overrides = { ...asObject(config.imageOverrides) };
         asArray(item.keys).forEach(key => { if (key && key !== item.key) delete overrides[key]; });
-        overrides[item.key] = { ...existing, src: value, url: value, image: value, alt, original: existing.original || original, hidden: false };
+        overrides[item.key] = { ...existing, src: value, url: value, image: value, alt, original: existing.original || original, hidden: false, loop: !!loop };
         config.imageOverrides = overrides;
       });
       const saved = asObject(asObject(currentConfig.imageOverrides)[item.key]);
-      if (text(saved.src) !== value || text(saved.url) !== value || text(saved.image) !== value || text(saved.alt ?? '') !== alt) {
-        throw new Error('O Supabase não confirmou a imagem salva. A alteração não foi considerada concluída.');
+      if (text(saved.src) !== value || text(saved.url) !== value || text(saved.image) !== value || text(saved.alt ?? '') !== alt || (saved.loop !== false) !== !!loop) {
+        throw new Error('O Supabase não confirmou a mídia salva. A alteração não foi considerada concluída.');
       }
-      cmsDebug('verified', item.key, value, { alt, original });
+      cmsDebug('verified', item.key, value, { alt, original, loop });
       siteContentConfig = clone(currentConfig);
       item.current = value;
       item.alt = alt;
       item.original = original;
+      item.loop = !!loop;
+      form.dataset.initialSrc = value;
+      form.dataset.initialAlt = alt;
+      form.dataset.initialLoop = loop ? '1' : '0';
       item.hasOverride = true;
       item.overrideKey = item.key;
       setSaving(form, false, 'Salvar imagem');
@@ -2048,12 +2090,16 @@
     const refreshMeta = () => {
       const file = fileInput?.files?.[0] || null;
       const preview = form.querySelector('#f_imageValue_preview');
-      const url = preview?.getAttribute('src') || text(hidden?.value).trim();
+      const url = preview?.getAttribute('src') || form.querySelector('#f_imageValue_preview_video')?.getAttribute('src') || text(hidden?.value).trim();
       updateTeamImageMeta(modal, url, file);
       sync();
     };
     fileInput?.addEventListener('change', () => setTimeout(refreshMeta, 30));
     clear?.addEventListener('click', () => setTimeout(refreshMeta, 30));
+    form.querySelector('[name="mediaLoop"]')?.addEventListener('change', () => {
+      if (hidden) setPreview(form, hidden.name, hidden.value || form.querySelector('#f_imageValue_preview_video')?.getAttribute('src') || form.querySelector('#f_imageValue_preview')?.getAttribute('src') || '');
+      refreshMeta();
+    });
     refreshMeta();
   }
 
@@ -2076,8 +2122,20 @@
       if (descEl) descEl.textContent = desc;
       if (statusEl) statusEl.textContent = active ? 'Visível' : 'Oculto';
       if (orderEl) orderEl.textContent = entity === 'reviews' ? ('Nota ' + (rating || '0') + '/5') : ('Ordem ' + order);
-      const src = form.querySelector('#f_imageValue_preview')?.getAttribute('src') || text(form.querySelector('[name="imageValue"]')?.value).trim();
-      if (photo) { if (src) { photo.src = src; photo.hidden = false; } else { photo.removeAttribute('src'); photo.hidden = true; } }
+      const src = form.querySelector('#f_imageValue_preview')?.getAttribute('src') || form.querySelector('#f_imageValue_preview_video')?.getAttribute('src') || text(form.querySelector('[name="imageValue"]')?.value).trim();
+      const isVideo = !!src && mediaKindFor(src) === 'video';
+      const loop = form.querySelector('[name="mediaLoop"]') ? formChecked(form, 'mediaLoop') : true;
+      if (photo) {
+        let video = photo.parentElement?.querySelector('[data-entity-preview-video]');
+        if (isVideo) {
+          photo.hidden = true; photo.removeAttribute('src');
+          if (!video) { video = document.createElement('video'); video.dataset.entityPreviewVideo = '1'; video.controls = true; video.muted = true; video.playsInline = true; video.preload = 'metadata'; video.style.width='100%'; video.style.height='100%'; video.style.objectFit='cover'; photo.insertAdjacentElement('afterend', video); }
+          video.src = src; video.loop = !!loop; video.hidden = false; video.style.display = '';
+        } else {
+          if (video) { try{video.pause();}catch{} video.hidden = true; video.style.display='none'; video.removeAttribute('src'); }
+          if (src) { photo.src = src; photo.hidden = false; } else { photo.removeAttribute('src'); photo.hidden = true; }
+        }
+      }
       if (placeholder) placeholder.hidden = !!src;
     };
     form.querySelectorAll('input, textarea, select').forEach(input => {
@@ -2089,12 +2147,16 @@
     const clear = form.querySelector('[data-clear-image="imageValue"]');
     const refreshMeta = () => {
       const file = fileInput?.files?.[0] || null;
-      const url = form.querySelector('#f_imageValue_preview')?.getAttribute('src') || text(hidden?.value).trim();
+      const url = form.querySelector('#f_imageValue_preview')?.getAttribute('src') || form.querySelector('#f_imageValue_preview_video')?.getAttribute('src') || text(hidden?.value).trim();
       updateEntityImageMeta(form, url, file);
       sync();
     };
     fileInput?.addEventListener('change', () => setTimeout(refreshMeta, 30));
     clear?.addEventListener('click', () => setTimeout(refreshMeta, 30));
+    form.querySelector('[name="mediaLoop"]')?.addEventListener('change', () => {
+      if (hidden) setPreview(form, hidden.name, hidden.value || form.querySelector('#f_imageValue_preview_video')?.getAttribute('src') || form.querySelector('#f_imageValue_preview')?.getAttribute('src') || '');
+      refreshMeta();
+    });
     refreshMeta();
   }
 
@@ -2136,13 +2198,15 @@
       const gDesc = text(source.description || source.alt).trim();
       const gImage = text(source.url || source.src || source.image).trim();
       const gActive = source.active !== false && source.published !== false;
+      const gLoop = source.loop !== false;
       body += `
       <div class="entity-editor">
         <div class="entity-editor-main">
           <section class="entity-editor-block">
-            <div class="entity-editor-block-head"><p class="eyebrow">Imagem</p><h3>Foto da galeria</h3><p>Selecione a imagem e confira a prévia antes de salvar.</p></div>
-            ${renderUploadField({ fileName: 'imageFile', hiddenName: 'imageValue', label: 'Selecionar imagem', value: gImage, previewValue: gImage, kind: ENTITY[entity].kind, hint: 'JPG, PNG, WebP, GIF ou AVIF · até 25 MB.', resetOnly: false, clearLabel: 'Remover imagem' })}
+            <div class="entity-editor-block-head"><p class="eyebrow">Mídia</p><h3>Imagem, GIF ou vídeo da galeria</h3><p>Selecione a mídia e confira a prévia antes de salvar.</p></div>
+            ${renderUploadField({ fileName: 'imageFile', hiddenName: 'imageValue', label: 'Selecionar mídia', value: gImage, previewValue: gImage, kind: ENTITY[entity].kind, hint: 'Imagem/GIF até 25 MB ou vídeo MP4/WEBM/MOV até 80 MB.', resetOnly: false, clearLabel: 'Remover mídia' })}
             <div class="team-editor-image-meta" data-entity-image-meta><span><i data-lucide="scan" aria-hidden="true"></i><strong>Dimensões:</strong> <span data-entity-meta-dim>—</span></span><span><i data-lucide="file-image" aria-hidden="true"></i><strong>Formato:</strong> <span data-entity-meta-format>—</span></span><span><i data-lucide="hard-drive" aria-hidden="true"></i><strong>Tamanho:</strong> <span data-entity-meta-size>—</span></span></div>
+            <div class="field" style="margin-top:10px"><label class="checkbox"><input type="checkbox" name="mediaLoop" ${gLoop ? 'checked' : ''} data-entity-input="loop"><span>Repetir automaticamente (loop)</span></label><small class="field-hint">Vídeo: reinicia ao terminar. GIF: quando o navegador não permitir controlar repetição, use MP4/WebM.</small></div>
           </section>
           <section class="entity-editor-block">
             <div class="entity-editor-block-head"><p class="eyebrow">Informações</p><h3>Detalhes da imagem</h3><p>Use um nome e descrição claros para organizar a galeria.</p></div>
@@ -2170,6 +2234,7 @@
       const sDesc = text(source.description || source.text).trim();
       const sImage = text(source.image || source.coverImage).trim();
       const sActive = source.active !== false;
+      const sLoop = source.loop !== false;
       body += `
       <div class="entity-editor">
         <div class="entity-editor-main">
@@ -2179,9 +2244,10 @@
             ${textarea('description', 'Descrição', sDesc, { rows: 5, extra: 'data-entity-input="description"' })}
           </section>
           <section class="entity-editor-block">
-            <div class="entity-editor-block-head"><p class="eyebrow">Imagem</p><h3>Imagem do serviço</h3><p>A prévia aparece antes de salvar. A troca só é publicada ao clicar em Salvar.</p></div>
-            ${renderUploadField({ fileName: 'imageFile', hiddenName: 'imageValue', label: 'Selecionar imagem', value: sImage, previewValue: sImage, kind: ENTITY[entity].kind, hint: 'JPG, PNG, WebP, GIF ou AVIF · até 25 MB.', resetOnly: false, clearLabel: 'Remover imagem' })}
-            <div class="team-editor-image-meta" data-entity-image-meta><span><i data-lucide="scan" aria-hidden="true"></i><strong>Dimensões:</strong> <span data-entity-meta-dim>—</span></span><span><i data-lucide="file-image" aria-hidden="true"></i><strong>Formato:</strong> <span data-entity-meta-format>—</span></span><span><i data-lucide="hard-drive" aria-hidden="true"></i><strong>Tamanho:</strong> <span data-entity-meta-size>—</span></span></div>
+            <div class="entity-editor-block-head"><p class="eyebrow">Mídia</p><h3>Imagem, GIF ou vídeo do serviço</h3><p>A prévia aparece antes de salvar. A troca só é publicada ao clicar em Salvar.</p></div>
+            ${renderUploadField({ fileName: 'imageFile', hiddenName: 'imageValue', label: 'Selecionar mídia', value: sImage, previewValue: sImage, kind: ENTITY[entity].kind, hint: 'Imagem/GIF até 25 MB ou vídeo MP4/WEBM/MOV até 80 MB.', resetOnly: false, clearLabel: 'Remover mídia' })}
+            <div class="team-editor-image-meta" data-entity-image-meta><span><i data-lucide="scan" aria-hidden="true"></i><strong>Dimensões:</strong> <span data-entity-meta-dim">—</span></span><span><i data-lucide="file-image" aria-hidden="true"></i><strong>Formato:</strong> <span data-entity-meta-format>—</span></span><span><i data-lucide="hard-drive" aria-hidden="true"></i><strong>Tamanho:</strong> <span data-entity-meta-size>—</span></span></div>
+            <div class="field" style="margin-top:10px"><label class="checkbox"><input type="checkbox" name="mediaLoop" ${sLoop ? 'checked' : ''} data-entity-input="loop"><span>Repetir automaticamente (loop)</span></label><small class="field-hint">Vídeo: reinicia ao terminar. GIF: quando o navegador não permitir controlar repetição, use MP4/WebM.</small></div>
           </section>
           <section class="entity-editor-block">
             <div class="entity-editor-block-head"><p class="eyebrow">Organização</p><h3>Exibição</h3><p>Defina ordem e visibilidade no site.</p></div>
@@ -2205,6 +2271,7 @@
       const teamBio = text(source.bio || source.biografia || source.short || source.apresentacao).trim();
       const teamPhoto = text(source.photo || source.foto || source.image).trim();
       const teamActive = source.active !== false && source.ativo !== false;
+      const teamLoop = source.loop !== false;
       body += `
       <div class="team-editor">
         <div class="team-editor-main">
@@ -2234,6 +2301,7 @@
               <span><i data-lucide="file-image" aria-hidden="true"></i><strong>Formato:</strong> <span data-team-meta-format>—</span></span>
               <span><i data-lucide="hard-drive" aria-hidden="true"></i><strong>Tamanho:</strong> <span data-team-meta-size>—</span></span>
             </div>
+            <div class="field" style="margin-top:10px"><label class="checkbox"><input type="checkbox" name="mediaLoop" ${teamLoop ? 'checked' : ''} data-team-input="loop"><span>Repetir automaticamente (loop)</span></label><small class="field-hint">Vídeo: reinicia ao terminar. GIF: quando o navegador não permitir controlar repetição, use MP4/WebM.</small></div>
           </section>
 
           <section class="team-editor-block">
@@ -2281,6 +2349,7 @@
       const rImage = text(source.image || source.photo).trim();
       const rRating = Math.max(0, Math.min(5, numberOr(source.rating ?? source.nota, 0)));
       const rActive = source.active !== false && source.ativo !== false;
+      const rLoop = source.loop !== false;
       body += `
       <div class="entity-editor">
         <div class="entity-editor-main">
@@ -2291,8 +2360,9 @@
           </section>
           <section class="entity-editor-block">
             <div class="entity-editor-block-head"><p class="eyebrow">Foto (opcional)</p><h3>Imagem do avaliador</h3><p>Use apenas se houver foto disponível.</p></div>
-            ${renderUploadField({ fileName: 'imageFile', hiddenName: 'imageValue', label: 'Selecionar foto', value: rImage, previewValue: rImage, kind: ENTITY[entity].kind, hint: 'JPG, PNG, WebP, GIF ou AVIF · até 25 MB.', resetOnly: false, clearLabel: 'Remover imagem' })}
+            ${renderUploadField({ fileName: 'imageFile', hiddenName: 'imageValue', label: 'Selecionar mídia', value: rImage, previewValue: rImage, kind: ENTITY[entity].kind, hint: 'Imagem/GIF até 25 MB ou vídeo MP4/WEBM/MOV até 80 MB.', resetOnly: false, clearLabel: 'Remover mídia' })}
             <div class="team-editor-image-meta" data-entity-image-meta><span><i data-lucide="scan" aria-hidden="true"></i><strong>Dimensões:</strong> <span data-entity-meta-dim>—</span></span><span><i data-lucide="file-image" aria-hidden="true"></i><strong>Formato:</strong> <span data-entity-meta-format>—</span></span><span><i data-lucide="hard-drive" aria-hidden="true"></i><strong>Tamanho:</strong> <span data-entity-meta-size>—</span></span></div>
+            <div class="field" style="margin-top:10px"><label class="checkbox"><input type="checkbox" name="mediaLoop" ${rLoop ? 'checked' : ''} data-entity-input="loop"><span>Repetir automaticamente (loop)</span></label><small class="field-hint">Vídeo: reinicia ao terminar. GIF: quando o navegador não permitir controlar repetição, use MP4/WebM.</small></div>
           </section>
           <section class="entity-editor-block">
             <div class="entity-editor-block-head"><p class="eyebrow">Organização</p><h3>Exibição</h3></div>
@@ -2386,16 +2456,17 @@
       const imageValue = await readImageValue(form, 'imageFile', 'imageValue', ENTITY[entity].kind);
       const order = Math.max(1, numberOr(formValue(form, 'order'), 1));
       const active = formChecked(form, 'active');
+      const mediaLoop = form.querySelector('[name="mediaLoop"]') ? formChecked(form, 'mediaLoop') : undefined;
       let payload = {};
       if (entity === 'gallery') {
         const name = formValue(form, 'name'); const description = formValue(form, 'description');
-        payload = { name, title: original.title || name, alt: description || name, description, url: imageValue, order, active, published: active };
+        payload = { name, title: original.title || name, alt: description || name, description, url: imageValue, order, active, published: active, loop: !!mediaLoop };
       } else if (entity === 'services') {
-        payload = { name: formValue(form, 'name'), description: formValue(form, 'description'), image: imageValue, coverImage: imageValue, order, active };
+        payload = { name: formValue(form, 'name'), description: formValue(form, 'description'), image: imageValue, coverImage: imageValue, order, active, loop: !!mediaLoop };
       } else if (entity === 'team') {
-        payload = { name: formValue(form, 'name'), role: formValue(form, 'role'), bio: formValue(form, 'bio'), photo: imageValue, order, active };
+        payload = { name: formValue(form, 'name'), role: formValue(form, 'role'), bio: formValue(form, 'bio'), photo: imageValue, order, active, loop: !!mediaLoop };
       } else if (entity === 'reviews') {
-        payload = { name: formValue(form, 'name'), text: formValue(form, 'text'), rating: Math.max(0, Math.min(5, numberOr(formValue(form, 'rating'), 0))), image: imageValue, order, active };
+        payload = { name: formValue(form, 'name'), text: formValue(form, 'text'), rating: Math.max(0, Math.min(5, numberOr(formValue(form, 'rating'), 0))), image: imageValue, order, active, loop: !!mediaLoop };
       } else if (entity === 'partners') {
         const url = formValue(form, 'url'); validateLink(url, 'Link'); if (url && !/^https?:\/\//i.test(url)) throw new Error('O link do parceiro precisa começar com http:// ou https://.');
         payload = { name: formValue(form, 'name'), url, logo: imageValue, order, active };

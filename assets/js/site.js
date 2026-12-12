@@ -516,9 +516,10 @@ function renderServices(text) {
     card.dataset.serviceName = name;
 
     const isVideo = /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(String(imageSrc || ''));
+    const mediaLoop = service.loop !== false;
     const img = document.createElement(isVideo ? 'video' : 'img');
     img.src = imageSrc;
-    if (isVideo) { img.muted = true; img.loop = true; img.autoplay = true; img.playsInline = true; img.controls = true; img.preload = 'metadata'; }
+    if (isVideo) { img.muted = true; img.loop = !!mediaLoop; img.autoplay = true; img.playsInline = true; img.controls = true; img.preload = 'metadata'; }
     else { img.alt = customImage ? name : ''; img.loading = 'lazy'; img.decoding = 'async'; img.width = 1200; img.height = 800; }
     img.style.objectPosition = customImage ? 'center center' : visual.pos;
 

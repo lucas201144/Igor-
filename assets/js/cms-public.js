@@ -149,6 +149,9 @@
   function isVideoMedia(url) {
     return /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(String(url || '').trim());
   }
+  function isGifMedia(url) {
+    return /\.gif(?:[?#].*)?$/i.test(String(url || '').trim());
+  }
   function ensureVideoForImg(img) {
     let video = img.nextElementSibling;
     if (!(video && video.tagName === 'VIDEO' && video.dataset.cmsVideoFor === (img.id || img.dataset.cmsKey || '1'))) {
@@ -167,6 +170,52 @@
     if (video && video.tagName === 'VIDEO' && video.dataset.cmsVideoFor) { try { video.pause(); } catch {} video.hidden = true; video.style.display = 'none'; }
     img.hidden = false; img.style.display = '';
   }
+  function ensureGifCanvasForImg(img) {
+    let canvas = img.nextElementSibling;
+    if (!(canvas && canvas.tagName === 'CANVAS' && canvas.dataset.cmsGifCanvasFor === (img.id || img.dataset.cmsKey || '1'))) {
+      // skip over video if present
+      if (canvas && canvas.tagName === 'VIDEO' && canvas.dataset.cmsVideoFor) canvas = canvas.nextElementSibling;
+      if (!(canvas && canvas.tagName === 'CANVAS' && canvas.dataset.cmsGifCanvasFor === (img.id || img.dataset.cmsKey || '1'))) {
+        canvas = document.createElement('canvas');
+        canvas.dataset.cmsGifCanvasFor = img.id || img.dataset.cmsKey || '1';
+        canvas.style.width = '100%'; canvas.style.height = '100%'; canvas.style.objectFit = getComputedStyle(img).objectFit || 'cover';
+        canvas.style.display = 'block';
+        img.insertAdjacentElement('afterend', canvas);
+      }
+    }
+    return canvas;
+  }
+  function hideGifCanvasForImg(img) {
+    let node = img.nextElementSibling;
+    if (node && node.tagName === 'VIDEO' && node.dataset.cmsVideoFor) node = node.nextElementSibling;
+    if (node && node.tagName === 'CANVAS' && node.dataset.cmsGifCanvasFor) { node.hidden = true; node.style.display = 'none'; }
+  }
+  async function playGifOnce(url, canvas) {
+    if (!('ImageDecoder' in window) || typeof ImageDecoder.isTypeSupported !== 'function') return false;
+    const support = await ImageDecoder.isTypeSupported('image/gif').catch(() => false);
+    if (!support) return false;
+    const res = await fetch(url);
+    if (!res.ok) return false;
+    const decoder = new ImageDecoder({ data: res.body, type: 'image/gif' });
+    await decoder.tracks.ready;
+    const track = decoder.tracks.selectedTrack;
+    const frameCount = track.frameCount || 0;
+    if (!frameCount) return false;
+    const ctx = canvas.getContext('2d');
+    for (let i = 0; i < frameCount; i++) {
+      const result = await decoder.decode({ frameIndex: i });
+      const frame = result.image;
+      canvas.width = frame.displayWidth || frame.codedWidth;
+      canvas.height = frame.displayHeight || frame.codedHeight;
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(frame, 0, 0);
+      const duration = (frame.duration || 100000) / 1000;
+      frame.close();
+      if (i < frameCount - 1) await new Promise(r => setTimeout(r, Math.max(20, duration)));
+    }
+    try { decoder.close(); } catch {}
+    return true;
+  }
 
   function applyImageOverrides(cfg) {
     const map = (cfg.imageOverrides && typeof cfg.imageOverrides === 'object' && !Array.isArray(cfg.imageOverrides)) ? cfg.imageOverrides : {};
@@ -180,21 +229,44 @@
         applied = true;
         if (o.original && !img.dataset.cmsOriginal) img.dataset.cmsOriginal = o.original;
         if (o.alt != null) img.alt = String(o.alt);
-        if (o.hidden) { img.hidden = true; img.style.display = 'none'; hideVideoForImg(img); break; }
+        if (o.hidden) { img.hidden = true; img.style.display = 'none'; hideVideoForImg(img); hideGifCanvasForImg(img); break; }
         const src = safe(o.src || o.url || o.image) || (o.original ? safe(o.original) : '');
+        const loop = o.loop !== false;
         if (src && isVideoMedia(src) && img.id !== 'logo') {
           const video = ensureVideoForImg(img);
+          hideGifCanvasForImg(img);
           if (video.getAttribute('src') !== src) video.src = src;
+          video.loop = !!loop;
+          video.autoplay = true;
+          video.muted = true;
           video.poster = safe(o.poster || '') || '';
           video.setAttribute('aria-label', o.alt || img.alt || 'Vídeo');
           break;
         }
         hideVideoForImg(img);
+        if (src && isGifMedia(src) && loop === false && img.id !== 'logo') {
+          const canvas = ensureGifCanvasForImg(img);
+          img.hidden = true; img.style.display = 'none';
+          canvas.hidden = false; canvas.style.display = '';
+          if (canvas.dataset.cmsGifSrc !== src) {
+            canvas.dataset.cmsGifSrc = src;
+            playGifOnce(src, canvas).then(ok => {
+              if (!ok) { // fallback: mostra GIF (pode loopar no navegador)
+                canvas.hidden = true; canvas.style.display = 'none';
+                img.hidden = false; img.style.display = '';
+                img.src = src;
+                img.title = 'Este navegador não suporta desativar loop de GIF. Use MP4/WebM para controle total.';
+              }
+            }).catch(() => { canvas.hidden = true; canvas.style.display='none'; img.hidden=false; img.style.display=''; img.src=src; });
+          }
+          break;
+        }
+        hideGifCanvasForImg(img);
         img.hidden = false; img.style.display = '';
         if (src) { img.src = src; break; }
         if (o.original) { img.src = o.original; break; }
       }
-      if (!applied && img.dataset.cmsOriginal && !(img.id === 'logo' && safe(cfg.logo))) { hideVideoForImg(img); img.src = img.dataset.cmsOriginal; img.hidden = false; img.style.display = ''; }
+      if (!applied && img.dataset.cmsOriginal && !(img.id === 'logo' && safe(cfg.logo))) { hideVideoForImg(img); hideGifCanvasForImg(img); img.src = img.dataset.cmsOriginal; img.hidden = false; img.style.display = ''; }
     });
     // Logo principal não quebra `GERENCIAR LOGOTIPOS`; substitui IG/AE quando há logo.
     const logo = safe(cfg.logo);

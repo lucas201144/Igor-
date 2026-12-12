@@ -152,6 +152,40 @@
     return { url, width: dimensions.width, height: dimensions.height, dimensions: dimensions.label, format: formatOf(url, file?.type || ''), bytes, size: formatBytes(bytes), mediaKind: mediaKindOf(url, file?.type || ''), duration: dimensions.duration || 0 };
   }
 
+  function canControlGifLoop() {
+    return typeof window !== 'undefined' && 'ImageDecoder' in window && typeof ImageDecoder.isTypeSupported === 'function';
+  }
+
+  async function playGifOnceOnCanvas(url, canvas, signal) {
+    if (!canControlGifLoop()) throw new Error('ImageDecoder indisponível');
+    const support = await ImageDecoder.isTypeSupported('image/gif').catch(() => false);
+    if (!support) throw new Error('GIF não suportado pelo ImageDecoder');
+    const res = await fetch(url, { signal });
+    if (!res.ok) throw new Error('Falha ao carregar GIF');
+    const body = res.body;
+    const decoder = new ImageDecoder({ data: body, type: 'image/gif' });
+    await decoder.tracks.ready;
+    const track = decoder.tracks.selectedTrack;
+    const frameCount = track.frameCount || 0;
+    if (!frameCount) throw new Error('GIF sem frames');
+    const ctx = canvas.getContext('2d');
+    for (let i = 0; i < frameCount; i++) {
+      if (signal?.aborted) break;
+      const result = await decoder.decode({ frameIndex: i });
+      const frame = result.image;
+      canvas.width = frame.displayWidth || frame.codedWidth;
+      canvas.height = frame.displayHeight || frame.codedHeight;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(frame, 0, 0);
+      const duration = (frame.duration || 100000) / 1000; // us -> ms
+      frame.close();
+      if (i < frameCount - 1) await new Promise(r => setTimeout(r, Math.max(20, duration)));
+      if (signal?.aborted) break;
+    }
+    try { decoder.close(); } catch {}
+    return true;
+  }
+
   function describe(meta) {
     if (!meta) return '';
     return [meta.dimensions, meta.format, meta.size].filter(Boolean).join(' · ');
@@ -160,6 +194,7 @@
   return {
     MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, IMAGE_EXTENSIONS, VIDEO_EXTENSIONS, MEDIA_EXTENSIONS, MIME_BY_EXTENSION,
     extensionOf, formatOf, formatBytes, formatDimensions, isBlob, isHttpUrl, isVideoUrl, isGifUrl, mediaKindOf, allowedMediaFor,
-    validateFile, createObjectUrl, revokeObjectUrl, getImageDimensions, readMetadata, describe
+    validateFile, createObjectUrl, revokeObjectUrl, getImageDimensions, readMetadata, describe,
+    canControlGifLoop, playGifOnceOnCanvas
   };
 });
