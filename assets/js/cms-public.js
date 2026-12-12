@@ -154,6 +154,29 @@
   }
   function syncMediaBox(el, img) {
     const cs = getComputedStyle(img);
+    if (el.tagName === 'VIDEO' || el.tagName === 'CANVAS') {
+      el.style.objectFit = 'contain';
+      el.style.objectPosition = 'center';
+      let w = 0;
+      let h = 0;
+      if (el.tagName === 'VIDEO' && typeof el.videoWidth === 'number') { w = el.videoWidth || 0; h = el.videoHeight || 0; }
+      if (el.tagName === 'CANVAS' && el.width > 0 && el.height > 0) { w = el.width; h = el.height; }
+      if (w > 0 && h > 0) {
+        el.style.aspectRatio = w + ' / ' + h;
+        el.style.width = '100%';
+        el.style.maxWidth = '100%';
+        el.style.height = 'auto';
+        el.style.maxHeight = '';
+      } else {
+        el.style.aspectRatio = '';
+        el.style.width = cs.width && cs.width !== '0px' ? cs.width : '100%';
+        el.style.maxWidth = cs.maxWidth || '100%';
+        el.style.height = cs.height && cs.height !== '0px' ? cs.height : 'auto';
+        el.style.maxHeight = cs.maxHeight || '';
+      }
+      el.style.borderRadius = cs.borderRadius || '';
+      return;
+    }
     el.style.objectFit = cs.objectFit || 'cover';
     el.style.objectPosition = cs.objectPosition || '';
     el.style.borderRadius = cs.borderRadius || '';
@@ -350,7 +373,7 @@
       if (hasLogo) { if (el.getAttribute('src') !== src) el.src = src; el.style.display = 'block'; }
       else { if (el.getAttribute('src')) el.removeAttribute('src'); el.style.display = 'none'; }
     });
-    const favicon = safe(cfg.favicon || cfg.logo);
+    const favicon = safe(cfg.favicon);
     if (favicon) {
       let link = document.querySelector('link[rel~="icon"],link[rel="shortcut icon"]');
       if (!link) { link = document.createElement('link'); link.rel = 'icon'; document.head.appendChild(link); }

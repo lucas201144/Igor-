@@ -124,12 +124,13 @@ async function dbSet(key, value) {
 }
 
 /* ---------- Upload ---------- */
-const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'];
+const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'ico', 'svg'];
 const PANO_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
 const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
 const MIME_BY_EXTENSION = {
   jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
-  webp: 'image/webp', gif: 'image/gif', avif: 'image/avif'
+  webp: 'image/webp', gif: 'image/gif', avif: 'image/avif',
+  ico: 'image/x-icon', svg: 'image/svg+xml'
 };
 
 function fileExtension(file) {
@@ -247,6 +248,7 @@ async function uploadImage(file, kind) {
   const publicUrl = data && data.publicUrl;
   if (!publicUrl) throw new Error('O upload foi concluído, mas o Supabase não retornou a URL pública da imagem.');
 
+  if (kind === 'favicon') return publicUrl;
   try {
     await verifyImageUrl(publicUrl);
   } catch (error) {
@@ -668,10 +670,10 @@ function renderLogoPlacements(list) {
 }
 
 function applyFavicon(candidate) {
+  const links = [...document.querySelectorAll('link[rel~="icon"], link[rel="shortcut icon"], link[rel~="apple-touch-icon"]')];
   const href = safeImageUrl(candidate);
-  if (!href) return;
-  const links = [...document.querySelectorAll('link[rel~="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]')];
-  const type = href.endsWith('.svg') ? 'image/svg+xml' : href.endsWith('.webp') ? 'image/webp' : href.endsWith('.jpg') || href.endsWith('.jpeg') ? 'image/jpeg' : 'image/png';
+  if (!href) { links.forEach(link => link.remove()); return; }
+  const type = href.endsWith('.ico') ? 'image/x-icon' : href.endsWith('.svg') ? 'image/svg+xml' : href.endsWith('.webp') ? 'image/webp' : href.endsWith('.jpg') || href.endsWith('.jpeg') ? 'image/jpeg' : 'image/png';
   if (!links.length) {
     const link = document.createElement('link'); link.rel = 'icon'; link.href = href; link.type = type; document.head.appendChild(link); return;
   }
@@ -733,7 +735,7 @@ function apply() {
     headerEl.style.setProperty('--header-logo-x', numberOr(cfg.headerLogoOffsetX, 0) + 'px');
     headerEl.style.setProperty('--header-logo-y', numberOr(cfg.headerLogoOffsetY, 0) + 'px');
   }
-  applyFavicon(cfg.favicon || logoSrc);
+  applyFavicon(cfg.favicon || '');
   document.querySelectorAll('.brand-mark').forEach(mark => {
     const inHeader = !!mark.closest('#cabecalho,.main-header,.site-header');
     const src = inHeader ? headerLogo : logoSrc;
@@ -1649,6 +1651,7 @@ if ($('save')) $('save').onclick = async () => {
     const logoFile = $('fLogo')?.files?.[0] || null;
     const headerLogoFile = $('fHeaderLogo')?.files?.[0] || null;
     const bannerFile = noBanner ? null : ($('fBanner')?.files?.[0] || null);
+  const faviconFile = $('fFavicon')?.files?.[0] || null;
     const panoFile = $('fPano')?.files?.[0] || null;
     const galleryFiles = [...($('fGallery')?.files || [])];
 
@@ -1658,6 +1661,9 @@ if ($('save')) $('save').onclick = async () => {
     const headerLogo = await uploadImage(headerLogoFile, 'logo-header');
     if (bannerFile && msg) msg.textContent = 'Enviando banner…';
     const banner = await uploadImage(bannerFile, 'banner');
+    if (faviconFile && msg) msg.textContent = 'Enviando favicon.';
+    const favicon = faviconFile ? await uploadImage(faviconFile, 'favicon') : null;
+    if (favicon) cfg.favicon = favicon;
     if (panoFile && msg) msg.textContent = 'Validando e enviando foto 360° (proporção 2:1)…';
     const pano = await uploadImage(panoFile, 'pano');
 
@@ -1704,7 +1710,7 @@ if ($('save')) $('save').onclick = async () => {
     syncServicesField();
     renderLogoPlacementsAdmin(cfg.logoPlacements);
 
-    ['fLogo', 'fHeaderLogo', 'fBanner', 'fPano', 'fGallery'].forEach(id => { if ($(id)) $(id).value = ''; });
+    ['fLogo', 'fHeaderLogo', 'fBanner', 'fFavicon', 'fPano', 'fGallery'].forEach(id => { if ($(id)) $(id).value = ''; });
     if ($('fNoBanner')) $('fNoBanner').checked = false;
     document.querySelectorAll('#teamAdmin .tm-photo-file, #partnersAdmin .pt-logo-file, #servicesAdmin .svc-photo-file, #servicesAdmin .svc-detail-file, #logoPlacementsAdmin .lp-image-file').forEach(input => { input.value = ''; });
     document.dispatchEvent(new CustomEvent('igor:saved', {
