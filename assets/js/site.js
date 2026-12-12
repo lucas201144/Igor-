@@ -515,13 +515,11 @@ function renderServices(text) {
     card.setAttribute('aria-label', `${name}. Falar com a oficina sobre este serviço.`);
     card.dataset.serviceName = name;
 
-    const img = document.createElement('img');
+    const isVideo = /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(String(imageSrc || ''));
+    const img = document.createElement(isVideo ? 'video' : 'img');
     img.src = imageSrc;
-    img.alt = customImage ? name : '';
-    img.loading = 'lazy';
-    img.decoding = 'async';
-    img.width = 1200;
-    img.height = 800;
+    if (isVideo) { img.muted = true; img.loop = true; img.autoplay = true; img.playsInline = true; img.controls = true; img.preload = 'metadata'; }
+    else { img.alt = customImage ? name : ''; img.loading = 'lazy'; img.decoding = 'async'; img.width = 1200; img.height = 800; }
     img.style.objectPosition = customImage ? 'center center' : visual.pos;
 
     const top = document.createElement('div');

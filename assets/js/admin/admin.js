@@ -9,6 +9,8 @@
   const STORAGE_BUCKET = 'site-assets';
   const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
   const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'];
+  const VIDEO_EXTENSIONS = ['mp4', 'webm', 'mov', 'm4v'];
+  const MEDIA_EXTENSIONS = IMAGE_EXTENSIONS.concat(VIDEO_EXTENSIONS);
   const MIME_BY_EXTENSION = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif' };
 
   const SECTION_META = {
@@ -220,20 +222,24 @@
     const hiddenId = 'f_' + hiddenName;
     const previewId = hiddenId + '_preview';
     const placeholderId = hiddenId + '_placeholder';
-    cmsDebug('renderUploadField', hiddenName, previewValue || value, { originalValue: value });
+    const allowVideo = allowsVideoForKind(kind);
+    const accept = allowVideo ? 'image/jpeg,image/png,image/webp,image/gif,image/avif,video/mp4,video/webm,video/quicktime' : 'image/jpeg,image/png,image/webp,image/gif,image/avif';
+    const previewIsVideo = allowVideo && mediaKindFor(previewValue || value) === 'video';
+    cmsDebug('renderUploadField', hiddenName, previewValue || value, { originalValue: value, allowVideo });
     return `<div class="upload-field field" data-upload-field="${escapeHtml(hiddenName)}">
       <label for="${fileId}">${escapeHtml(label)}</label>
       <input id="${hiddenId}" name="${hiddenName}" type="hidden" value="${escapeHtml(value)}">
       <div class="upload-preview${logo ? ' logo-upload' : ''}">
-        <img id="${previewId}" alt="Prévia da imagem"${previewValue ? ` src="${escapeHtml(previewValue)}"` : ' hidden'}>
-        <span id="${placeholderId}" class="upload-placeholder"${previewValue ? ' hidden' : ''}><i data-lucide="image" aria-hidden="true"></i><span>Nenhuma imagem selecionada</span></span>
+        <img id="${previewId}" alt="Prévia da mídia"${(previewValue && !previewIsVideo) ? ` src="${escapeHtml(previewValue)}"` : ' hidden'}>
+        <video id="${previewId}_video" class="upload-preview-video" controls muted playsinline preload="metadata"${previewIsVideo ? ` src="${escapeHtml(previewValue)}"` : ' hidden'}></video>
+        <span id="${placeholderId}" class="upload-placeholder"${previewValue ? ' hidden' : ''}><i data-lucide="image" aria-hidden="true"></i><span>${allowVideo ? 'Nenhuma mídia selecionada' : 'Nenhuma imagem selecionada'}</span></span>
       </div>
       <div class="upload-actions">
-        <input id="${fileId}" name="${fileName}" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif">
+        <input id="${fileId}" name="${fileName}" type="file" accept="${accept}">
         <button type="button" class="btn btn-ghost btn-sm" data-clear-image="${hiddenName}"${value || previewValue ? '' : ' disabled'}>${escapeHtml(clearLabel || (resetOnly ? 'Cancelar seleção' : 'Limpar seleção'))}</button>
       </div>
       <p class="upload-file-info" data-upload-info hidden></p>
-      <small class="field-hint">${escapeHtml(hint || 'JPG, PNG, WebP, GIF ou AVIF · até 25 MB.')}</small>
+      <small class="field-hint">${escapeHtml(hint || (allowVideo ? 'Imagens: JPG, PNG, WebP, GIF, AVIF até 25 MB. Vídeos: MP4, WEBM, MOV até 80 MB (sem áudio automático).' : 'JPG, PNG, WebP, GIF ou AVIF · até 25 MB.'))}</small>
       <p class="field-error" data-error-for="${fileName}" hidden></p>
     </div>`;
   }
@@ -246,32 +252,52 @@
 
   function setPreview(root, hiddenName, url, clearButton = null) {
     const hidden = root.querySelector(`[name="${hiddenName}"]`);
-    const preview = $('f_' + hiddenName + '_preview') || root.querySelector('[id$="_preview"]');
-    const placeholder = $('f_' + hiddenName + '_placeholder') || root.querySelector('[id$="_placeholder"]');
-    // Select the preview belonging to this field, never another upload in the form.
     const fieldRoot = hidden?.closest('.upload-field');
-    const fieldPreview = fieldRoot?.querySelector('img');
-    const fieldPlaceholder = fieldRoot?.querySelector('.upload-placeholder');
-    const targetPreview = fieldPreview || preview;
-    const targetPlaceholder = fieldPlaceholder || placeholder;
-    if (targetPreview) {
-      revokePreview(targetPreview);
-      if (url) { targetPreview.src = url; targetPreview.hidden = false; }
-      else { targetPreview.removeAttribute('src'); targetPreview.hidden = true; }
+    const img = fieldRoot?.querySelector('img') || $('f_' + hiddenName + '_preview') || root.querySelector('[id$="_preview"]');
+    const video = fieldRoot?.querySelector('video') || $( 'f_' + hiddenName + '_preview_video');
+    const targetPlaceholder = fieldRoot?.querySelector('.upload-placeholder') || $('f_' + hiddenName + '_placeholder') || root.querySelector('[id$="_placeholder"]');
+    const isVideo = !!url && mediaKindFor(url) === 'video';
+    if (img) {
+      revokePreview(img);
+      if (url && !isVideo) { img.src = url; img.hidden = false; }
+      else { img.removeAttribute('src'); img.hidden = true; }
+    }
+    if (video) {
+      if (url && isVideo) { video.src = url; video.hidden = false; video.muted = true; }
+      else { try { video.pause(); } catch {} video.removeAttribute('src'); video.load?.(); video.hidden = true; }
     }
     if (targetPlaceholder) targetPlaceholder.hidden = !!url;
-    cmsDebug('preview', root.closest?.('form')?.dataset.key || hiddenName, url);
+    cmsDebug('preview', root.closest?.('form')?.dataset.key || hiddenName, url, { isVideo });
     const button = clearButton || fieldRoot?.querySelector(`[data-clear-image="${hiddenName}"]`);
     if (button) button.disabled = !url;
   }
 
-  function validateImageFile(file) {
+  function mediaKindFor(fileOrUrl, mime = '') {
+    const ext = ((String(fileOrUrl?.name || fileOrUrl || '').split('.').pop() || '').toLowerCase().replace(/[^a-z0-9]/g, ''));
+    const type = String(mime || fileOrUrl?.type || '').toLowerCase();
+    if (VIDEO_EXTENSIONS.includes(ext) || type.startsWith('video/')) return 'video';
+    if (ext === 'gif' || type === 'image/gif') return 'gif';
+    return 'image';
+  }
+  function allowsVideoForKind(kind) {
+    return !['logo', 'logo-header', 'favicon', 'brand', 'partners'].includes(String(kind || '').toLowerCase());
+  }
+  function validateImageFile(file, kind = 'files') {
     if (!file) return;
     if (!file.size) throw new Error('O arquivo selecionado está vazio.');
-    if (file.size > MAX_IMAGE_BYTES) throw new Error('A imagem ultrapassa o limite de 25 MB. Escolha um arquivo menor.');
     const ext = (file.name.split('.').pop() || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    if (!IMAGE_EXTENSIONS.includes(ext)) throw new Error('Formato não suportado. Envie JPG, PNG, WebP, GIF ou AVIF.');
-    if (file.type && !file.type.startsWith('image/')) throw new Error('O arquivo selecionado não é uma imagem válida.');
+    const isVideo = VIDEO_EXTENSIONS.includes(ext) || String(file.type || '').toLowerCase().startsWith('video/');
+    const isImage = IMAGE_EXTENSIONS.includes(ext) || String(file.type || '').toLowerCase().startsWith('image/');
+    if (isVideo && !allowsVideoForKind(kind)) throw new Error('Este campo aceita apenas imagens/GIFs. Vídeo não é compatível aqui.');
+    if (isVideo) {
+      if (file.size > 80 * 1024 * 1024) throw new Error('O vídeo ultrapassa o limite de 80 MB. Escolha um arquivo menor.');
+      if (!VIDEO_EXTENSIONS.includes(ext)) throw new Error('Formato de vídeo não suportado. Envie MP4, WEBM ou MOV.');
+    } else {
+      if (file.size > MAX_IMAGE_BYTES) throw new Error('A imagem ultrapassa o limite de 25 MB. Escolha um arquivo menor.');
+      if (!IMAGE_EXTENSIONS.includes(ext)) throw new Error('Formato não suportado. Envie JPG, PNG, WEBP, GIF ou AVIF.');
+      if (file.type && !file.type.startsWith('image/')) throw new Error('O arquivo selecionado não é uma imagem válida.');
+    }
+    if (!isVideo && !isImage) throw new Error('Arquivo inválido.');
   }
 
   function rootMessage(root, message = '', type = '') {
@@ -299,7 +325,7 @@
       const file = fileInput.files?.[0];
       if (!file) return;
       try {
-        validateImageFile(file);
+        validateImageFile(file, kind);
         rootMessage(root, '');
         const objectUrl = URL.createObjectURL(file);
         const hidden = root.querySelector(`[name="${hiddenName}"]`);
@@ -348,20 +374,20 @@
   async function uploadImage(file, kind = 'files') {
     if (!sb) throw new Error('Supabase não carregou. Verifique a conexão.');
     if (!adminAuthorized) throw new Error('Sessão de administrador não autorizada.');
-    validateImageFile(file);
+    validateImageFile(file, kind);
 
     const { data: sessionData } = await sb.auth.getSession();
     if (!sessionData?.session) throw new Error('Sessão expirada. Entre novamente.');
     const ext = (file.name.split('.').pop() || '').toLowerCase().replace(/[^a-z0-9]/g, '');
     const folder = String(kind || 'files').replace(/[^a-z0-9-]/gi, '') || 'files';
-    const path = `${folder}/${Date.now()}-${randomId()}.${ext}`;
-    const { error } = await sb.storage.from(STORAGE_BUCKET).upload(path, file, {
+    const pathName = `${folder}/${Date.now()}-${randomId()}.${ext}`;
+    const { error } = await sb.storage.from(STORAGE_BUCKET).upload(pathName, file, {
       upsert: false,
       contentType: file.type || MIME_BY_EXTENSION[ext] || 'application/octet-stream',
       cacheControl: '3600'
     });
     if (error) throw new Error('Falha no upload: ' + errorMessage(error));
-    const { data } = sb.storage.from(STORAGE_BUCKET).getPublicUrl(path);
+    const { data } = sb.storage.from(STORAGE_BUCKET).getPublicUrl(pathName);
     const publicUrl = data?.publicUrl;
     if (!publicUrl) throw new Error('O upload terminou, mas não foi possível obter a URL pública.');
     return publicUrl;
@@ -449,9 +475,19 @@
     return `<span class="status${active ? '' : ' is-disabled'}">${active ? 'Publicado' : 'Desativado'}</span>`;
   }
 
+  function mediaMarkup(url, options = {}) {
+    const value = text(url).trim();
+    if (!value) return options.placeholder || `<i data-lucide="${options.icon || 'image'}" aria-hidden="true"></i>`;
+    const kind = mediaKindFor(value);
+    if (kind === 'video' && options.allowVideo !== false) {
+      return `<video src="${escapeHtml(value)}" class="${escapeHtml(options.className || '')}" muted playsinline loop controls preload="metadata"></video>`;
+    }
+    return `<img src="${escapeHtml(value)}" alt="${escapeHtml(options.alt || '')}" loading="lazy" decoding="async"${options.className ? ` class="${escapeHtml(options.className)}"` : ''}>`;
+  }
+
   function imageOrPlaceholder(url, logo = false, icon = 'image') {
     return url
-      ? `<img src="${escapeHtml(url)}" alt="" loading="lazy" decoding="async"${logo ? ' class="logo-image"' : ''}>`
+      ? mediaMarkup(url, { className: logo ? 'logo-image' : '', icon, allowVideo: !logo })
       : `<i data-lucide="${icon}" aria-hidden="true"></i>`;
   }
 

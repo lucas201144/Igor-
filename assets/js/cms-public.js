@@ -146,6 +146,28 @@
     });
   }
 
+  function isVideoMedia(url) {
+    return /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(String(url || '').trim());
+  }
+  function ensureVideoForImg(img) {
+    let video = img.nextElementSibling;
+    if (!(video && video.tagName === 'VIDEO' && video.dataset.cmsVideoFor === (img.id || img.dataset.cmsKey || '1'))) {
+      video = document.createElement('video');
+      video.dataset.cmsVideoFor = img.id || img.dataset.cmsKey || '1';
+      video.muted = true; video.loop = true; video.autoplay = true; video.playsInline = true; video.controls = true; video.preload = 'metadata';
+      video.style.width = '100%'; video.style.height = '100%'; video.style.objectFit = getComputedStyle(img).objectFit || 'cover';
+      img.insertAdjacentElement('afterend', video);
+    }
+    img.style.display = 'none'; img.hidden = true;
+    video.style.display = ''; video.hidden = false;
+    return video;
+  }
+  function hideVideoForImg(img) {
+    const video = img.nextElementSibling;
+    if (video && video.tagName === 'VIDEO' && video.dataset.cmsVideoFor) { try { video.pause(); } catch {} video.hidden = true; video.style.display = 'none'; }
+    img.hidden = false; img.style.display = '';
+  }
+
   function applyImageOverrides(cfg) {
     const map = (cfg.imageOverrides && typeof cfg.imageOverrides === 'object' && !Array.isArray(cfg.imageOverrides)) ? cfg.imageOverrides : {};
     const legacy = hasLegacyKeys(map);
@@ -158,14 +180,21 @@
         applied = true;
         if (o.original && !img.dataset.cmsOriginal) img.dataset.cmsOriginal = o.original;
         if (o.alt != null) img.alt = String(o.alt);
-        if (o.hidden) { img.hidden = true; img.style.display = 'none'; break; }
+        if (o.hidden) { img.hidden = true; img.style.display = 'none'; hideVideoForImg(img); break; }
+        const src = safe(o.src || o.url || o.image) || (o.original ? safe(o.original) : '');
+        if (src && isVideoMedia(src) && img.id !== 'logo') {
+          const video = ensureVideoForImg(img);
+          if (video.getAttribute('src') !== src) video.src = src;
+          video.poster = safe(o.poster || '') || '';
+          video.setAttribute('aria-label', o.alt || img.alt || 'Vídeo');
+          break;
+        }
+        hideVideoForImg(img);
         img.hidden = false; img.style.display = '';
-        const src = safe(o.src || o.url || o.image);
         if (src) { img.src = src; break; }
-        // restauração da original sem inventar
         if (o.original) { img.src = o.original; break; }
       }
-      if (!applied && img.dataset.cmsOriginal && !(img.id === 'logo' && safe(cfg.logo))) { img.src = img.dataset.cmsOriginal; img.hidden = false; img.style.display = ''; }
+      if (!applied && img.dataset.cmsOriginal && !(img.id === 'logo' && safe(cfg.logo))) { hideVideoForImg(img); img.src = img.dataset.cmsOriginal; img.hidden = false; img.style.display = ''; }
     });
     // Logo principal não quebra `GERENCIAR LOGOTIPOS`; substitui IG/AE quando há logo.
     const logo = safe(cfg.logo);

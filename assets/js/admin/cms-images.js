@@ -8,13 +8,18 @@
   'use strict';
 
   const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
+  const MAX_VIDEO_BYTES = 80 * 1024 * 1024;
   const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'];
+  const VIDEO_EXTENSIONS = ['mp4', 'webm', 'mov', 'm4v'];
+  const MEDIA_EXTENSIONS = IMAGE_EXTENSIONS.concat(VIDEO_EXTENSIONS);
   const MIME_BY_EXTENSION = {
     jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
-    webp: 'image/webp', gif: 'image/gif', avif: 'image/avif'
+    webp: 'image/webp', gif: 'image/gif', avif: 'image/avif',
+    mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', m4v: 'video/x-m4v'
   };
   const LABEL_BY_FORMAT = {
-    jpg: 'JPG', jpeg: 'JPEG', png: 'PNG', webp: 'WebP', gif: 'GIF', avif: 'AVIF'
+    jpg: 'JPG', jpeg: 'JPEG', png: 'PNG', webp: 'WebP', gif: 'GIF', avif: 'AVIF',
+    mp4: 'MP4', webm: 'WEBM', mov: 'MOV', m4v: 'M4V'
   };
 
   function extensionOf(value) {
@@ -60,19 +65,41 @@
     return /^https?:\/\//i.test(value) || value.startsWith('assets/') || value.startsWith('/');
   }
 
-  function validateFile(file) {
+  function allowedMediaFor(kind) {
+    const k = String(kind || '').toLowerCase();
+    if (['logo', 'logo-header', 'favicon', 'brand', 'partners'].includes(k)) {
+      return { allowVideo: false, allowGif: true, label: 'PNG, JPG, WEBP, GIF ou AVIF' };
+    }
+    return { allowVideo: true, allowGif: true, label: 'imagem (PNG, JPG, WEBP, GIF, AVIF) ou vídeo (MP4, WEBM, MOV)' };
+  }
+
+  function validateFile(file, options = {}) {
+    const kind = options.kind || 'content';
+    const allow = allowedMediaFor(kind);
     if (!file) throw new Error('Nenhum arquivo foi selecionado.');
     if (!file.size) throw new Error('O arquivo selecionado está vazio.');
-    if (file.size > MAX_IMAGE_BYTES) throw new Error('A imagem ultrapassa o limite de 25 MB. Escolha um arquivo menor.');
     const ext = extensionOf(file.name);
-    if (!IMAGE_EXTENSIONS.includes(ext)) throw new Error('Formato não suportado. Envie JPG, PNG, WebP, GIF ou AVIF.');
-    if (file.type && !file.type.startsWith('image/')) throw new Error('O arquivo selecionado não é uma imagem válida.');
+    const isVideo = VIDEO_EXTENSIONS.includes(ext) || String(file.type || '').toLowerCase().startsWith('video/');
+    const isGif = ext === 'gif' || String(file.type || '').toLowerCase() === 'image/gif';
+    const isImage = IMAGE_EXTENSIONS.includes(ext) || String(file.type || '').toLowerCase().startsWith('image/');
+    if (isVideo && !allow.allowVideo) throw new Error('Este campo aceita apenas imagens/GIFs. Vídeo não é compatível aqui.');
+    if (isGif && !allow.allowGif) throw new Error('GIF não é compatível neste campo.');
+    if (isVideo) {
+      if (file.size > MAX_VIDEO_BYTES) throw new Error('O vídeo ultrapassa o limite de 80 MB. Escolha um arquivo menor.');
+      if (!VIDEO_EXTENSIONS.includes(ext)) throw new Error('Formato de vídeo não suportado. Envie MP4, WEBM ou MOV.');
+    } else {
+      if (file.size > MAX_IMAGE_BYTES) throw new Error('A imagem ultrapassa o limite de 25 MB. Escolha um arquivo menor.');
+      if (!IMAGE_EXTENSIONS.includes(ext)) throw new Error('Formato não suportado. Envie JPG, PNG, WEBP, GIF ou AVIF.');
+      if (file.type && !String(file.type || '').startsWith('image/')) throw new Error('O arquivo selecionado não é uma imagem válida.');
+    }
+    if (!isVideo && !isImage) throw new Error('Arquivo inválido. Envie ' + allow.label + '.');
     return {
       name: file.name,
       size: file.size,
       sizeLabel: formatBytes(file.size),
       format: formatOf(file.name, file.type),
-      type: file.type || MIME_BY_EXTENSION[ext] || 'application/octet-stream'
+      type: file.type || MIME_BY_EXTENSION[ext] || (isVideo ? 'video/mp4' : 'application/octet-stream'),
+      mediaKind: isVideo ? 'video' : (isGif ? 'gif' : 'image')
     };
   }
 
@@ -90,13 +117,17 @@
   function getImageDimensions(url) {
     return new Promise(resolve => {
       if (!url) { resolve(null); return; }
+      if (isVideoUrl(url)) {
+        const video = document.createElement('video');
+        video.preload = 'metadata';
+        video.onloadedmetadata = () => resolve({ width: video.videoWidth, height: video.videoHeight, label: formatDimensions(video.videoWidth, video.videoHeight), duration: Number(video.duration) || 0 });
+        video.onerror = () => resolve(null);
+        video.src = url;
+        return;
+      }
       const image = new Image();
       image.decoding = 'async';
-      image.onload = () => resolve({
-        width: image.naturalWidth,
-        height: image.naturalHeight,
-        label: formatDimensions(image.naturalWidth, image.naturalHeight)
-      });
+      image.onload = () => resolve({ width: image.naturalWidth, height: image.naturalHeight, label: formatDimensions(image.naturalWidth, image.naturalHeight) });
       image.onerror = () => resolve(null);
       image.src = url;
     });
@@ -113,20 +144,12 @@
     }
   }
 
-  async function readMetadata(url) {
+  async function readMetadata(url, file = null) {
     if (!url) return null;
     const dimensions = await getImageDimensions(url);
     if (!dimensions) return null;
-    const bytes = await readBytes(url);
-    return {
-      url,
-      width: dimensions.width,
-      height: dimensions.height,
-      dimensions: dimensions.label,
-      format: formatOf(url),
-      bytes,
-      size: formatBytes(bytes)
-    };
+    const bytes = file?.size || await readBytes(url);
+    return { url, width: dimensions.width, height: dimensions.height, dimensions: dimensions.label, format: formatOf(url, file?.type || ''), bytes, size: formatBytes(bytes), mediaKind: mediaKindOf(url, file?.type || ''), duration: dimensions.duration || 0 };
   }
 
   function describe(meta) {
@@ -135,20 +158,8 @@
   }
 
   return {
-    MAX_IMAGE_BYTES,
-    IMAGE_EXTENSIONS,
-    MIME_BY_EXTENSION,
-    extensionOf,
-    formatOf,
-    formatBytes,
-    formatDimensions,
-    isBlob,
-    isHttpUrl,
-    validateFile,
-    createObjectUrl,
-    revokeObjectUrl,
-    getImageDimensions,
-    readMetadata,
-    describe
+    MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, IMAGE_EXTENSIONS, VIDEO_EXTENSIONS, MEDIA_EXTENSIONS, MIME_BY_EXTENSION,
+    extensionOf, formatOf, formatBytes, formatDimensions, isBlob, isHttpUrl, isVideoUrl, isGifUrl, mediaKindOf, allowedMediaFor,
+    validateFile, createObjectUrl, revokeObjectUrl, getImageDimensions, readMetadata, describe
   };
 });
