@@ -256,6 +256,8 @@
     let canvas = fieldRoot.querySelector('[data-gif-preview-canvas]');
     const stop = () => { if (canvas) { canvas.dataset.gifKey=''; canvas.hidden = true; canvas.style.display='none'; } };
     if (!url || mediaKindFor(url) !== 'gif') { stop(); img.hidden = !url; return; }
+    // Loop ligado: GIF nativo (máxima compatibilidade/animação natural).
+    if (loop) { stop(); img.hidden = false; if (!img.getAttribute('src')) img.src = url; return; }
     const can = !!(window.IgorCmsImages && 'ImageDecoder' in window);
     if (!can) { stop(); img.hidden = false; return; }
     if (!canvas) { canvas = document.createElement('canvas'); canvas.dataset.gifPreviewCanvas='1'; canvas.style.width='100%'; canvas.style.height='100%'; canvas.style.maxWidth='100%'; canvas.style.maxHeight='100%'; canvas.style.objectFit='contain'; canvas.style.display='block'; img.insertAdjacentElement('afterend', canvas); }

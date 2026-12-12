@@ -294,25 +294,32 @@
         }
         hideVideoForImg(img);
         if (src && isGifMedia(src) && img.id !== 'logo') {
-          const canvas = ensureGifCanvasForImg(img);
-          img.hidden = true; img.style.display = 'none';
-          canvas.hidden = false; canvas.style.display = '';
-          const key = src + '|' + (loop ? '1' : '0');
-          if (canvas.dataset.cmsGifKey !== key) {
-            canvas.dataset.cmsGifKey = key;
-            canvas.dataset.cmsGifSrc = src;
-            playGifWithLoop(src, canvas, loop).then(ok => {
-              if (!ok) {
-                // fallback: GIF nativo (normalmente loopa; sem suporte para forçar/desforçar)
-                canvas.hidden = true; canvas.style.display = 'none';
-                img.hidden = false; img.style.display = '';
-                img.src = src;
-                if (!loop) img.title = 'Este navegador não suporta desativar loop de GIF. Use MP4/WebM para controle total.';
-              }
-            }).catch(() => {
-              canvas.hidden = true; canvas.style.display='none'; img.hidden=false; img.style.display=''; img.src=src;
-            });
+          if (!loop) {
+            const canvas = ensureGifCanvasForImg(img);
+            img.hidden = true; img.style.display = 'none';
+            canvas.hidden = false; canvas.style.display = '';
+            const key = src + '|0';
+            if (canvas.dataset.cmsGifKey !== key) {
+              canvas.dataset.cmsGifKey = key;
+              canvas.dataset.cmsGifSrc = src;
+              playGifWithLoop(src, canvas, false).then(ok => {
+                if (!ok) {
+                  // fallback: GIF nativo (pode loopar no navegador)
+                  canvas.hidden = true; canvas.style.display = 'none';
+                  img.hidden = false; img.style.display = '';
+                  img.src = src;
+                  img.title = 'Este navegador não suporta desativar loop de GIF. Use MP4/WebM para controle total.';
+                }
+              }).catch(() => {
+                canvas.hidden = true; canvas.style.display='none'; img.hidden=false; img.style.display=''; img.src=src;
+              });
+            }
+            break;
           }
+          // loop ligado: usar GIF nativo (animação/loop natural, máxima compatibilidade)
+          hideGifCanvasForImg(img);
+          img.hidden = false; img.style.display = '';
+          img.src = src;
           break;
         }
         hideGifCanvasForImg(img);
