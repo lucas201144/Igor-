@@ -31,14 +31,14 @@
   };
 
   const SITE_PAGES = [
-    { page: 'index.html', label: 'Página inicial' },
-    { page: 'servicos.html', label: 'Serviços' },
-    { page: 'galeria.html', label: 'Galeria' },
-    { page: 'equipe.html', label: 'Equipe' },
-    { page: 'avaliacoes.html', label: 'Avaliações' },
-    { page: 'localizacao.html', label: 'Localização' },
-    { page: 'contato.html', label: 'Contato' },
-    { page: 'tour360.html', label: 'Tour 360°' }
+    { page: 'index.html', label: 'Página inicial', icon: 'home' },
+    { page: 'servicos.html', label: 'Serviços', icon: 'wrench' },
+    { page: 'galeria.html', label: 'Galeria', icon: 'images' },
+    { page: 'equipe.html', label: 'Equipe', icon: 'users' },
+    { page: 'avaliacoes.html', label: 'Avaliações', icon: 'star' },
+    { page: 'localizacao.html', label: 'Localização', icon: 'map-pin' },
+    { page: 'contato.html', label: 'Contato', icon: 'mail' },
+    { page: 'tour360.html', label: 'Tour 360°', icon: 'rotate-3d' }
   ];
 
   const SECTION_DEFINITIONS = [
@@ -55,6 +55,86 @@
     { key: 'cta', label: 'Chamada final' }
   ];
 
+  const CONTENT_SECTION_LABELS = {
+    hero: 'Abertura',
+    intro: 'Sobre a oficina',
+    services: 'Serviços',
+    servicos: 'Serviços',
+    story: 'Processo',
+    space: 'Nosso espaço',
+    tour360: 'Visita 360°',
+    reviews: 'Avaliações',
+    avaliacoes: 'Avaliações',
+    location: 'Localização',
+    localizacao: 'Localização',
+    cta: 'Chamada final',
+    team: 'Equipe',
+    equipe: 'Equipe',
+    partners: 'Parceiros',
+    parceiros: 'Parceiros',
+    contact: 'Rodapé e contato',
+    contato: 'Rodapé e contato'
+  };
+
+  // Campos da página inicial que já possuem uma chave oficial de configuração.
+  // Salvar por essa chave evita perder formatação (negrito, itálico, quebras)
+  // aplicada pelos renderizadores do site.
+  const INDEX_TEXT_CONFIG = {
+    heroKicker: 'heroKicker', hTitle: 'heroTitle', hText: 'heroText', wa: 'btn',
+    iK: 'introKicker', iT: 'introTitle', iX: 'introText',
+    sK: 'servicesKicker', sT: 'servicesTitle', sX: 'servicesText',
+    stK: 'storyKicker', stT: 'storyTitle', stX: 'storyText',
+    spK: 'spaceKicker', spT: 'spaceTitle', spX: 'spaceText',
+    t360K: 'tour360Kicker', t360T: 'tour360Title', t360X: 'tour360Subtitle',
+    rvK: 'reviewsKicker', rvT: 'reviewsTitle', rvX: 'reviewsText',
+    lcK: 'locationKicker', lcT: 'locationTitle',
+    adrB: 'addressBrief', adrT: 'address',
+    ctaK: 'ctaKicker', ctaT: 'ctaTitle', ctaX: 'ctaText', ctaBtn: 'ctaBtn',
+    teamK: 'teamKicker', teamT: 'teamTitle', teamX: 'teamText',
+    partnersK: 'partnersKicker', partnersT: 'partnersTitle', partnersX: 'partnersText',
+    fText: 'footer'
+  };
+
+  const INDEX_TEXT_LABELS = {
+    heroKicker: 'Chamada da abertura',
+    hTitle: 'Título principal da abertura',
+    hText: 'Texto de apoio da abertura',
+    wa: 'Botão principal',
+    iK: 'Chamada da seção Sobre',
+    iT: 'Título da seção Sobre',
+    iX: 'Texto da seção Sobre',
+    sK: 'Chamada da seção Serviços',
+    sT: 'Título da seção Serviços',
+    sX: 'Texto da seção Serviços',
+    stK: 'Chamada da seção Processo',
+    stT: 'Título da seção Processo',
+    stX: 'Texto da seção Processo',
+    spK: 'Chamada da seção Espaço',
+    spT: 'Título da seção Espaço',
+    spX: 'Texto da seção Espaço',
+    t360K: 'Chamada da Visita 360°',
+    t360T: 'Título da Visita 360°',
+    t360X: 'Texto da Visita 360°',
+    rvK: 'Chamada da seção Avaliações',
+    rvT: 'Título da seção Avaliações',
+    rvX: 'Texto da seção Avaliações',
+    lcK: 'Chamada da seção Localização',
+    lcT: 'Título da seção Localização',
+    adrB: 'Localização curta',
+    adrT: 'Endereço',
+    ctaK: 'Chamada da chamada final',
+    ctaT: 'Título da chamada final',
+    ctaX: 'Texto da chamada final',
+    ctaBtn: 'Botão da chamada final',
+    teamK: 'Chamada da seção Equipe',
+    teamT: 'Título da seção Equipe',
+    teamX: 'Texto da seção Equipe',
+    partnersK: 'Chamada da seção Parceiros',
+    partnersT: 'Título da seção Parceiros',
+    partnersX: 'Texto da seção Parceiros',
+    fText: 'Texto do rodapé'
+  };
+
   let sb = null;
   let currentConfig = {};
   let adminAuthorized = false;
@@ -63,13 +143,18 @@
   let connectionMessage = 'Verificando conexão com o Supabase…';
   let toastTimer = null;
   let saving = false;
-  let siteContentMode = 'texts';
-  let siteContentPage = 'all';
-  let siteContentSection = 'all';
+  let siteContentPage = 'index.html';
+  let siteContentSection = '';
   let siteContentSearch = '';
+  let siteContentType = 'all';
   let siteContentItems = [];
+  let siteContentConfig = {};
   let siteContentLoading = false;
   let siteContentError = '';
+  let siteContentRequest = 0;
+  const siteContentScanCache = new Map();
+  const imageMetadataCache = new Map();
+
 
   const $ = id => document.getElementById(id);
   const clone = value => {
@@ -130,13 +215,14 @@
     return `<label class="checkbox" for="${id}"><input id="${id}" name="${name}" type="checkbox"${checked ? ' checked' : ''}>${options.plain ? '' : '<span>'}${escapeHtml(label)}${options.plain ? '' : '</span>'}</label>`;
   }
 
-  function renderUploadField({ fileName, hiddenName, label, value = '', previewValue = '', kind = 'files', hint = '', logo = false }) {
+  function renderUploadField({ fileName, hiddenName, label, value = '', previewValue = '', kind = 'files', hint = '', logo = false, resetOnly = false, clearLabel = '' }) {
     const fileId = 'f_' + fileName;
     const hiddenId = 'f_' + hiddenName;
     const previewId = hiddenId + '_preview';
     const placeholderId = hiddenId + '_placeholder';
     cmsDebug('renderUploadField', hiddenName, previewValue || value, { originalValue: value });
-    return `<div class="upload-field field"><label for="${fileId}">${escapeHtml(label)}</label>
+    return `<div class="upload-field field" data-upload-field="${escapeHtml(hiddenName)}">
+      <label for="${fileId}">${escapeHtml(label)}</label>
       <input id="${hiddenId}" name="${hiddenName}" type="hidden" value="${escapeHtml(value)}">
       <div class="upload-preview${logo ? ' logo-upload' : ''}">
         <img id="${previewId}" alt="Prévia da imagem"${previewValue ? ` src="${escapeHtml(previewValue)}"` : ' hidden'}>
@@ -144,8 +230,9 @@
       </div>
       <div class="upload-actions">
         <input id="${fileId}" name="${fileName}" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif">
-        <button type="button" class="btn btn-ghost btn-sm" data-clear-image="${hiddenName}"${value ? '' : ' disabled'}>Remover imagem</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-clear-image="${hiddenName}"${value || previewValue ? '' : ' disabled'}>${escapeHtml(clearLabel || (resetOnly ? 'Cancelar seleção' : 'Limpar seleção'))}</button>
       </div>
+      <p class="upload-file-info" data-upload-info hidden></p>
       <small class="field-hint">${escapeHtml(hint || 'JPG, PNG, WebP, GIF ou AVIF · até 25 MB.')}</small>
       <p class="field-error" data-error-for="${fileName}" hidden></p>
     </div>`;
@@ -188,16 +275,26 @@
   }
 
   function rootMessage(root, message = '', type = '') {
-    const target = root?.querySelector('.form-message');
+    const target = root?.querySelector('.form-message, [data-field-status]');
     if (!target) return;
     target.textContent = message;
     target.classList.toggle('is-error', type === 'error');
     target.classList.toggle('is-success', type === 'success');
   }
 
-  function setupUpload(root, fileName, hiddenName, kind) {
+  function setupUpload(root, fileName, hiddenName, kind, options = {}) {
     const fileInput = root.querySelector(`[name="${fileName}"]`);
     if (!fileInput) return;
+    const fieldRoot = fileInput.closest('.upload-field') || root.querySelector(`[data-upload-field="${hiddenName}"]`);
+    const info = fieldRoot?.querySelector('[data-upload-info]');
+    const resetPreview = () => {
+      const hidden = root.querySelector(`[name="${hiddenName}"]`);
+      fileInput.value = '';
+      fileInput._previewObjectUrl = '';
+      setPreview(root, hiddenName, hidden?.value || '');
+      if (info) { info.hidden = true; info.textContent = ''; }
+      rootMessage(root, '');
+    };
     fileInput.addEventListener('change', () => {
       const file = fileInput.files?.[0];
       if (!file) return;
@@ -211,16 +308,37 @@
         setPreview(root, hiddenName, objectUrl);
         if (hidden) hidden.dataset.previousUrl = currentValue;
         fileInput._previewObjectUrl = objectUrl;
+        const imageTools = window.IgorCmsImages;
+        const format = imageTools?.formatOf ? imageTools.formatOf(file.name, file.type) : (file.name.split('.').pop() || '').toUpperCase();
+        const size = imageTools?.formatBytes ? imageTools.formatBytes(file.size) : Math.round(file.size / 1024) + ' KB';
+        if (info) {
+          info.hidden = false;
+          info.textContent = [file.name, size, format].filter(Boolean).join(' · ');
+        }
+        rootMessage(root, 'Prévia local pronta. Clique em Salvar para publicar.', 'success');
+        if (imageTools?.getImageDimensions) {
+          imageTools.getImageDimensions(objectUrl).then(dimensions => {
+            if (!info?.isConnected || fileInput._previewObjectUrl !== objectUrl) return;
+            info.textContent = [file.name, dimensions?.label, format, size].filter(Boolean).join(' · ');
+          });
+        }
       } catch (error) {
         fileInput.value = '';
+        fileInput._previewObjectUrl = '';
+        const hidden = root.querySelector(`[name="${hiddenName}"]`);
+        setPreview(root, hiddenName, hidden?.value || '');
+        if (info) { info.hidden = true; info.textContent = ''; }
         rootMessage(root, errorMessage(error), 'error');
       }
     });
     root.querySelector(`[data-clear-image="${hiddenName}"]`)?.addEventListener('click', () => {
+      if (options.resetOnly) { resetPreview(); return; }
       const hidden = root.querySelector(`[name="${hiddenName}"]`);
       if (hidden) hidden.value = '';
       fileInput.value = '';
+      fileInput._previewObjectUrl = '';
       setPreview(root, hiddenName, '');
+      if (info) { info.hidden = true; info.textContent = ''; }
       rootMessage(root, '');
     });
     // Kind is retained for call sites and documents the Storage folder used on submit.
@@ -337,7 +455,63 @@
       : `<i data-lucide="${icon}" aria-hidden="true"></i>`;
   }
 
+  function renderTeamCatalog() {
+    const items = sortedItems('team');
+    const addButton = `<button class="btn btn-primary" type="button" data-action="add"><i data-lucide="user-plus" aria-hidden="true"></i>Adicionar integrante</button>`;
+    const activeCount = items.filter(({ item }) => itemActive(item)).length;
+    const hiddenCount = items.length - activeCount;
+    const stats = `<div class="team-admin-stats" aria-label="Resumo da equipe">
+      <div class="team-admin-stat"><strong>${items.length}</strong><span>${items.length === 1 ? 'integrante' : 'integrantes'}</span></div>
+      <div class="team-admin-stat"><strong>${activeCount}</strong><span>visíveis no site</span></div>
+      <div class="team-admin-stat"><strong>${hiddenCount}</strong><span>ocultos</span></div>
+    </div>`;
+
+    let list = `<div class="team-admin-grid" id="entityGrid">`;
+    if (!items.length) {
+      list += `<div class="empty-state team-admin-empty"><i data-lucide="users" aria-hidden="true"></i><p><strong>Nenhum integrante cadastrado ainda.</strong><br>Adicione o primeiro integrante para montar a equipe no site.</p></div>`;
+    }
+    items.forEach(({ item, originalIndex, order }) => {
+      const source = itemObject(item);
+      const name = itemName(item, 'Sem nome');
+      const role = text(source.role || source.cargo || source.especialidade).trim();
+      const bio = text(source.bio || source.biografia || source.short || source.apresentacao).trim();
+      const image = itemImage(item, 'team');
+      const active = itemActive(item);
+      const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0].toUpperCase()).join('') || 'IG';
+      const badge = `<span class="status${active ? '' : ' is-disabled'}">${active ? 'Visível no site' : 'Oculto'}</span>`;
+      list += `
+        <article class="team-admin-card${active ? '' : ' is-hidden-member'}">
+          <div class="team-admin-media">
+            ${image ? `<img src="${escapeHtml(image)}" alt="Foto de ${escapeHtml(name)}" loading="lazy" decoding="async">` : `<div class="team-admin-avatar" aria-hidden="true"><span>${escapeHtml(initials)}</span></div>`}
+            <span class="team-admin-order">#${numberOr(order, originalIndex + 1)}</span>
+          </div>
+          <div class="team-admin-body">
+            <div class="team-admin-head">
+              <div class="team-admin-title">
+                <p class="team-admin-label">Integrante</p>
+                <h3>${escapeHtml(name)}</h3>
+                <p class="team-admin-role">${escapeHtml(role || 'Cargo não informado')}</p>
+              </div>
+              ${badge}
+            </div>
+            <p class="team-admin-bio">${escapeHtml(bio || 'Nenhuma biografia cadastrada.')}</p>
+            <div class="team-admin-meta">
+              <span><i data-lucide="arrow-up-down" aria-hidden="true"></i>Ordem ${numberOr(order, originalIndex + 1)}</span>
+              <span><i data-lucide="${image ? 'image' : 'image-off'}" aria-hidden="true"></i>${image ? 'Com foto' : 'Sem foto'}</span>
+            </div>
+            <div class="card-actions team-admin-actions">
+              <button class="btn btn-secondary btn-sm" type="button" data-action="edit" data-index="${originalIndex}"><i data-lucide="pencil" aria-hidden="true"></i>Editar</button>
+              <button class="btn btn-danger-soft btn-sm" type="button" data-action="delete" data-index="${originalIndex}"><i data-lucide="trash-2" aria-hidden="true"></i>Excluir</button>
+            </div>
+          </div>
+        </article>`;
+    });
+    list += `</div>`;
+    return page('team', stats + list, addButton);
+  }
+
   function renderCatalog(section) {
+    if (section === 'team') return renderTeamCatalog();
     const meta = ENTITY[section];
     const items = sortedItems(meta.key);
     const addButton = `<button class="btn btn-primary" type="button" data-action="add"><i data-lucide="plus" aria-hidden="true"></i>${escapeHtml(meta.addLabel)}</button>`;
@@ -518,204 +692,896 @@
     </div>`;
   }
 
-  /* ---------------- Conteúdo do Site: inventário real por página e seção ---------------- */
+  /* ---------------- Conteúdo do Site: página → seção → campo ---------------- */
+  const CONTENT_TEXT_SELECTOR = '[data-cms],[data-cms-text],[id],h1,h2,h3,h4,h5,h6,p,li,.kicker,.lede,.link-arrow,.header-cta,.btn,a,button,small,figcaption,b,strong,.hero-meta span,.visual-label span,.space-feature span,.space-feature b,.space-tile span,.space-tile b';
+  const CONTENT_IGNORE_IDS = new Set([
+    'progress', 'backTop', 'year', 'cfg', 'galleryStatus', 'galleryEmpty', 'reviewsListEmpty',
+    'reviewsList', 'teamEmpty', 'teamGrid', 'partnersEmpty', 'partnersTrack', 'noPano',
+    'tour360Loading', 'tour360LoadingText', 'tour360Retry', 'tour360Hint', 'tour360Instructions',
+    'zoomLabel', 'zoomOut', 'zoomIn', 'zoomReset', 'zoomFull', 'tour360Popup', 'tour360PopupClose',
+    'tour360PopupMedia', 'tour360PopupKicker', 'tour360PopupTitle', 'tour360PopupText', 'hotspotList',
+    'mapFrame', 'mapShell', 'contactPhone', 'contactEmail', 'contactHours', 'contactAddress',
+    'contactAddressBrief', 'contactInsta'
+  ]);
+  const CONTACT_TEXT_IDS = new Set(['contactPhone', 'contactEmail', 'contactHours', 'contactAddress', 'contactAddressBrief', 'contactInsta']);
+  const CONTACT_FIELDS = [
+    { configKey: 'phone', label: 'WhatsApp', fallbackId: 'contactPhone' },
+    { configKey: 'email', label: 'E-mail', fallbackId: 'contactEmail' },
+    { configKey: 'insta', label: 'Instagram', fallbackId: 'contactInsta' },
+    { configKey: 'hours', label: 'Horário de atendimento', fallbackId: 'contactHours' },
+    { configKey: 'addressBrief', label: 'Localização curta', fallbackId: 'contactAddressBrief' },
+    { configKey: 'address', label: 'Endereço completo', fallbackId: 'contactAddress' }
+  ];
+
   function pageLabel(page) { return SITE_PAGES.find(item => item.page === page)?.label || page; }
-
-  function contentType(el) {
-    const tag = el.tagName.toLowerCase();
-    if (/^h1$/.test(tag)) return 'Título principal';
-    if (/^h[2-6]$/.test(tag)) return 'Título';
-    if (tag === 'button' || tag === 'a' || el.getAttribute('role') === 'button') return 'Botão / link';
-    if (el.classList.contains('kicker')) return 'Chamada / legenda';
-    if (tag === 'li') return 'Item de lista';
-    if (el.classList.contains('lede')) return 'Frase de destaque';
-    return 'Texto / descrição';
+  function cmsKeyTools() { return window.IgorCmsKeys; }
+  function cmsExcluded(el) { const tools = cmsKeyTools(); return tools?.excludedCmsElement ? tools.excludedCmsElement(el) : !!el.closest('.team-card,.team-photo,.team-modal,.review-card,.review-list,.partner-item,.partners-marquee,.gallery-grid,.gallery-item,.service-card,.service-showcase,.service-detail,.service-detail-media,.logo-placement-slot,.brand-mark,.skip-link,.pano-controls,.tour360-popup,.tour360-hotspots,.lightbox,#progress,#backTop,.floating-wa,#year,#cfg'); }
+  function cmsHidden(el) { return !!el.closest('[hidden],[aria-hidden="true"]'); }
+  function normalizeText(value) { return text(value).replace(/\s+/g, ' ').trim(); }
+  function shortText(value, limit = 120) { const clean = normalizeText(value); return clean.length > limit ? clean.slice(0, limit - 1).trimEnd() + '…' : clean; }
+  function safeImageUrl(value) { const url = text(value).trim(); return /^https?:\/\//i.test(url) || url.startsWith('/') || url.startsWith('assets/') ? url : ''; }
+  function coercedOverrideText(raw) {
+    if (raw == null) return '';
+    if (typeof raw === 'string') return raw;
+    if (typeof raw === 'object' && typeof raw.text === 'string') return raw.text;
+    return '';
   }
-
-  function contentName(el, type = 'text') {
-    const explicit = el.dataset.cms || el.dataset.cmsText || el.dataset.cmsImage || el.getAttribute('aria-label') || '';
-    if (explicit) return explicit;
-    if (el.id) return el.id;
-    if (type === 'image') { const alt = (el.getAttribute('alt') || '').trim(); if (alt) return alt; const src = el.getAttribute('src') || ''; return src.split('/').pop() || 'Imagem'; }
-    const value = (el.textContent || '').replace(/\s+/g, ' ').trim(); if (value) return value.slice(0, 72);
-    return el.tagName.toLowerCase();
-  }
-
-  function sectionName(el) {
-    const section = el.closest('section,header,footer,nav,main'); if (!section) return 'Conteúdo da página';
-    if (section.getAttribute('aria-label')) return section.getAttribute('aria-label');
-    if (section.id) return section.id;
-    const heading = section.querySelector('h1,h2,h3,h4,h5,h6'); const headingText = (heading?.textContent || '').replace(/\s+/g, ' ').trim();
-    if (headingText) return headingText.slice(0, 80);
-    if (section.classList.contains('main-header') || section.tagName === 'HEADER') return 'Cabeçalho';
-    if (section.tagName === 'FOOTER') return 'Rodapé';
-    return section.tagName === 'NAV' ? 'Navegação' : 'Conteúdo da página';
-  }
-
-  function contentKey(el, page, type) {
-    if (el.dataset.cms) return el.dataset.cms;
-    if (type === 'image' && el.dataset.cmsImage) return el.dataset.cmsImage;
-    if (type === 'text' && el.dataset.cmsText) return el.dataset.cmsText;
-    if (el.dataset.cmsKey) return el.dataset.cmsKey;
-    if (el.id) return `${page}#${el.id}`;
-    const root = el.ownerDocument?.body || el.ownerDocument?.documentElement; if (!root) return `${page}:${type}:0`;
-    const all = [...root.querySelectorAll(type === 'image' ? 'img' : '*')].filter(node => !excludedContent(node)); const index = all.indexOf(el); return `${page}:${type}:${Math.max(0, index)}`;
-  }
-
-  function contentPurpose(el, type = 'text') {
-    if (type === 'image') {
-      if (el.closest('.hero')) return 'Imagem principal / institucional';
-      if (el.closest('header')) return 'Logo ou imagem do cabeçalho';
-      if (el.closest('footer')) return 'Imagem do rodapé';
-      return 'Imagem institucional';
+  function findOverride(keys, map) {
+    const source = asObject(map);
+    for (const key of asArray(keys)) {
+      if (Object.prototype.hasOwnProperty.call(source, key)) return { key, raw: source[key] };
     }
-    return contentType(el);
+    return null;
+  }
+  function configTextValue(config, key, fallback) {
+    const raw = config?.[key];
+    if (raw == null || typeof raw === 'object') return text(fallback);
+    const value = String(raw);
+    return value === '' ? text(fallback) : value;
+  }
+  function hasConfigText(config, key) {
+    const raw = config?.[key];
+    return raw != null && typeof raw !== 'object' && String(raw).trim() !== '';
+  }
+  function isDecorativeNode(node) {
+    if (!node || node.nodeType !== 1) return false;
+    if (!/^(SPAN|I|SVG|IMG)$/.test(node.tagName)) return false;
+    const value = normalizeText(node.textContent);
+    return !value || /^[↗→›←−+×⤢↺]$/.test(value);
+  }
+  function directTextOf(el) {
+    const direct = [...el.childNodes].filter(node => node.nodeType === 3).map(node => node.textContent).join(' ');
+    const value = normalizeText(direct);
+    if (value) return value;
+    const clone = el.cloneNode(true);
+    [...clone.children].forEach(child => { if (isDecorativeNode(child)) child.remove(); });
+    return normalizeText(clone.textContent);
   }
 
-  function excludedContent(el) {
-    return !!el.closest('#adminContent,#panel,#login,.admin-shell,.team-card,.team-photo,.team-modal,.review-card,.review-list,.partner-item,.partners-marquee,.gallery-grid,.gallery-item,.service-card,.service-showcase,.service-detail,.service-detail-media,.logo-placement-slot,.brand-mark,.skip-link,.pano-controls,.tour360-popup,.tour360-hotspots,.lightbox');
+  function contextualLabel(base, el, limit = 46) {
+    const value = shortText(el.textContent, limit).replace(/\s*[↗→›←]+\s*$/g, '').trim();
+    return value ? base + ' · ' + value : base;
+  }
+
+  function textFieldMeta(el) {
+    const tag = el.tagName.toLowerCase();
+    if (el.classList.contains('kicker')) return { type: 'Chamada / legenda', label: contextualLabel('Chamada', el) };
+    if (tag === 'h1') return { type: 'Título principal', label: contextualLabel('Título principal', el) };
+    if (/^h[2-6]$/.test(tag)) return { type: 'Título', label: contextualLabel('Título', el) };
+    if (tag === 'button' || tag === 'a' || el.getAttribute('role') === 'button') return { type: 'Botão / link', label: contextualLabel('Botão / link', el) };
+    if (tag === 'li') return { type: 'Item de lista', label: contextualLabel('Item de lista', el) };
+    if (tag === 'figcaption') return { type: 'Legenda da imagem', label: contextualLabel('Legenda da imagem', el) };
+    if (tag === 'small') return { type: 'Legenda', label: contextualLabel('Legenda', el) };
+    if (el.classList.contains('lede')) return { type: 'Frase de destaque', label: contextualLabel('Frase de destaque', el) };
+    if (tag === 'b' || tag === 'strong') return { type: 'Destaque', label: contextualLabel('Destaque', el) };
+    return { type: 'Texto / descrição', label: contextualLabel('Texto', el) };
+  }
+
+  function sectionInfoFor(el, doc) {
+    const section = el.closest('section,header,footer');
+    if (!section) return { id: 'page-content', label: 'Conteúdo da página', order: 0 };
+    const all = [...doc.querySelectorAll('section,header,footer')];
+    const position = Math.max(0, all.indexOf(section));
+    const raw = String(section.dataset.section || section.id || '').toLowerCase();
+    let label = CONTENT_SECTION_LABELS[raw] || '';
+    if (!label) {
+      if (section.classList.contains('page-hero')) label = 'Topo da página';
+      else if (section.classList.contains('final-cta')) label = 'Chamada final';
+      else {
+        const labelled = section.getAttribute('aria-labelledby');
+        const heading = (labelled && doc.getElementById(labelled)) || section.querySelector('h1,h2,h3');
+        label = shortText(heading?.textContent, 80) || ('Bloco de conteúdo ' + (position + 1));
+      }
+    }
+    const base = String(section.id || section.dataset.section || (section.className || '').split(/\s+/).filter(Boolean)[0] || ('section-' + position))
+      .toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'secao';
+    return { id: base + '-' + position, label, order: position };
+  }
+
+  function readPageDefaults(doc) {
+    const header = doc.querySelector('header');
+    const footer = doc.querySelector('footer');
+    const headerText = selector => shortText(header?.querySelector(selector)?.textContent, 200);
+    const footerText = footer?.querySelector('#fText') || footer?.querySelector('.footer-bottom > span') || footer?.querySelector('.footer-bottom span');
+    const instaText = shortText(footer?.querySelector('.footer-instagram')?.textContent, 160).replace(/^Instagram\s*/i, '').trim();
+    const contact = {};
+    CONTACT_FIELDS.forEach(field => { contact[field.configKey] = shortText(doc.getElementById(field.fallbackId)?.textContent, 240).replace(/\s*[↗→]+\s*$/g, ''); });
+    return {
+      name: headerText('#nm') || headerText('.brand-name b') || 'Igor Auto Elétrica',
+      nameSubtitle: headerText('#nmSubtitle') || headerText('.brand-name small') || 'Elétrica Automotiva',
+      footer: shortText(footerText?.textContent, 500),
+      insta: instaText,
+      contact
+    };
+  }
+
+  function readPageNavigation(doc) {
+    const anchors = [...doc.querySelectorAll('#menuPrincipal a')];
+    return anchors.map((anchor, index) => ({
+      id: text(anchor.id).trim() || ('nav-' + (index + 1)),
+      label: shortText(directTextOf(anchor) || anchor.textContent, 100),
+      href: text(anchor.getAttribute('href')).trim(),
+      target: text(anchor.getAttribute('target')).trim(),
+      className: text(anchor.className).trim(),
+      visible: true,
+      order: index + 1
+    })).filter(item => item.label || item.href);
   }
 
   async function scanPublicPage(page) {
-    const frame = document.createElement('iframe'); frame.hidden = true; frame.setAttribute('aria-hidden', 'true'); frame.style.cssText = 'position:absolute;left:-9999px;top:0;width:1200px;height:900px;border:0;visibility:hidden'; document.body.appendChild(frame);
-    try {
-      await new Promise(resolve => { frame.onload = resolve; frame.onerror = resolve; frame.src = page; });
-      const doc = frame.contentDocument; if (!doc) return [];
-      const found = []; const basePage = page.toLowerCase();
-      const textSelector = '[data-cms],[data-cms-text],[id],h1,h2,h3,h4,h5,h6,p,li,.kicker,.lede,.link-arrow,.team-summary-link,.team-more,.service-link,.header-cta,.btn,a,button,small,.brand-name b,.brand-name small';
-      doc.querySelectorAll(textSelector).forEach(el => {
-        if (excludedContent(el)) return; if (['SCRIPT','STYLE','SVG','IMG','INPUT','TEXTAREA','SELECT'].includes(el.tagName)) return;
-        const value = (el.textContent || '').replace(/\s+/g, ' ').trim(); if (!value) return;
-        // Avoid a parent and its only child both representing the exact same sentence.
-        const childDuplicate = [...el.querySelectorAll(textSelector)].some(child => !excludedContent(child) && (child.textContent || '').replace(/\s+/g, ' ').trim() === value);
-        if (childDuplicate && !el.matches('h1,h2,h3,h4,h5,h6,p,li,button,a,.kicker')) return;
-        found.push({ kind: 'texts', key: contentKey(el, basePage, 'text'), name: contentName(el, 'text'), page, pageLabel: pageLabel(page), section: sectionName(el), type: contentType(el), purpose: contentPurpose(el, 'text'), current: value, location: `${pageLabel(page)} › ${sectionName(el)}`, element: el.tagName.toLowerCase() });
+    const response = await fetch(page, { cache: 'no-store' });
+    if (!response.ok) throw new Error('Não foi possível abrir ' + page + ' (HTTP ' + response.status + ').');
+    const html = await response.text();
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const tools = cmsKeyTools();
+    const items = [];
+    let sequence = 0;
+
+    doc.querySelectorAll(CONTENT_TEXT_SELECTOR).forEach(el => {
+      if (cmsExcluded(el) || cmsHidden(el) || el.closest('header,footer')) return;
+      if (CONTENT_IGNORE_IDS.has(el.id) || el.classList.contains('sr-only')) return;
+      const tag = el.tagName;
+      const explicit = el.dataset?.cms || el.dataset?.cmsText;
+      if (!explicit && !['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'P', 'LI', 'A', 'BUTTON', 'SMALL', 'B', 'STRONG', 'FIGCAPTION', 'SPAN'].includes(tag)) return;
+      if (tag === 'SPAN' && !explicit && !el.matches('.kicker,.lede,.link-arrow,.hero-meta span,.visual-label span,.space-feature span,.space-tile span')) return;
+      if ((tag === 'B' || tag === 'STRONG') && el.closest('p,li,h1,h2,h3,h4,h5,h6,button')) return;
+      if ((tag === 'A' || tag === 'BUTTON') && el.querySelector('a,button,h1,h2,h3,h4,h5,h6,p,.link-arrow,b,strong')) return;
+      if (tag === 'LI' && el.querySelector('h1,h2,h3,h4,h5,h6,p')) return;
+      if (tag === 'SMALL' && el.closest('p,li,h1,h2,h3,h4,h5,h6')) return;
+      const value = tag === 'A' || tag === 'BUTTON' ? directTextOf(el) : normalizeText(el.textContent);
+      if (!value) return;
+      const duplicateChild = [...el.querySelectorAll(CONTENT_TEXT_SELECTOR)].find(child => !cmsExcluded(child) && !cmsHidden(child) && normalizeText(child.textContent) === normalizeText(el.textContent));
+      if (duplicateChild && !el.matches('h1,h2,h3,h4,h5,h6,p,li,button,a,.kicker')) return;
+      const section = sectionInfoFor(el, doc);
+      const meta = textFieldMeta(el);
+      const key = tools?.keyFor ? tools.keyFor(el, 'text', page) : (el.id ? page + '#' + el.id : page + ':text:' + sequence);
+      const keyList = tools?.keysFor ? tools.keysFor(el, 'text', page) : [key];
+      items.push({
+        kind: 'texts', key, keys: keyList, id: el.id || '', name: meta.label, label: meta.label, type: meta.type,
+        current: value, defaultValue: value, alt: '', page, pageLabel: pageLabel(page),
+        sectionId: section.id, section: section.label, order: section.order * 10000 + sequence,
+        element: tag.toLowerCase(), hint: ''
       });
-      doc.querySelectorAll('img').forEach(el => {
-        if (excludedContent(el)) return;
-        const src = el.getAttribute('src') || el.currentSrc || ''; if (!src || src.startsWith('data:')) return;
-        const key = contentKey(el, basePage, 'image');
-        cmsDebug('scan', key, src, { page, section: sectionName(el), original: el.dataset.cmsOriginal || src });
-        found.push({ kind: 'images', key, name: contentName(el, 'image'), page, pageLabel: pageLabel(page), section: sectionName(el), type: 'Imagem', purpose: contentPurpose(el, 'image'), current: src, location: `${pageLabel(page)} › ${sectionName(el)}`, alt: el.getAttribute('alt') || '', original: el.dataset.cmsOriginal || src });
+      sequence += 1;
+    });
+
+    doc.querySelectorAll('img').forEach(el => {
+      if (cmsExcluded(el) || el.closest('header,footer')) return;
+      const src = el.getAttribute('src') || el.currentSrc || '';
+      if (!src || src.startsWith('data:')) return;
+      const section = sectionInfoFor(el, doc);
+      const alt = el.getAttribute('alt') || '';
+      const fileName = (() => { try { return decodeURIComponent(src.split('/').pop().split('?')[0]) || 'imagem'; } catch { return 'imagem'; } })();
+      const imageLabel = 'Imagem · ' + (alt ? shortText(alt, 46) : fileName);
+      const key = tools?.keyFor ? tools.keyFor(el, 'image', page) : (el.id ? page + '#' + el.id : page + ':image:' + sequence);
+      const keyList = tools?.keysFor ? tools.keysFor(el, 'image', page) : [key];
+      items.push({
+        kind: 'images', key, keys: keyList, id: el.id || '', name: alt || 'Imagem da seção ' + section.label,
+        label: imageLabel, type: 'Imagem', current: src, defaultValue: src, original: src, alt,
+        page, pageLabel: pageLabel(page), sectionId: section.id, section: section.label,
+        order: section.order * 10000 + sequence, element: 'img',
+        width: numberOr(el.getAttribute('width'), 0), height: numberOr(el.getAttribute('height'), 0), hint: ''
       });
-      return found;
-    } catch { return []; } finally { frame.remove(); }
+      cmsDebug('scan', key, src, { page, section: section.label });
+      sequence += 1;
+    });
+
+    return { page, items, nav: readPageNavigation(doc), defaults: readPageDefaults(doc) };
   }
 
-  async function scanSiteContent() {
-    const pages = await Promise.all(SITE_PAGES.map(item => scanPublicPage(item.page))); return pages.flat();
+  async function loadSiteContentScan(page, force = false) {
+    if (!force && siteContentScanCache.has(page)) return siteContentScanCache.get(page);
+    const scan = await scanPublicPage(page);
+    siteContentScanCache.set(page, scan);
+    return scan;
   }
 
-  function filteredSiteContent() {
-    const kind = siteContentMode === 'images' ? 'images' : 'texts'; const query = siteContentSearch.trim().toLowerCase();
-    return siteContentItems.filter(item => item.kind === kind)
-      .filter(item => siteContentPage === 'all' || item.page === siteContentPage)
-      .filter(item => siteContentSection === 'all' || item.section === siteContentSection)
-      .filter(item => !query || [item.name, item.current, item.key, item.pageLabel, item.section, item.type, item.purpose].join(' ').toLowerCase().includes(query));
+  function navigationSource(config, scan) {
+    const configured = asArray(config?.navigation).length ? asArray(config.navigation) : asArray(config?.navLinks);
+    const source = configured.length ? configured : asArray(scan?.nav);
+    return source.map((raw, index) => {
+      const item = itemObject(raw);
+      return {
+        ...item,
+        id: text(item.id).trim() || 'nav-' + (index + 1),
+        label: text(item.label || item.name || item.text).trim(),
+        href: text(item.href || item.url).trim(),
+        target: text(item.target).trim(),
+        className: text(item.className || item.class).trim(),
+        visible: item.visible !== false && item.active !== false,
+        order: numberOr(item.order, index + 1)
+      };
+    }).filter(item => item.label || item.href)
+      .sort((a, b) => a.order - b.order)
+      .map((item, index) => ({ ...item, order: index + 1 }));
   }
 
-  function renderSiteContentList() {
-    const host = $('siteContentResults'); if (!host) return;
-    const items = filteredSiteContent(); const groups = new Map();
-    items.forEach(item => { const groupKey = `${item.pageLabel} › ${item.section}`; if (!groups.has(groupKey)) groups.set(groupKey, []); groups.get(groupKey).push(item); });
-    const pageFilter = $('siteContentPageFilter'); const sectionFilter = $('siteContentSectionFilter');
-    if (sectionFilter) {
-      const source = siteContentItems.filter(item => siteContentPage === 'all' || item.page === siteContentPage); const sections = [...new Set(source.map(item => item.section).filter(Boolean))].sort(); const current = siteContentSection;
-      sectionFilter.innerHTML = '<option value="all">Todas as seções</option>' + sections.map(section => `<option value="${escapeHtml(section)}">${escapeHtml(section)}</option>`).join(''); sectionFilter.value = sections.includes(current) ? current : 'all'; if (sectionFilter.value !== current) siteContentSection = sectionFilter.value;
+  function makeConfigTextItem(config, options) {
+    const hasValue = hasConfigText(config, options.configKey);
+    return {
+      kind: 'texts', key: 'config:' + options.configKey, keys: [], id: 'config-' + options.configKey,
+      configKey: options.configKey, configAliases: options.aliases || [], configKind: '',
+      name: options.label, label: options.label, type: options.type || 'Configuração',
+      current: hasValue ? String(config[options.configKey]) : text(options.fallback), defaultValue: text(options.fallback),
+      hasOverride: hasValue, page: options.page, pageLabel: pageLabel(options.page),
+      sectionId: options.sectionId, section: options.section, order: options.order,
+      element: 'config', global: !!options.global, required: !!options.required,
+      hint: options.hint || 'Salvo na configuração principal do site.'
+    };
+  }
+
+  function buildSpecialItems(page, scan, config) {
+    const items = [];
+    if (page === 'index.html') {
+      const section = 'Cabeçalho, menu e identidade';
+      items.push(makeConfigTextItem(config, {
+        page, sectionId: 'global-identity', section, order: -1000,
+        label: 'Nome da empresa', configKey: 'name', fallback: scan.defaults.name,
+        type: 'Identidade', global: true, required: true,
+        hint: 'Nome exibido no rodapé e nos textos de identidade do site.'
+      }));
+      items.push(makeConfigTextItem(config, {
+        page, sectionId: 'global-identity', section, order: -990,
+        label: 'Subtítulo da marca', configKey: 'nameSubtitle', fallback: scan.defaults.nameSubtitle,
+        type: 'Identidade', global: true,
+        hint: 'Linha de apoio exibida abaixo do nome da empresa.'
+      }));
+      const nav = navigationSource(config, scan);
+      const navConfigured = asArray(config.navigation).length > 0 || asArray(config.navLinks).length > 0;
+      nav.forEach((navItem, index) => {
+        const navLabel = navItem.label || ('Link ' + (index + 1));
+        items.push({
+          kind: 'texts', key: 'nav:' + index, keys: [], id: 'nav-' + index, configKind: 'navigation',
+          navIndex: index, name: navLabel, label: 'Item do menu · ' + navLabel,
+          type: 'Menu', current: navLabel, defaultValue: navLabel, hasOverride: navConfigured,
+          page, pageLabel: pageLabel(page), sectionId: 'global-identity', section,
+          order: -980 + index, element: 'nav', global: true, required: true,
+          hint: 'Destino: ' + (navItem.href || 'não definido') + ' · menu global' + (navItem.visible === false ? ' · item oculto' : '')
+        });
+      });
+      const footerSection = 'Rodapé';
+      items.push(makeConfigTextItem(config, {
+        page, sectionId: 'global-footer', section: footerSection, order: 100000,
+        label: 'Texto do rodapé', configKey: 'footer', aliases: ['footerText'], fallback: scan.defaults.footer,
+        type: 'Rodapé', global: true, hint: 'Aplicado ao rodapé de todas as páginas.'
+      }));
+      items.push(makeConfigTextItem(config, {
+        page, sectionId: 'global-footer', section: footerSection, order: 100010,
+        label: 'Instagram', configKey: 'insta', fallback: scan.defaults.insta,
+        type: 'Contato', global: true, hint: 'Exibido no rodapé e nas áreas de contato.'
+      }));
     }
-    if (pageFilter && !pageFilter.options.length) pageFilter.innerHTML = '<option value="all">Todas as páginas</option>';
-    const count = $('siteContentCount'); if (count) count.textContent = items.length + (items.length === 1 ? ' item encontrado' : ' itens encontrados');
-    if (siteContentLoading) { host.innerHTML = '<div class="empty-state">Carregando conteúdo real do site…</div>'; return; }
-    if (siteContentError) { host.innerHTML = `<div class="form-message is-error" role="alert">${escapeHtml(siteContentError)}</div>`; return; }
-    if (!items.length) { host.innerHTML = '<div class="empty-state">Nenhum conteúdo encontrado com os filtros atuais.</div>'; return; }
-    let html = ''; groups.forEach((groupItems, groupTitle) => {
-      html += `<section class="content-group"><h3>${escapeHtml(groupTitle)}</h3><div class="content-list">`;
-      groupItems.forEach(item => {
-        const location = `<p class="content-location"><span>${escapeHtml(item.page)}</span> · ${escapeHtml(item.section)}</p>`;
-        if (item.kind === 'images') {
-          cmsDebug('list', item.key, item.current, { page: item.page, section: item.section, original: item.original });
-          const preview = item.current ? `<img src="${escapeHtml(item.current)}" alt="" loading="lazy">` : '<i data-lucide="image" aria-hidden="true"></i>';
-          html += `<article class="content-item content-item--image" data-content-key="${escapeHtml(item.key)}"><div class="content-thumb">${preview}</div><div class="content-copy"><div class="content-item-heading"><strong>${escapeHtml(item.name)}</strong><span class="content-type">Imagem</span></div><p class="content-purpose">${escapeHtml(item.purpose)}</p>${location}<small class="content-key">${escapeHtml(item.key)}</small></div><button class="btn btn-secondary btn-sm" type="button" data-content-edit="image" data-key="${escapeHtml(item.key)}"><i data-lucide="image" aria-hidden="true"></i>Trocar imagem</button></article>`;
-        } else {
-          html += `<article class="content-item" data-content-key="${escapeHtml(item.key)}"><div class="content-copy"><div class="content-item-heading"><strong>${escapeHtml(item.name)}</strong><span class="content-type">${escapeHtml(item.type)}</span></div><p class="content-current">${escapeHtml(item.current)}</p><p class="content-purpose">${escapeHtml(item.purpose)}</p>${location}<small class="content-key">${escapeHtml(item.key)}</small></div><button class="btn btn-secondary btn-sm" type="button" data-content-edit="text" data-key="${escapeHtml(item.key)}"><i data-lucide="pencil" aria-hidden="true"></i>Editar</button></article>`;
-        }
+    if (page === 'contato.html') {
+      const section = 'Informações de contato';
+      CONTACT_FIELDS.forEach((field, index) => {
+        items.push(makeConfigTextItem(config, {
+          page, sectionId: 'global-contact', section, order: 0.5 + index / 100,
+          label: field.label, configKey: field.configKey, fallback: scan.defaults.contact[field.configKey] || '',
+          type: 'Contato', global: true,
+          hint: 'Aplicado em todas as páginas que exibem este contato.'
+        }));
       });
-      html += `</div></section>`;
-    }); host.innerHTML = html; renderIcons();
-  }
-
-  async function renderSiteContent() {
-    const content = $('adminContent'); if (!content) return;
-    siteContentLoading = true; siteContentError = '';
-    const pageOptions = '<option value="all">Todas as páginas</option>' + SITE_PAGES.map(item => `<option value="${item.page}">${escapeHtml(item.pageLabel)}</option>`).join('');
-    content.innerHTML = `<section class="page-section content-manager"><div class="page-header"><div><p class="eyebrow">Conteúdo institucional</p><h2>CONTEÚDO DO SITE</h2><p>Encontre, identifique, edite e publique textos e imagens já existentes.</p></div></div>
-      <div class="content-tabs" role="tablist" aria-label="Tipo de conteúdo"><button type="button" class="content-tab${siteContentMode === 'texts' ? ' is-active' : ''}" data-content-mode="texts" role="tab" aria-selected="${siteContentMode === 'texts'}"><i data-lucide="type" aria-hidden="true"></i>Textos</button><button type="button" class="content-tab${siteContentMode === 'images' ? ' is-active' : ''}" data-content-mode="images" role="tab" aria-selected="${siteContentMode === 'images'}"><i data-lucide="image" aria-hidden="true"></i>Imagens</button></div>
-      <div class="content-filters"><div class="field"><label for="siteContentSearch">Pesquisar por nome ou texto</label><input id="siteContentSearch" type="search" value="${escapeHtml(siteContentSearch)}" placeholder="Título, frase, botão, imagem…"></div><div class="field"><label for="siteContentPageFilter">Filtrar por página</label><select id="siteContentPageFilter">${pageOptions}</select></div><div class="field"><label for="siteContentSectionFilter">Filtrar por seção</label><select id="siteContentSectionFilter"><option value="all">Todas as seções</option></select></div></div>
-      <p id="siteContentCount" class="field-hint" aria-live="polite"></p><div id="siteContentResults" class="content-results"></div></section>`;
-    const pageFilter = $('siteContentPageFilter'); if (pageFilter) pageFilter.value = siteContentPage; renderIcons(); renderSiteContentList();
-    $('siteContentSearch')?.addEventListener('input', event => { siteContentSearch = event.target.value; renderSiteContentList(); });
-    $('siteContentPageFilter')?.addEventListener('change', event => { siteContentPage = event.target.value; siteContentSection = 'all'; renderSiteContentList(); });
-    $('siteContentSectionFilter')?.addEventListener('change', event => { siteContentSection = event.target.value; renderSiteContentList(); });
-    content.querySelectorAll('[data-content-mode]').forEach(button => button.addEventListener('click', () => { siteContentMode = button.dataset.contentMode === 'images' ? 'images' : 'texts'; renderSiteContent(); }));
-    // Mode changes rescan unless this render already has current inventory; rescan below when empty or explicitly requested.
-    content.addEventListener('click', event => { const button = event.target.closest?.('[data-content-edit]'); if (!button) return; const item = siteContentItems.find(entry => entry.key === button.dataset.key && entry.kind === (button.dataset.contentEdit === 'image' ? 'images' : 'texts')); if (item) openSiteContentEditor(item); });
-    try {
-      if (window.IGOR_CMS_DEBUG) {
-        const persisted = await fetchFullConfig(); const imageOverrides = asObject(persisted.imageOverrides);
-        Object.entries(imageOverrides).forEach(([key, item]) => { const value = asObject(item); cmsDebug('supabase', key, value.src || value.url || value.image || '', { src: value.src, url: value.url, image: value.image, original: value.original, hidden: value.hidden }); });
-      }
-      siteContentItems = await scanSiteContent(); siteContentLoading = false; renderSiteContentList();
     }
-    catch (error) { siteContentLoading = false; siteContentError = errorMessage(error, 'Não foi possível carregar o conteúdo.'); renderSiteContentList(); }
+    return items;
   }
 
-  function renderSiteContentModeFast() { renderSiteContent(); }
-
-  function openSiteContentEditor(item) {
-    const modal = $('editorModal'); if (!modal) return;
-    const isImage = item.kind === 'images'; const originalValue = item.current || '';
-    if (isImage) cmsDebug('openEditor', item.key, originalValue, { original: item.original || originalValue, page: item.page, section: item.section });
-    const readonly = `<div class="content-meta-grid"><div><small>Nome</small><strong>${escapeHtml(item.name)}</strong></div><div><small>Localização</small><strong>${escapeHtml(item.location)}</strong></div><div><small>Finalidade</small><strong>${escapeHtml(item.purpose)}</strong></div><div><small>Identificador</small><code>${escapeHtml(item.key)}</code></div></div>`;
-    const body = isImage
-      ? renderUploadField({ fileName: 'imageFile', hiddenName: 'imageValue', label: 'Trocar imagem', value: originalValue, previewValue: originalValue, kind: 'content' }) + `<div class="field"><label for="contentImageAlt">Texto alternativo</label><input id="contentImageAlt" name="alt" value="${escapeHtml(item.alt || item.name)}" placeholder="Descrição da imagem"></div><div class="field"><label>Imagem atual</label><div class="content-current-preview"><img src="${escapeHtml(originalValue)}" alt=""><span>Imagem atualmente publicada</span></div></div>`
-      : `<div class="field"><label for="contentCurrent">Texto atual</label><div id="contentCurrent" class="content-current-box">${escapeHtml(originalValue)}</div></div><div class="field"><label for="contentValue">Novo texto</label>${item.type === 'Botão / link' ? '<input id="contentValue" name="value" value="' + escapeHtml(originalValue) + '">' : '<textarea id="contentValue" name="value" rows="5">' + escapeHtml(originalValue) + '</textarea>'}</div><div class="field"><label>Pré-visualização</label><div id="contentPreview" class="content-preview">${escapeHtml(originalValue)}</div></div>`;
-    modal.innerHTML = `<form id="contentEditorForm" class="admin-form modal-form" novalidate data-kind="${isImage ? 'image' : 'text'}" data-key="${escapeHtml(item.key)}" data-original="${escapeHtml(originalValue)}"><div class="modal-header"><div><h2 id="editorTitle">${isImage ? 'Trocar imagem' : 'Editar texto'}</h2><p>${escapeHtml(item.pageLabel)} · ${escapeHtml(item.section)}</p></div><button type="button" class="icon-button modal-close" data-cancel aria-label="Fechar"><i data-lucide="x" aria-hidden="true"></i></button></div>${readonly}${body}<p class="form-message" role="alert" aria-live="polite"></p><div class="form-actions"><button type="button" class="btn btn-ghost" data-cancel>Cancelar</button><button type="submit" class="btn btn-primary"><span>Salvar</span></button></div></form>`;
-    if (isImage) setupUpload(modal, 'imageFile', 'imageValue', 'content'); else { const input = modal.querySelector('[name="value"]'); const preview = $('contentPreview'); if (input && preview) input.addEventListener('input', () => { preview.textContent = input.value; }); }
-    modal.querySelectorAll('[data-cancel]').forEach(button => button.addEventListener('click', closeEditor));
-    modal.showModal(); renderIcons(); modal.querySelector('input,textarea,select')?.focus();
-  }
-
-  async function handleSiteContentSubmit(event) {
-    event.preventDefault(); const form = event.target; if (saving) return;
-    const key = form?.dataset.key; if (!key) return; const kind = form.dataset.kind; rootMessage(form, ''); setSaving(form, true); rootMessage(form, 'Salvando no Supabase…');
-    try {
-      if (kind === 'text') {
-        const value = formValue(form, 'value'); const original = form.dataset.original || '';
-        if (original && value.trim() === original.trim()) { closeEditor(); return; }
-        await persistConfig(config => { const overrides = asObject(config.contentOverrides); config.contentOverrides = { ...overrides, [key]: value }; });
-        const verifiedValue = asObject(currentConfig.contentOverrides)[key];
-        if (verifiedValue !== value) throw new Error('Erro ao confirmar a gravação: o texto salvo no Supabase não corresponde ao enviado.');
+  function decorateScannedItem(source, page, config) {
+    const item = { ...source, keys: [...asArray(source.keys)] };
+    const foundText = item.kind === 'texts' ? findOverride(item.keys, config?.contentOverrides) : null;
+    const mappedKey = item.kind === 'texts' && item.id ? INDEX_TEXT_CONFIG[item.id] : '';
+    if (mappedKey) {
+      item.configKey = mappedKey;
+      item.configAliases = mappedKey === 'footer' ? ['footerText'] : [];
+      if (foundText) {
+        item.hasOverride = true;
+        item.current = coercedOverrideText(foundText.raw);
+        item.overrideKey = foundText.key;
+      } else if (hasConfigText(config, mappedKey)) {
+        item.hasOverride = true;
+        item.current = String(config[mappedKey]);
       } else {
-        const currentSrc = form.querySelector('[name="imageValue"]')?.value || form.dataset.original || '';
-        const hasNewFile = !!form.querySelector('[name="imageFile"]')?.files?.[0];
-        cmsDebug('submit', key, currentSrc, { hasNewFile, original: form.dataset.original || '' });
-        let value;
-        try { value = await readImageValue(form, 'imageFile', 'imageValue', 'content'); }
-        catch (error) { throw new Error('Erro ao enviar imagem: ' + errorMessage(error)); }
-        value = text(value).trim();
-        cmsDebug('uploadComplete', key, value, { hasNewFile, currentSrc });
-        if (!value) throw new Error('URL inválida: nenhuma URL definitiva de imagem foi retornada.');
-        if (value.startsWith('blob:')) throw new Error('URL inválida: a imagem ainda aponta para uma prévia local temporária.');
-        if (value !== currentSrc && value === form.dataset.original && !form.querySelector('[name="imageFile"]')?.files?.[0]) throw new Error('URL inválida: nenhuma imagem nova foi selecionada.');
-        const alt = formValue(form, 'alt');
-        await persistConfig(config => { const overrides = asObject(config.imageOverrides); const existing = asObject(overrides[key]); config.imageOverrides = { ...overrides, [key]: { ...existing, src: value, url: value, image: value, alt, original: existing.original || currentSrc, hidden: false } }; });
-        const savedImage = asObject(asObject(currentConfig.imageOverrides)[key]);
-        cmsDebug('verified', key, savedImage.src || savedImage.url || savedImage.image || '', { src: savedImage.src, url: savedImage.url, image: savedImage.image, original: savedImage.original, hidden: savedImage.hidden });
-        if (savedImage.src !== value || savedImage.url !== value || savedImage.image !== value) throw new Error('Erro ao confirmar a gravação: a URL salva no Supabase não corresponde à imagem enviada.');
+        item.hasOverride = false;
+        item.current = item.defaultValue;
       }
-      closeEditor(); notify('Conteúdo salvo no Supabase. O site público mostrará a alteração.'); await renderSiteContent();
-    } catch (error) { rootMessage(form, errorMessage(error), 'error'); notify(errorMessage(error), 'error'); } finally { setSaving(form, false); }
+      const label = INDEX_TEXT_LABELS[item.id];
+      if (label) { item.label = label; item.name = label; }
+      item.type = 'Configuração';
+      item.hint = item.element && /^h[1-6]$/.test(item.element)
+        ? 'Use "|" para quebrar linha. As duas últimas palavras recebem destaque no site.'
+        : 'Salvo na configuração principal do site.';
+      return item;
+    }
+    if (item.kind === 'texts') {
+      if (foundText) {
+        item.hasOverride = true;
+        item.current = coercedOverrideText(foundText.raw);
+        item.overrideKey = foundText.key;
+      }
+      return item;
+    }
+    const found = findOverride(item.keys, config?.imageOverrides);
+    if (found) {
+      const override = itemObject(found.raw);
+      const src = safeImageUrl(override.src || override.url || override.image);
+      if (src) item.current = src;
+      item.original = safeImageUrl(override.original) || item.defaultValue;
+      if (override.alt != null) item.alt = String(override.alt);
+      item.name = item.alt || item.name;
+      item.hasOverride = true;
+      item.overrideKey = found.key;
+      item.hidden = !!override.hidden;
+    }
+    return item;
   }
+
+  function buildSiteContentItems(page, scan, config) {
+    let items = scan.items.map(item => decorateScannedItem(item, page, config));
+    if (page === 'contato.html') items = items.filter(item => !(item.kind === 'texts' && CONTACT_TEXT_IDS.has(item.id)));
+    items.push(...buildSpecialItems(page, scan, config));
+    items.sort((a, b) => numberOr(a.order, 0) - numberOr(b.order, 0) || text(a.label).localeCompare(text(b.label), 'pt-BR'));
+    const counters = new Map();
+    items.forEach(item => {
+      const base = item.label || (item.kind === 'images' ? 'Imagem' : 'Texto');
+      const counterKey = item.sectionId + '|' + item.kind + '|' + base;
+      const count = (counters.get(counterKey) || 0) + 1;
+      counters.set(counterKey, count);
+      item.baseLabel = base;
+      item.label = count > 1 ? base + ' ' + count : base;
+    });
+    items.forEach((item, index) => { item.uid = 'cms' + index; });
+    return items;
+  }
+
+  function collectContentSections(items) {
+    const map = new Map();
+    asArray(items).forEach(item => {
+      if (!map.has(item.sectionId)) map.set(item.sectionId, { id: item.sectionId, label: item.section, order: item.order, items: [] });
+      const section = map.get(item.sectionId);
+      section.items.push(item);
+      section.order = Math.min(section.order, item.order);
+      if (item.global) section.global = true;
+    });
+    return [...map.values()].sort((a, b) => a.order - b.order);
+  }
+
+  function currentCmsItem(uid) { return siteContentItems.find(item => item.uid === uid) || null; }
+
+  function pagePickerHtml() {
+    return `<nav class="cms-page-tabs" aria-label="Escolher página">
+      ${SITE_PAGES.map(page => {
+        const active = page.page === siteContentPage;
+        return `<button type="button" class="cms-page-card${active ? ' is-active' : ''}" data-cms-page="${escapeHtml(page.page)}" aria-pressed="${active}">
+          <span class="cms-page-icon"><i data-lucide="${escapeHtml(page.icon || 'file-text')}" aria-hidden="true"></i></span>
+          <span class="cms-page-copy"><strong>${escapeHtml(page.label)}</strong><small>${escapeHtml(page.page)}</small></span>
+        </button>`;
+      }).join('')}
+    </nav>`;
+  }
+
+  function renderSectionGrid(sections) {
+    if (!sections.length) return '<div class="empty-state">Nenhum campo editável foi encontrado nesta página.</div>';
+    const globalNote = siteContentPage === 'index.html'
+      ? 'Cabeçalho, menu, nome da empresa e rodapé são globais: a alteração vale para todas as páginas.'
+      : 'Cabeçalho, menu, nome da empresa e rodapé ficam na página inicial e valem para todo o site.';
+    return `<div class="cms-stage-heading"><div><p class="cms-step">Etapa 2 de 2</p><h3>Escolha uma seção</h3><p>Mostraremos apenas os campos da seção escolhida.</p></div></div>
+      <div class="cms-section-grid">
+        ${sections.map(section => {
+          const texts = section.items.filter(item => item.kind === 'texts').length;
+          const images = section.items.filter(item => item.kind === 'images').length;
+          return `<button type="button" class="cms-section-card" data-cms-section="${escapeHtml(section.id)}">
+            <span class="cms-section-icon"><i data-lucide="${images ? 'image' : 'type'}" aria-hidden="true"></i></span>
+            <span class="cms-section-copy"><strong>${escapeHtml(section.label)}</strong><small>${texts} ${texts === 1 ? 'texto' : 'textos'} · ${images} ${images === 1 ? 'imagem' : 'imagens'}</small></span>
+            ${section.global ? '<span class="cms-badge cms-badge--global">Global</span>' : ''}
+            <span class="cms-section-open">Abrir <i data-lucide="chevron-right" aria-hidden="true"></i></span>
+          </button>`;
+        }).join('')}
+      </div>
+      <p class="cms-global-note"><i data-lucide="info" aria-hidden="true"></i>${escapeHtml(globalNote)}</p>`;
+  }
+
+  function renderTextField(item) {
+    const value = text(item.current);
+    const useInput = ['a', 'button', 'nav', 'config'].includes(item.element) && value.length <= 90;
+    const fieldId = 'cms_value_' + item.uid;
+    const control = useInput
+      ? `<input id="${fieldId}" name="value" type="text" value="${escapeHtml(value)}" autocomplete="off">`
+      : `<textarea id="${fieldId}" name="value" rows="${Math.max(3, Math.min(8, Math.ceil(value.length / 70) + 1))}">${escapeHtml(value)}</textarea>`;
+    const hint = item.hint || (item.configKey ? 'Salvo na configuração principal do site.' : 'Salvo como substituição de conteúdo no Supabase.');
+    return `<form class="cms-field cms-field--text" data-cms-field="${escapeHtml(item.uid)}" data-kind="texts" data-initial="${escapeHtml(value)}" novalidate>
+      <div class="cms-field-head">
+        <div class="cms-field-heading"><span class="cms-field-type">${escapeHtml(item.type)}</span><h4>${escapeHtml(item.label)}</h4></div>
+        <div class="cms-field-badges">
+          ${item.global ? '<span class="cms-badge cms-badge--global">Global</span>' : ''}
+          ${item.configKey ? '<span class="cms-badge">Configuração</span>' : ''}
+          ${item.hasOverride ? '<span class="cms-badge cms-badge--changed">Alterado</span>' : '<span class="cms-badge cms-badge--muted">Original</span>'}
+        </div>
+      </div>
+      <div class="cms-field-control">
+        <label for="${fieldId}">Novo texto</label>
+        ${control}
+        <div class="cms-field-meta"><span>${escapeHtml(hint)}</span><span data-cms-count>${value.length} caracteres</span></div>
+      </div>
+      <p class="form-message" data-field-status role="status" aria-live="polite"></p>
+      <div class="cms-field-actions">
+        ${item.hasOverride && !item.configKey && item.configKind !== 'navigation' ? '<button type="button" class="btn btn-ghost btn-sm" data-cms-restore>Restaurar original</button>' : ''}
+        <button type="button" class="btn btn-ghost btn-sm" data-cms-revert disabled>Desfazer alteração</button>
+        <button type="submit" class="btn btn-primary btn-sm" disabled><i data-lucide="save" aria-hidden="true"></i><span>Salvar texto</span></button>
+      </div>
+    </form>`;
+  }
+
+  function renderImageField(item) {
+    const uid = item.uid;
+    const fileName = 'imageFile_' + uid;
+    const hiddenName = 'imageValue_' + uid;
+    const altName = 'alt_' + uid;
+    const current = text(item.current);
+    const fileNameLabel = (() => { try { return decodeURIComponent(current.split('/').pop().split('?')[0]) || 'imagem'; } catch { return 'imagem'; } })();
+    return `<form class="cms-field cms-field--image" data-cms-field="${escapeHtml(uid)}" data-kind="images" data-initial-src="${escapeHtml(current)}" data-initial-alt="${escapeHtml(item.alt || '')}" novalidate>
+      <div class="cms-field-head">
+        <div class="cms-field-heading"><span class="cms-field-type">Imagem</span><h4>${escapeHtml(item.label)}</h4><p>${escapeHtml(item.name)}</p></div>
+        <div class="cms-field-badges">
+          ${item.global ? '<span class="cms-badge cms-badge--global">Global</span>' : ''}
+          ${item.hasOverride ? '<span class="cms-badge cms-badge--changed">Substituída</span>' : '<span class="cms-badge cms-badge--muted">Original</span>'}
+        </div>
+      </div>
+      <div class="cms-image-grid">
+        ${renderUploadField({ fileName, hiddenName, label: 'Selecionar nova imagem', value: current, previewValue: current, kind: 'content', hint: 'A prévia aparece imediatamente. A imagem só é publicada ao salvar.', resetOnly: true })}
+        <div class="cms-image-side">
+          <div class="field"><label for="cms_alt_${uid}">Texto alternativo</label><input id="cms_alt_${uid}" name="${altName}" value="${escapeHtml(item.alt || '')}" placeholder="Descrição da imagem"></div>
+          <p class="cms-image-file"><i data-lucide="file-image" aria-hidden="true"></i><span title="${escapeHtml(current)}">${escapeHtml(fileNameLabel)}</span></p>
+          <p class="cms-image-meta" data-image-meta="${escapeHtml(current)}">Lendo dimensões…</p>
+        </div>
+      </div>
+      <p class="form-message" data-field-status role="status" aria-live="polite"></p>
+      <div class="cms-field-actions">
+        ${item.hasOverride ? '<button type="button" class="btn btn-ghost btn-sm" data-cms-restore>Usar imagem original</button>' : ''}
+        <button type="button" class="btn btn-ghost btn-sm" data-cms-revert disabled>Desfazer seleção</button>
+        <button type="submit" class="btn btn-primary btn-sm" disabled><i data-lucide="upload" aria-hidden="true"></i><span>Salvar imagem</span></button>
+      </div>
+    </form>`;
+  }
+
+  function renderSectionWorkspace(section) {
+    const items = section.items;
+    const texts = items.filter(item => item.kind === 'texts');
+    const images = items.filter(item => item.kind === 'images');
+    const typeButton = (type, label, count) => `<button type="button" class="cms-type-button${siteContentType === type ? ' is-active' : ''}" data-cms-type="${type}" aria-pressed="${siteContentType === type}">${escapeHtml(label)} <span>${count}</span></button>`;
+    return `<div class="cms-section-workspace">
+      <div class="cms-breadcrumb"><button type="button" class="cms-back" data-cms-back><i data-lucide="arrow-left" aria-hidden="true"></i>${escapeHtml(pageLabel(siteContentPage))}</button><span aria-hidden="true">/</span><strong>${escapeHtml(section.label)}</strong></div>
+      <div class="cms-workspace-head">
+        <div><p class="cms-step">Etapa 2 de 2</p><h3>${escapeHtml(section.label)}</h3><p>${texts.length} ${texts.length === 1 ? 'texto' : 'textos'} e ${images.length} ${images.length === 1 ? 'imagem' : 'imagens'} nesta seção.</p></div>
+        <button type="button" class="btn btn-secondary btn-sm" data-cms-refresh><i data-lucide="refresh-cw" aria-hidden="true"></i>Atualizar dados</button>
+      </div>
+      <div class="cms-toolbar">
+        <div class="field cms-search"><label for="cmsSearch">Pesquisar nesta seção</label><input id="cmsSearch" type="search" data-cms-search value="${escapeHtml(siteContentSearch)}" placeholder="Título, botão, imagem…"></div>
+        <div class="cms-type-filter" aria-label="Filtrar por tipo">${typeButton('all', 'Todos', items.length)}${typeButton('texts', 'Textos', texts.length)}${typeButton('images', 'Imagens', images.length)}</div>
+      </div>
+      <p class="cms-visible-count" data-cms-visible-count aria-live="polite">${items.length} campos visíveis</p>
+      <div class="cms-field-groups">
+        ${texts.length ? `<section class="cms-field-group" data-cms-group="texts"><div class="cms-group-head"><h4>Textos</h4><span>${texts.length}</span></div>${texts.map(renderTextField).join('')}</section>` : ''}
+        ${images.length ? `<section class="cms-field-group" data-cms-group="images"><div class="cms-group-head"><h4>Imagens</h4><span>${images.length}</span></div>${images.map(renderImageField).join('')}</section>` : ''}
+      </div>
+      <p class="cms-filter-empty" data-cms-filter-empty hidden>Nenhum campo corresponde à pesquisa ou ao filtro.</p>
+    </div>`;
+  }
+
+  function paintSiteContent() {
+    const host = $('adminContent'); if (!host) return;
+    if (!SITE_PAGES.some(item => item.page === siteContentPage)) siteContentPage = 'index.html';
+    const scan = siteContentScanCache.get(siteContentPage);
+    siteContentItems = scan ? buildSiteContentItems(siteContentPage, scan, siteContentConfig) : [];
+    const sections = collectContentSections(siteContentItems);
+    const section = sections.find(item => item.id === siteContentSection);
+    let body = '';
+    if (siteContentError) {
+      body = `<div class="form-message is-error" role="alert">${escapeHtml(siteContentError)}</div><div class="cms-error-actions"><button type="button" class="btn btn-primary btn-sm" data-cms-refresh>Tentar novamente</button></div>`;
+    } else if (!scan && siteContentLoading) {
+      body = `<div class="empty-state cms-loading"><i data-lucide="loader-circle" aria-hidden="true"></i>Lendo o conteúdo real de ${escapeHtml(pageLabel(siteContentPage))}…</div>`;
+    } else if (!scan) {
+      body = '<div class="empty-state">Não foi possível carregar esta página.</div>';
+    } else if (section) {
+      body = renderSectionWorkspace(section);
+    } else {
+      body = renderSectionGrid(sections);
+    }
+    host.querySelectorAll('img[src^="blob:"]').forEach(image => { try { URL.revokeObjectURL(image.src); } catch { /* prévia já liberada */ } });
+    host.innerHTML = `<section class="page-section content-manager" data-cms-studio>
+      <div class="page-header cms-page-header"><div><p class="eyebrow">Conteúdo institucional</p><h2>CONTEÚDO DO SITE</h2><p>Escolha a página, depois a seção. Cada campo é salvo individualmente e confirmado no Supabase.</p></div></div>
+      ${pagePickerHtml()}
+      ${siteContentLoading && scan ? '<p class="cms-updating"><i data-lucide="loader-circle" aria-hidden="true"></i>Atualizando dados…</p>' : ''}
+      <div class="cms-stage">${body}</div>
+    </section>`;
+    wireCmsUploads(host);
+    bindSiteContentEvents(host);
+    applyCmsFilter(host);
+    renderIcons();
+    hydrateImageMetadata(host);
+  }
+
+  async function renderSiteContent(options = {}) {
+    const host = $('adminContent'); if (!host) return;
+    if (!SITE_PAGES.some(item => item.page === siteContentPage)) siteContentPage = 'index.html';
+    const requestId = ++siteContentRequest;
+    siteContentConfig = clone(currentConfig || {});
+    siteContentLoading = true;
+    siteContentError = '';
+    paintSiteContent();
+    try {
+      if (options.refreshConfig || !Object.keys(siteContentConfig).length) {
+        siteContentConfig = await fetchFullConfig();
+        currentConfig = clone(siteContentConfig);
+      }
+      await loadSiteContentScan(siteContentPage, !!options.force);
+      if (requestId !== siteContentRequest) return;
+      siteContentLoading = false;
+      paintSiteContent();
+    } catch (error) {
+      if (requestId !== siteContentRequest) return;
+      siteContentLoading = false;
+      siteContentError = errorMessage(error, 'Não foi possível carregar o conteúdo real do site.');
+      paintSiteContent();
+    }
+  }
+
+  function hydrateImageMetadata(root) {
+    const tools = window.IgorCmsImages;
+    if (!tools?.readMetadata) return;
+    root.querySelectorAll('[data-image-meta]').forEach(node => {
+      const url = node.getAttribute('data-image-meta') || '';
+      if (!url) return;
+      const paint = meta => {
+        if (!node.isConnected) return;
+        if (!meta) { node.textContent = 'Dimensões indisponíveis'; return; }
+        node.textContent = [meta.dimensions, meta.format, meta.size].filter(Boolean).join(' · ') || 'Imagem';
+      };
+      if (imageMetadataCache.has(url)) { paint(imageMetadataCache.get(url)); return; }
+      node.textContent = 'Lendo dimensões…';
+      tools.readMetadata(url).then(meta => { imageMetadataCache.set(url, meta); paint(meta); }).catch(() => paint(null));
+    });
+  }
+
+  function wireCmsUploads(host) {
+    host.querySelectorAll('form.cms-field[data-kind="images"]').forEach(form => {
+      const fileInput = form.querySelector('input[type="file"]');
+      const hidden = form.querySelector('input[name^="imageValue_"]');
+      if (!fileInput || !hidden) return;
+      setupUpload(form, fileInput.name, hidden.name, 'content', { resetOnly: true });
+    });
+  }
+
+  function bindSiteContentEvents(host) {
+    if (host.dataset.cmsEvents === '1') return;
+    host.dataset.cmsEvents = '1';
+    host.addEventListener('submit', event => {
+      const form = event.target.closest?.('form.cms-field');
+      if (!form) return;
+      event.preventDefault();
+      submitCmsField(form);
+    });
+    host.addEventListener('click', event => {
+      if (saving) return;
+      const pageButton = event.target.closest?.('[data-cms-page]');
+      if (pageButton) {
+        const nextPage = pageButton.dataset.cmsPage;
+        if (!SITE_PAGES.some(item => item.page === nextPage)) return;
+        siteContentPage = nextPage; siteContentSection = ''; siteContentSearch = ''; siteContentType = 'all';
+        renderSiteContent();
+        return;
+      }
+      const sectionButton = event.target.closest?.('[data-cms-section]');
+      if (sectionButton) { siteContentSection = sectionButton.dataset.cmsSection; siteContentSearch = ''; siteContentType = 'all'; paintSiteContent(); return; }
+      if (event.target.closest?.('[data-cms-back]')) { siteContentSection = ''; siteContentSearch = ''; siteContentType = 'all'; paintSiteContent(); return; }
+      if (event.target.closest?.('[data-cms-refresh]')) { renderSiteContent({ force: true, refreshConfig: true }); return; }
+      const typeButton = event.target.closest?.('[data-cms-type]');
+      if (typeButton) { siteContentType = typeButton.dataset.cmsType || 'all'; applyCmsFilter(host); return; }
+      const form = event.target.closest?.('form.cms-field');
+      if (!form) return;
+      if (event.target.closest?.('[data-clear-image]')) {
+        updateCmsFieldState(form);
+        return;
+      }
+      if (event.target.closest?.('[data-cms-revert]')) {
+        const item = currentCmsItem(form.dataset.cmsField);
+        if (!item) return;
+        if (form.dataset.kind === 'images') {
+          form.querySelector('[data-clear-image]')?.click();
+          const alt = form.querySelector('[name="alt_' + item.uid + '"]');
+          if (alt) alt.value = form.dataset.initialAlt || '';
+          form.dataset.uploadedUrl = '';
+        } else {
+          const input = form.querySelector('[name="value"]');
+          if (input) input.value = form.dataset.initial || '';
+        }
+        rootMessage(form, '');
+        updateCmsFieldState(form);
+        return;
+      }
+      if (event.target.closest?.('[data-cms-restore]')) {
+        const item = currentCmsItem(form.dataset.cmsField);
+        if (!item) return;
+        if (form.dataset.kind === 'images') restoreCmsImage(form, item);
+        else restoreCmsText(form, item);
+      }
+    });
+    host.addEventListener('input', event => {
+      if (event.target.matches?.('[data-cms-search]')) { siteContentSearch = event.target.value; applyCmsFilter(host); return; }
+      const form = event.target.closest?.('form.cms-field');
+      if (form) updateCmsFieldState(form);
+    });
+    host.addEventListener('change', event => {
+      const form = event.target.closest?.('form.cms-field');
+      if (!form) return;
+      if (event.target.matches?.('input[type="file"]')) form.dataset.uploadedUrl = '';
+      updateCmsFieldState(form);
+    });
+  }
+
+  function updateCmsFieldState(form) {
+    if (!form) return;
+    const submit = form.querySelector('[type="submit"]');
+    const revert = form.querySelector('[data-cms-revert]');
+    let dirty = false;
+    if (form.dataset.kind === 'images') {
+      const file = form.querySelector('input[type="file"]')?.files?.[0];
+      const alt = text(form.querySelector('input[name^="alt_"]')?.value).trim();
+      dirty = !!file || !!form.dataset.uploadedUrl || alt !== text(form.dataset.initialAlt).trim();
+    } else {
+      const input = form.querySelector('[name="value"]');
+      if (input) {
+        dirty = input.value !== text(form.dataset.initial);
+        const count = form.querySelector('[data-cms-count]');
+        if (count) count.textContent = input.value.length + ' caracteres';
+      }
+    }
+    if (submit) submit.disabled = !dirty || saving;
+    if (revert) revert.disabled = !dirty || saving;
+  }
+
+  function applyCmsFilter(host) {
+    const query = siteContentSearch.trim().toLowerCase();
+    let visible = 0;
+    host.querySelectorAll('form.cms-field').forEach(card => {
+      const item = currentCmsItem(card.dataset.cmsField);
+      if (!item) return;
+      const typeOk = siteContentType === 'all' || (siteContentType === 'texts' ? item.kind === 'texts' : item.kind === 'images');
+      const haystack = [item.label, item.name, item.current, item.type, item.section, item.hint, item.key].join(' ').toLowerCase();
+      const show = typeOk && (!query || haystack.includes(query));
+      card.hidden = !show;
+      if (show) visible += 1;
+    });
+    host.querySelectorAll('.cms-field-group').forEach(group => { group.hidden = !group.querySelector('form.cms-field:not([hidden])'); });
+    host.querySelectorAll('[data-cms-type]').forEach(button => {
+      const active = (button.dataset.cmsType || 'all') === siteContentType;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    const count = host.querySelector('[data-cms-visible-count]');
+    if (count) count.textContent = visible + (visible === 1 ? ' campo visível' : ' campos visíveis');
+    const empty = host.querySelector('[data-cms-filter-empty]');
+    if (empty) empty.hidden = visible > 0;
+  }
+
+  async function submitCmsField(form) {
+    if (saving) return;
+    const item = currentCmsItem(form.dataset.cmsField);
+    if (!item) return;
+    rootMessage(form, '');
+    if (item.kind === 'images') return saveCmsImage(form, item);
+    return saveCmsText(form, item);
+  }
+
+  async function saveNavigationValue(item, value) {
+    const scan = siteContentScanCache.get('index.html');
+    const source = navigationSource(currentConfig, scan);
+    if (!source.length) throw new Error('Nenhum item de menu foi encontrado para atualizar.');
+    if (!Number.isInteger(item.navIndex) || !source[item.navIndex]) throw new Error('O item de menu não foi localizado na configuração atual.');
+    const next = source.map((navItem, index) => ({ ...navItem, ...(index === item.navIndex ? { label: value } : {}) }));
+    await persistConfig(config => { config.navigation = next.map((navItem, index) => ({ ...navItem, order: index + 1 })); });
+    const saved = asArray(currentConfig.navigation);
+    if (!saved[item.navIndex] || text(saved[item.navIndex].label).trim() !== value) {
+      throw new Error('O Supabase não confirmou o texto do menu salvo. A alteração não foi considerada concluída.');
+    }
+  }
+
+  function removeTextOverrideKeys(mutatorConfig, item, includePrimary = false) {
+    const overrides = { ...asObject(mutatorConfig.contentOverrides) };
+    asArray(item.keys).forEach(key => {
+      if (key && (includePrimary || key !== item.key)) delete overrides[key];
+    });
+    if (includePrimary && item.key) delete overrides[item.key];
+    mutatorConfig.contentOverrides = overrides;
+    return overrides;
+  }
+
+  async function saveCmsText(form, item) {
+    const input = form.querySelector('[name="value"]');
+    if (!input) return;
+    let value = text(input.value).replace(/\r\n/g, '\n').trim();
+    const initial = text(form.dataset.initial);
+    if (value === initial) { rootMessage(form, 'Nenhuma alteração para salvar.', 'error'); return; }
+    if (item.required && !value) { rootMessage(form, 'Este campo não pode ficar vazio.', 'error'); input.focus(); return; }
+    if (item.configKey === 'insta') value = value.replace(/^Instagram\s*/i, '').replace(/^@+/, '').trim();
+    setSaving(form, true, 'Salvar texto');
+    try {
+      if (item.configKind === 'navigation') {
+        await saveNavigationValue(item, value);
+      } else if (item.configKey) {
+        const aliases = asArray(item.configAliases).filter(Boolean);
+        await persistConfig(config => {
+          config[item.configKey] = value;
+          aliases.forEach(alias => { config[alias] = value; });
+          // A chave oficial passa a ser a fonte da verdade. Remover também a
+          // chave estrutural evita que um override antigo sobreponha o valor
+          // novo no site público.
+          removeTextOverrideKeys(config, item, true);
+        });
+        if (String(currentConfig[item.configKey] ?? '') !== value) {
+          throw new Error('O Supabase não confirmou o texto salvo. A alteração não foi considerada concluída.');
+        }
+        aliases.forEach(alias => {
+          if (String(currentConfig[alias] ?? '') !== value) throw new Error('O Supabase não confirmou todos os campos derivados deste texto.');
+        });
+      } else {
+        await persistConfig(config => {
+          const overrides = removeTextOverrideKeys(config, item);
+          overrides[item.key] = value;
+          config.contentOverrides = overrides;
+        });
+        const saved = asObject(currentConfig.contentOverrides)[item.key];
+        if (coercedOverrideText(saved) !== value) {
+          throw new Error('O Supabase não confirmou o texto salvo. A alteração não foi considerada concluída.');
+        }
+      }
+      siteContentConfig = clone(currentConfig);
+      item.current = value;
+      item.hasOverride = true;
+      setSaving(form, false, 'Salvar texto');
+      notify('Texto salvo e confirmado no Supabase. O site público mostrará a alteração.');
+      paintSiteContent();
+    } catch (error) {
+      rootMessage(form, errorMessage(error), 'error');
+      notify(errorMessage(error), 'error');
+      setSaving(form, false, 'Salvar texto');
+      updateCmsFieldState(form);
+    }
+  }
+
+  async function saveCmsImage(form, item) {
+    const fileInput = form.querySelector('input[type="file"]');
+    const hidden = form.querySelector('input[name^="imageValue_"]');
+    const altInput = form.querySelector('input[name^="alt_"]');
+    const file = fileInput?.files?.[0];
+    const alt = text(altInput?.value).trim();
+    let value = text(hidden?.value).trim();
+    if (form.dataset.uploadedUrl) value = form.dataset.uploadedUrl;
+    const initialSrc = text(form.dataset.initialSrc).trim();
+    const initialAlt = text(form.dataset.initialAlt).trim();
+    if (!file && !form.dataset.uploadedUrl && value === initialSrc && alt === initialAlt) {
+      rootMessage(form, 'Selecione uma nova imagem ou altere o texto alternativo.', 'error');
+      return;
+    }
+    setSaving(form, true, 'Salvar imagem');
+    try {
+      if (file && !form.dataset.uploadedUrl) {
+        try { value = await uploadImage(file, 'content'); }
+        catch (error) { throw new Error('Erro ao enviar imagem: ' + errorMessage(error)); }
+        form.dataset.uploadedUrl = value;
+        cmsDebug('uploadComplete', item.key, value, { page: item.page, section: item.section });
+      }
+      value = text(value).trim();
+      if (!value) throw new Error('Nenhuma URL definitiva de imagem foi retornada.');
+      if (value.startsWith('blob:')) throw new Error('A imagem ainda aponta para uma prévia local temporária. Salve novamente.');
+      if (!safeImageUrl(value)) throw new Error('A URL da imagem não é válida.');
+      const existing = asObject(asObject(currentConfig.imageOverrides)[item.overrideKey || item.key]);
+      const original = item.original || item.defaultValue || initialSrc;
+      await persistConfig(config => {
+        const overrides = { ...asObject(config.imageOverrides) };
+        asArray(item.keys).forEach(key => { if (key && key !== item.key) delete overrides[key]; });
+        overrides[item.key] = { ...existing, src: value, url: value, image: value, alt, original: existing.original || original, hidden: false };
+        config.imageOverrides = overrides;
+      });
+      const saved = asObject(asObject(currentConfig.imageOverrides)[item.key]);
+      if (text(saved.src) !== value || text(saved.url) !== value || text(saved.image) !== value || text(saved.alt ?? '') !== alt) {
+        throw new Error('O Supabase não confirmou a imagem salva. A alteração não foi considerada concluída.');
+      }
+      cmsDebug('verified', item.key, value, { alt, original });
+      siteContentConfig = clone(currentConfig);
+      item.current = value;
+      item.alt = alt;
+      item.original = original;
+      item.hasOverride = true;
+      item.overrideKey = item.key;
+      setSaving(form, false, 'Salvar imagem');
+      notify('Imagem salva e confirmada no Supabase. O site público usará a mesma URL.');
+      paintSiteContent();
+    } catch (error) {
+      rootMessage(form, errorMessage(error), 'error');
+      notify(errorMessage(error), 'error');
+      setSaving(form, false, 'Salvar imagem');
+      updateCmsFieldState(form);
+    }
+  }
+
+  async function restoreCmsImage(form, item) {
+    if (!item.hasOverride || saving) return;
+    if (!window.confirm('Remover a imagem substituta e voltar à imagem original?')) return;
+    const keys = new Set([...asArray(item.keys), item.overrideKey, item.key].filter(Boolean));
+    setSaving(form, true, 'Salvar imagem');
+    try {
+      await persistConfig(config => {
+        const overrides = { ...asObject(config.imageOverrides) };
+        keys.forEach(key => { delete overrides[key]; });
+        config.imageOverrides = overrides;
+      });
+      const overrides = asObject(currentConfig.imageOverrides);
+      if ([...keys].some(key => Object.prototype.hasOwnProperty.call(overrides, key))) {
+        throw new Error('O Supabase não confirmou a restauração da imagem original.');
+      }
+      siteContentConfig = clone(currentConfig);
+      item.current = item.original || item.defaultValue;
+      item.hasOverride = false;
+      setSaving(form, false, 'Salvar imagem');
+      notify('Imagem original restaurada e confirmada no Supabase.');
+      paintSiteContent();
+    } catch (error) {
+      rootMessage(form, errorMessage(error), 'error');
+      notify(errorMessage(error), 'error');
+      setSaving(form, false, 'Salvar imagem');
+      updateCmsFieldState(form);
+    }
+  }
+
+  async function restoreCmsText(form, item) {
+    if (!item.hasOverride || saving) return;
+    if (item.configKey || item.configKind === 'navigation') return;
+    if (!window.confirm('Remover o texto substituto e voltar ao texto original do site?')) return;
+    const keys = new Set([...asArray(item.keys), item.overrideKey, item.key].filter(Boolean));
+    setSaving(form, true, 'Salvar texto');
+    try {
+      await persistConfig(config => {
+        const overrides = { ...asObject(config.contentOverrides) };
+        keys.forEach(key => { delete overrides[key]; });
+        config.contentOverrides = overrides;
+      });
+      const overrides = asObject(currentConfig.contentOverrides);
+      if ([...keys].some(key => Object.prototype.hasOwnProperty.call(overrides, key))) {
+        throw new Error('O Supabase não confirmou a restauração do texto original.');
+      }
+      siteContentConfig = clone(currentConfig);
+      item.current = item.defaultValue;
+      item.hasOverride = false;
+      setSaving(form, false, 'Salvar texto');
+      notify('Texto original restaurado e confirmado no Supabase.');
+      paintSiteContent();
+    } catch (error) {
+      rootMessage(form, errorMessage(error), 'error');
+      notify(errorMessage(error), 'error');
+      setSaving(form, false, 'Salvar texto');
+      updateCmsFieldState(form);
+    }
+  }
+
 
   function renderSection(section = activeSection) {
     activeSection = SECTION_META[section] ? section : 'overview';
@@ -805,7 +1671,7 @@
     saving = isSaving;
     const submit = form?.querySelector('[type="submit"]');
     if (submit) { submit.disabled = isSaving; const span = submit.querySelector('span'); if (span) span.textContent = isSaving ? 'Salvando…' : label; else submit.textContent = isSaving ? 'Salvando…' : label; }
-    form?.querySelectorAll('[data-cancel-settings], [data-cancel], .modal-close').forEach(button => { button.disabled = isSaving; });
+    form?.querySelectorAll('[data-cancel-settings], [data-cancel], .modal-close, [data-cms-revert], [data-cms-restore]').forEach(button => { button.disabled = isSaving; });
     form?.setAttribute('aria-busy', String(isSaving));
   }
 
@@ -857,6 +1723,91 @@
     return itemObject(clone(item));
   }
 
+  function teamInitials(name) {
+    return String(name || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0].toUpperCase()).join('') || 'IG';
+  }
+
+  function updateTeamPreview(modal) {
+    const form = modal.querySelector('#editorForm[data-entity="team"]');
+    if (!form) return;
+    const name = formValue(form, 'name') || 'Nome do integrante';
+    const role = formValue(form, 'role') || 'Cargo ou função';
+    const bio = formValue(form, 'bio') || 'A biografia aparecerá aqui conforme você digitar.';
+    const active = formChecked(form, 'active');
+    const hidden = form.querySelector('[name="imageValue"]');
+    const previewImg = form.querySelector('[data-team-preview-photo]');
+    const avatar = form.querySelector('[data-team-preview-avatar]');
+    const photo = text(hidden?.value).trim();
+    const nameEl = form.querySelector('[data-team-preview-name]');
+    const roleEl = form.querySelector('[data-team-preview-role]');
+    const bioEl = form.querySelector('[data-team-preview-bio]');
+    const statusEl = form.querySelector('[data-team-preview-status]');
+    const initialsEl = form.querySelector('[data-team-preview-initials]');
+    const countEl = form.querySelector('[data-team-bio-count]');
+    if (nameEl) nameEl.textContent = name;
+    if (roleEl) roleEl.textContent = role;
+    if (bioEl) bioEl.textContent = bio;
+    if (statusEl) { statusEl.textContent = active ? 'Visível no site' : 'Oculto'; statusEl.classList.toggle('is-hidden', !active); }
+    if (initialsEl) initialsEl.textContent = teamInitials(formValue(form, 'name'));
+    if (countEl) countEl.textContent = String(formValue(form, 'bio').length) + '/600 caracteres';
+    const preview = modal.querySelector('#f_imageValue_preview');
+    const previewSrc = preview?.getAttribute('src') || photo;
+    if (previewImg) {
+      if (previewSrc) { previewImg.src = previewSrc; previewImg.hidden = false; }
+      else { previewImg.removeAttribute('src'); previewImg.hidden = true; }
+    }
+    if (avatar) avatar.hidden = !!previewSrc;
+  }
+
+  async function updateTeamImageMeta(modal, url, file) {
+    const form = modal.querySelector('#editorForm[data-entity="team"]');
+    if (!form) return;
+    const dimEl = form.querySelector('[data-team-meta-dim]');
+    const formatEl = form.querySelector('[data-team-meta-format]');
+    const sizeEl = form.querySelector('[data-team-meta-size]');
+    const set = (dim, format, size) => {
+      if (dimEl) dimEl.textContent = dim || '—';
+      if (formatEl) formatEl.textContent = format || '—';
+      if (sizeEl) sizeEl.textContent = size || '—';
+    };
+    if (!url && !file) { set('—', '—', '—'); return; }
+    const tools = window.IgorCmsImages;
+    const format = tools?.formatOf ? tools.formatOf(file?.name || url, file?.type || '') : (file?.name || url || '').split('.').pop()?.toUpperCase() || '—';
+    const size = file ? (tools?.formatBytes ? tools.formatBytes(file.size) : Math.round(file.size / 1024) + ' KB') : 'Já salva no site';
+    set('Lendo…', format, size);
+    try {
+      const meta = tools?.readMetadata ? await tools.readMetadata(url, file || null) : null;
+      if (!modal.isConnected) return;
+      set(meta?.dimensions || 'Indisponível', meta?.format || format, file ? (meta?.size || size) : size);
+    } catch {
+      if (!modal.isConnected) return;
+      set('Indisponível', format, size);
+    }
+  }
+
+  function setupTeamEditor(modal) {
+    const form = modal.querySelector('#editorForm[data-entity="team"]');
+    if (!form) return;
+    const sync = () => { updateTeamPreview(modal); };
+    form.querySelectorAll('input, textarea').forEach(input => {
+      input.addEventListener('input', sync);
+      input.addEventListener('change', sync);
+    });
+    const fileInput = form.querySelector('[name="imageFile"]');
+    const hidden = form.querySelector('[name="imageValue"]');
+    const clear = form.querySelector('[data-clear-image="imageValue"]');
+    const refreshMeta = () => {
+      const file = fileInput?.files?.[0] || null;
+      const preview = form.querySelector('#f_imageValue_preview');
+      const url = preview?.getAttribute('src') || text(hidden?.value).trim();
+      updateTeamImageMeta(modal, url, file);
+      sync();
+    };
+    fileInput?.addEventListener('change', () => setTimeout(refreshMeta, 30));
+    clear?.addEventListener('click', () => setTimeout(refreshMeta, 30));
+    refreshMeta();
+  }
+
   function openEditor(entity, index = null) {
     if (!ENTITY[entity]) return;
     const original = originalFor(entity, index);
@@ -879,11 +1830,82 @@
       body += textarea('description', 'Descrição', text(source.description || source.text), { rows: 4 });
       body += `<div class="field-row">${field('order', 'Ordem de exibição', order, 'number', { extra: 'min="1" step="1"' })}${checkbox('active', 'Publicado', source.active !== false)}</div>`;
     } else if (entity === 'team') {
-      body += renderUploadField({ fileName: 'imageFile', hiddenName: 'imageValue', label: 'Foto', value: text(source.photo || source.foto || source.image), kind: ENTITY[entity].kind });
-      body += `<div class="field-row">${field('name', 'Nome', text(source.name || source.nome), 'text', { required: true })}${field('role', 'Cargo', text(source.role || source.cargo || source.especialidade))}</div>`;
-      body += textarea('bio', 'Biografia', text(source.bio || source.biografia || source.short || source.apresentacao), { rows: 4 });
-      body += `<div class="field-row">${field('order', 'Ordem de exibição', order, 'number', { extra: 'min="1" step="1"' })}${checkbox('active', 'Publicado', source.active !== false && source.ativo !== false)}</div>`;
-    } else if (entity === 'reviews') {
+      const teamName = text(source.name || source.nome).trim();
+      const teamRole = text(source.role || source.cargo || source.especialidade).trim();
+      const teamBio = text(source.bio || source.biografia || source.short || source.apresentacao).trim();
+      const teamPhoto = text(source.photo || source.foto || source.image).trim();
+      const teamActive = source.active !== false && source.ativo !== false;
+      body += `
+      <div class="team-editor">
+        <div class="team-editor-main">
+          <section class="team-editor-block">
+            <div class="team-editor-block-head">
+              <p class="eyebrow">Informações pessoais</p>
+              <h3>Quem é este integrante</h3>
+              <p>Preencha nome, cargo e uma biografia curta para apresentar a pessoa no site.</p>
+            </div>
+            <div class="field-row">
+              ${field('name', 'Nome completo', teamName, 'text', { required: true, extra: 'maxlength="120" autocomplete="off" data-team-input="name"' })}
+              ${field('role', 'Cargo ou função', teamRole, 'text', { extra: 'maxlength="120" autocomplete="off" data-team-input="role"' })}
+            </div>
+            ${textarea('bio', 'Biografia', teamBio, { rows: 5, extra: 'maxlength="600" data-team-input="bio"' })}
+            <p class="field-hint team-editor-count" data-team-bio-count>${teamBio.length}/600 caracteres</p>
+          </section>
+
+          <section class="team-editor-block">
+            <div class="team-editor-block-head">
+              <p class="eyebrow">Fotografia</p>
+              <h3>Foto do integrante</h3>
+              <p>Selecione uma imagem para ver a prévia antes de salvar. A foto atual só muda quando você clicar em Salvar.</p>
+            </div>
+            ${renderUploadField({ fileName: 'imageFile', hiddenName: 'imageValue', label: 'Selecionar foto', value: teamPhoto, previewValue: teamPhoto, kind: ENTITY[entity].kind, hint: 'JPG, PNG, WebP, GIF ou AVIF · até 25 MB. Use uma foto nítida, de preferência quadrada.', resetOnly: false, clearLabel: 'Remover foto' })}
+            <div class="team-editor-image-meta" data-team-image-meta>
+              <span><i data-lucide="scan" aria-hidden="true"></i><strong>Dimensões:</strong> <span data-team-meta-dim>—</span></span>
+              <span><i data-lucide="file-image" aria-hidden="true"></i><strong>Formato:</strong> <span data-team-meta-format>—</span></span>
+              <span><i data-lucide="hard-drive" aria-hidden="true"></i><strong>Tamanho:</strong> <span data-team-meta-size>—</span></span>
+            </div>
+          </section>
+
+          <section class="team-editor-block">
+            <div class="team-editor-block-head">
+              <p class="eyebrow">Organização</p>
+              <h3>Exibição no site</h3>
+              <p>Defina a ordem e se este integrante deve aparecer na seção Equipe.</p>
+            </div>
+            <div class="field-row team-editor-options">
+              ${field('order', 'Ordem de exibição', order, 'number', { extra: 'min="1" step="1" inputmode="numeric" data-team-input="order"' })}
+              <div class="field team-editor-toggle-field">
+                <span class="field-label">Visibilidade</span>
+                <label class="checkbox team-editor-toggle"><input type="checkbox" name="active"${teamActive ? ' checked' : ''} data-team-input="active"><span>Exibir integrante no site</span></label>
+                <small class="field-hint">Desmarque para ocultar sem apagar o cadastro.</small>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <aside class="team-editor-preview" aria-label="Pré-visualização do integrante">
+          <div class="team-editor-block-head">
+            <p class="eyebrow">Pré-visualização</p>
+            <h3>Como ficará no site</h3>
+            <p>A prévia acompanha o que você digita e a foto selecionada.</p>
+          </div>
+          <article class="team-preview-card" data-team-preview-card>
+            <div class="team-preview-media">
+              <img data-team-preview-photo alt=""${teamPhoto ? ` src="${escapeHtml(teamPhoto)}"` : ' hidden'}>
+              <div class="team-preview-avatar" data-team-preview-avatar${teamPhoto ? ' hidden' : ''}><span data-team-preview-initials>${escapeHtml((teamName || 'Integrante').split(/\s+/).filter(Boolean).slice(0,2).map(p => p[0].toUpperCase()).join('') || 'IG')}</span></div>
+              <span class="team-preview-status" data-team-preview-status>${teamActive ? 'Visível no site' : 'Oculto'}</span>
+            </div>
+            <div class="team-preview-body">
+              <p class="team-admin-label">Equipe</p>
+              <h4 data-team-preview-name>${escapeHtml(teamName || 'Nome do integrante')}</h4>
+              <p class="team-preview-role" data-team-preview-role>${escapeHtml(teamRole || 'Cargo ou função')}</p>
+              <p class="team-preview-bio" data-team-preview-bio>${escapeHtml(teamBio || 'A biografia aparecerá aqui conforme você digitar.')}</p>
+            </div>
+          </article>
+          <p class="team-preview-note"><i data-lucide="info" aria-hidden="true"></i>Esta prévia é apenas visual. O cadastro real só muda após salvar.</p>
+        </aside>
+      </div>`;
+    } else if (entity === 'reviews') {    } else if (entity === 'reviews') {
       body += renderUploadField({ fileName: 'imageFile', hiddenName: 'imageValue', label: 'Imagem (opcional)', value: text(source.image || source.photo), kind: ENTITY[entity].kind });
       body += `<div class="field-row">${field('name', 'Nome', text(source.name || source.nome), 'text', { required: true })}${field('rating', 'Nota (0 a 5)', numberOr(source.rating ?? source.nota, 0), 'number', { extra: 'min="0" max="5" step="0.5"' })}</div>`;
       body += textarea('text', 'Texto da avaliação', text(source.text || source.texto), { rows: 4 });
@@ -896,16 +1918,21 @@
 
     const labels = { gallery: 'imagem', services: 'serviço', team: 'integrante', reviews: 'avaliação', partners: 'parceiro' };
     const title = (editing ? 'Editar ' : 'Adicionar ') + labels[entity];
-    modal.innerHTML = `<form id="editorForm" class="admin-form modal-form" novalidate data-entity="${entity}" data-index="${editing ? index : ''}">
-      <div class="modal-header"><div><h2 id="editorTitle">${escapeHtml(title)}</h2><p>Campos marcados com * são obrigatórios.</p></div><button type="button" class="icon-button modal-close" data-cancel aria-label="Fechar"><i data-lucide="x" aria-hidden="true"></i></button></div>
-      <div class="field-row">${body}</div><p class="form-message" role="alert" aria-live="polite"></p>
+    const subtitle = entity === 'team'
+      ? 'Edite os dados do integrante. A foto só é enviada ao salvar e a prévia é apenas visual.'
+      : 'Campos marcados com * são obrigatórios.';
+    const bodyClass = entity === 'team' ? 'team-editor-wrap' : 'field-row';
+    modal.classList.toggle('modal--team', entity === 'team');
+    modal.innerHTML = `<form id="editorForm" class="admin-form modal-form${entity === 'team' ? ' modal-form--team' : ''}" novalidate data-entity="${entity}" data-index="${editing ? index : ''}">
+      <div class="modal-header"><div><h2 id="editorTitle">${escapeHtml(title)}</h2><p>${escapeHtml(subtitle)}</p></div><button type="button" class="icon-button modal-close" data-cancel aria-label="Fechar"><i data-lucide="x" aria-hidden="true"></i></button></div>
+      <div class="${bodyClass}">${body}</div><p class="form-message" role="alert" aria-live="polite"></p>
       <div class="form-actions"><button type="button" class="btn btn-ghost" data-cancel>Cancelar</button><button type="submit" class="btn btn-primary"><span>Salvar</span></button></div>
     </form>`;
     setupUpload(modal, 'imageFile', 'imageValue', ENTITY[entity].kind);
+    if (entity === 'team') setupTeamEditor(modal);
     modal.querySelectorAll('[data-cancel]').forEach(button => button.addEventListener('click', closeEditor));
     modal.showModal(); renderIcons(); modal.querySelector('input,textarea,select')?.focus();
   }
-
   async function handleEditorSubmit(event) {
     if (event.target?.id !== 'editorForm') return;
     event.preventDefault();
@@ -960,6 +1987,7 @@
   function closeEditor() {
     const modal = $('editorModal'); if (!modal) return;
     modal.querySelectorAll('img').forEach(revokePreview);
+    modal.classList.remove('modal--team');
     if (modal.open) modal.close(); else modal.removeAttribute('open');
     saving = false;
   }
@@ -1057,7 +2085,6 @@
     if (window.supabase?.createClient) sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     $('loginForm')?.addEventListener('submit', handleLogin);
     $('editorModal')?.addEventListener('submit', handleEditorSubmit);
-    $('editorModal')?.addEventListener('submit', event => { if (event.target?.id === 'contentEditorForm') handleSiteContentSubmit(event); });
     $('editorModal')?.addEventListener('cancel', event => { if (saving) event.preventDefault(); else closeEditor(); });
     $('editorModal')?.addEventListener('close', () => { /* revocation happens in closeEditor */ });
     $('editorModal')?.addEventListener('click', event => { if (event.target === $('editorModal') && !saving) closeEditor(); });
@@ -1073,6 +2100,26 @@
     document.addEventListener('keydown', event => { if (event.key === 'Escape') closeDrawer(); });
     window.addEventListener('resize', () => { if (!window.matchMedia('(max-width: 900px)').matches) closeDrawer(); });
     restoreSession();
+  }
+
+  if (window.IGOR_CMS_DEBUG) {
+    window.__igorCmsDebug = {
+      scan: page => loadSiteContentScan(page, true),
+      setState({ page, section, config } = {}) {
+        if (page) siteContentPage = page;
+        siteContentSection = section || '';
+        siteContentSearch = '';
+        siteContentType = 'all';
+        if (config) { siteContentConfig = clone(config); currentConfig = clone(config); }
+        paintSiteContent();
+      },
+      paint: paintSiteContent,
+      state: () => ({ page: siteContentPage, section: siteContentSection, items: siteContentItems, sections: collectContentSections(siteContentItems) }),
+      setConfig(config) { currentConfig = clone(config || {}); return currentConfig; },
+      renderSection,
+      openEditor,
+      getConfig: () => clone(currentConfig)
+    };
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

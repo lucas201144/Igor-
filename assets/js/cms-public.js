@@ -58,20 +58,32 @@
     }
   }
 
+  const Keys = window.IgorCmsKeys;
+
   function excludedCmsElement(el) {
-    return !!el.closest('#adminContent,#panel,#login,.admin-shell,.team-card,.team-photo,.team-modal,.review-card,.review-list,.partner-item,.partners-marquee,.gallery-grid,.gallery-item,.service-card,.service-showcase,.service-detail,.service-detail-media,.logo-placement-slot,.brand-mark,.skip-link,.pano-controls,.tour360-popup,.tour360-hotspots,.lightbox');
+    return Keys?.excludedCmsElement ? Keys.excludedCmsElement(el) : !!el.closest('#adminContent,#panel,#login,.admin-shell,.team-card,.team-photo,.team-modal,.review-card,.review-list,.partner-item,.partners-marquee,.gallery-grid,.gallery-item,.service-card,.service-showcase,.service-detail,.service-detail-media,.logo-placement-slot,.brand-mark,.skip-link,.pano-controls,.tour360-popup,.tour360-hotspots,.lightbox,#progress,#backTop,.floating-wa,#year,#cfg');
   }
 
   function keyFor(el, type) {
+    if (Keys?.keyFor) return Keys.keyFor(el, type, page());
     if (el.dataset.cms) return el.dataset.cms;
     if (el.dataset.cmsKey) return el.dataset.cmsKey;
-    if (el.dataset.cmsText) return el.dataset.cmsText;
-    if (el.dataset.cmsImage) return el.dataset.cmsImage;
+    if (type === 'image' && el.dataset.cmsImage) return el.dataset.cmsImage;
+    if (type !== 'image' && el.dataset.cmsText) return el.dataset.cmsText;
     if (el.id) return `${page()}#${el.id}`;
     const root = document.body || document.documentElement;
     const all = [...root.querySelectorAll(type === 'image' ? 'img' : '*')].filter(node => !excludedCmsElement(node));
     const idx = all.indexOf(el);
     return `${page()}:${type}:${idx}`;
+  }
+
+  function keysFor(el, type, includeLegacy = true) {
+    if (Keys?.keysFor) return Keys.keysFor(el, type, page(), { legacy: includeLegacy });
+    return [el.dataset.cms, el.dataset.cmsKey, type === 'image' ? el.dataset.cmsImage : el.dataset.cmsText, el.id ? `${page()}#${el.id}` : null, el.id, keyFor(el, type)].filter(Boolean);
+  }
+
+  function hasLegacyKeys(map) {
+    return Object.keys(map || {}).some(key => /^[a-z0-9_.-]+:(?:text|image):\d+$/i.test(key));
   }
 
   function setTextSafe(el, value) {
@@ -80,22 +92,52 @@
     if (el.textContent !== text) el.textContent = text;
   }
 
+  function setTextPreservingIcon(el, value) {
+    if (value == null) return;
+    const text = String(value);
+    const decorative = [...el.children].filter(child => {
+      if (child.tagName === 'SVG' || child.tagName === 'I') return true;
+      return child.tagName === 'SPAN' && /^\s*[↗→›←−+×⤢↺]\s*$/.test(child.textContent);
+    });
+    if (!decorative.length) { setTextSafe(el, text); return; }
+    [...el.childNodes].forEach(node => { if (node.nodeType === 3) node.remove(); });
+    const anchor = decorative.find(child => child.nextSibling === null) || decorative[0];
+    el.insertBefore(document.createTextNode(text + ' '), anchor);
+  }
+
+  function applyTextValue(el, value) {
+    if (el.tagName === 'A' || el.tagName === 'BUTTON') setTextPreservingIcon(el, value);
+    else setTextSafe(el, value);
+  }
+
   function applyTextOverrides(cfg) {
     const map = (cfg.contentOverrides && typeof cfg.contentOverrides === 'object' && !Array.isArray(cfg.contentOverrides)) ? cfg.contentOverrides : {};
+    const legacy = hasLegacyKeys(map);
     // Genérico data-cms, id, e chaves page#id / page:...
-    document.querySelectorAll('[data-cms], [data-cms-text], [id], .kicker, h1, h2, h3, h4, h5, h6, p, li, small, .lede, .btn, .link-arrow, .team-summary-link, .team-more, .service-link, .header-cta, .brand-name b, .brand-name small, .admin-test-link, button, a').forEach(el => {
+    document.querySelectorAll('[data-cms], [data-cms-text], [id], .kicker, h1, h2, h3, h4, h5, h6, p, li, small, b, strong, .lede, .btn, .link-arrow, .team-summary-link, .team-more, .service-link, .header-cta, .brand-name b, .brand-name small, .admin-test-link, button, a, figcaption, .hero-meta span, .visual-label span, .space-feature span, .space-feature b, .space-tile span, .space-tile b').forEach(el => {
       if (excludedCmsElement(el)) return;
-      if (['SCRIPT', 'STYLE', 'IMG', 'INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) return;
-      const keys = [el.dataset.cms, el.dataset.cmsText, el.dataset.cmsKey, el.id ? `${page()}#${el.id}` : null, el.id, keyFor(el, 'text')].filter(Boolean);
+      if (['SCRIPT', 'STYLE', 'IMG', 'INPUT', 'TEXTAREA', 'SELECT', 'HEADER', 'FOOTER', 'NAV', 'SECTION', 'MAIN', 'ASIDE', 'FORM', 'UL', 'OL', 'DIV', 'PICTURE', 'FIGURE'].includes(el.tagName)) return;
+      // Never replace a container that holds structural children; this prevents
+      // old bad overrides (ex.: whole header) from flattening the layout.
+      if (el.children.length && !['A', 'BUTTON', 'LABEL', 'P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'LI', 'SMALL', 'SPAN', 'STRONG', 'B', 'EM', 'I', 'FIGCAPTION', 'DD', 'DT', 'TD', 'TH'].includes(el.tagName)) return;
+      const keys = keysFor(el, 'text', legacy);
       for (const k of keys) {
         if (map[k] && typeof map[k] === 'object') {
-          if (map[k].text != null) { setTextSafe(el, map[k].text); break; }
-        } else if (typeof map[k] === 'string') { setTextSafe(el, map[k]); break; }
+          if (map[k].text != null) { applyTextValue(el, map[k].text); break; }
+        } else if (typeof map[k] === 'string') { applyTextValue(el, map[k]); break; }
       }
     });
     // Campos simples reais sem `data-cms`.
+    document.querySelectorAll('.brand-name b, .footer-brand b, #nm, #nm3').forEach(el => {
+      if (excludedCmsElement(el)) return;
+      if (cfg.name != null) setTextSafe(el, cfg.name);
+    });
+    document.querySelectorAll('.brand-name small, #nmSubtitle').forEach(el => {
+      if (excludedCmsElement(el)) return;
+      if (cfg.nameSubtitle != null) setTextSafe(el, cfg.nameSubtitle);
+    });
     const named = [
-      ['name', '.brand-name b'], ['name', '.footer-brand b'], ['footerText', '#fText'], ['footer', '#fText'],
+      ['footerText', '#fText'], ['footer', '#fText'],
       ['hours', '#contactHours'], ['contactHours', '#contactHours'], ['email', '#contactEmail'], ['address', '#adrT'], ['addressBrief', '#adrB']
     ];
     named.forEach(([key, sel]) => {
@@ -106,9 +148,10 @@
 
   function applyImageOverrides(cfg) {
     const map = (cfg.imageOverrides && typeof cfg.imageOverrides === 'object' && !Array.isArray(cfg.imageOverrides)) ? cfg.imageOverrides : {};
+    const legacy = hasLegacyKeys(map);
     document.querySelectorAll('img').forEach(img => {
       if (excludedCmsElement(img)) return;
-      const keys = [img.dataset.cms, img.dataset.cmsImage, img.dataset.cmsKey, img.id ? `${page()}#${img.id}` : null, img.id, keyFor(img, 'image')].filter(Boolean);
+      const keys = keysFor(img, 'image', legacy);
       let applied = false;
       for (const k of keys) {
         const o = map[k]; if (!o || typeof o !== 'object') continue;
@@ -156,7 +199,7 @@
     const raw = cfg.navigation || cfg.navLinks || [];
     if (!Array.isArray(raw)) return [];
     return raw.map((x, i) => ({
-      id: trim(x.id || 'nav-' + i), label: trim(x.label || x.name || x.text), href: trim(x.href || x.url),
+      id: trim(x.id || ''), className: trim(x.className || x.class || ''), label: trim(x.label || x.name || x.text), href: trim(x.href || x.url),
       target: x.target ? '_blank' : '', rel: x.target ? 'noopener' : '', visible: x.visible !== false && x.active !== false, order: Number(x.order) || i
     })).filter(x => x.label && x.href && x.visible).sort((a, b) => a.order - b.order);
   }
@@ -180,7 +223,14 @@
       [...nav.querySelectorAll('a')].forEach(a => a.remove());
       items.forEach(item => {
         const a = document.createElement('a'); a.href = item.href; a.textContent = item.label;
+        if (item.id && !/^nav-\d+$/.test(item.id)) a.id = item.id;
+        if (item.className) a.className = item.className;
         if (item.target) { a.target = '_blank'; a.rel = 'noopener'; }
+        const target = item.href.split('#')[0].split('?')[0].replace(/^\.\//, '').toLowerCase();
+        const here = page();
+        const isHere = !!target && (target === here || (here === 'index.html' && (target === '' || target === '/')));
+        a.classList.toggle('active', isHere);
+        if (isHere) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
         nav.appendChild(a);
       });
     });
@@ -203,7 +253,8 @@
   }
 
   function applyContacts(cfg) {
-    const phone = trim(cfg.phone || cfg.contact?.phone).replace(/\D/g, '');
+    const phoneLabel = trim(cfg.phone || cfg.contact?.phone);
+    const phone = phoneLabel.replace(/\D/g, '');
     const email = trim(cfg.email || cfg.contact?.email); const insta = trim(cfg.insta).replace(/^@/, '');
     if (email) { const el = document.querySelector('#contactEmail, [data-contact-email]'); if (el) { setTextSafe(el, email); if (el.tagName === 'A') el.href = 'mailto:' + email; } }
     if (insta) { const el = document.querySelector('#contactInsta, [data-contact-instagram]'); if (el) { setTextSafe(el, '@' + insta); if (el.tagName === 'A') { el.href = 'https://instagram.com/' + encodeURIComponent(insta); el.target = '_blank'; el.rel = 'noopener'; } } document.querySelectorAll('a[href^="https://instagram.com"],a[href^="https://www.instagram.com"]').forEach(a => { a.href = 'https://instagram.com/' + encodeURIComponent(insta); }); }
@@ -211,7 +262,7 @@
     const addressBrief = trim(cfg.addressBrief); if (addressBrief) { const el = document.querySelector('#contactAddressBrief, [data-contact-address-brief]'); if (el) setTextSafe(el, addressBrief); }
     const hours = trim(cfg.hours || cfg.contactHours); if (hours) { const el = document.querySelector('#contactHours, [data-contact-hours]'); if (el) setTextSafe(el, hours); }
     if (phone) {
-      const phoneDisplay = document.querySelector('#contactPhone, [data-contact-phone]'); if (phoneDisplay) setTextSafe(phoneDisplay, phone);
+      const phoneDisplay = document.querySelector('#contactPhone, [data-contact-phone]'); if (phoneDisplay) setTextSafe(phoneDisplay, phoneLabel);
       document.querySelectorAll('.floating-wa, a[href^="https://wa.me"], a[href^="tel:"]').forEach(a => {
         if (a.closest('#panel,#login')) return;
         if (a.href.startsWith('https://wa.me') || a.classList.contains('floating-wa')) { a.href = 'https://wa.me/' + phone; a.target = '_blank'; a.rel = 'noopener'; }
