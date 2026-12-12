@@ -1316,7 +1316,7 @@ html[data-motion="off"] .team-card,.team-card:hover{transform:none!important}
 @media(max-width:860px){.tour360-teaser{grid-template-columns:1fr}.tour360-teaser .btn{width:100%;justify-content:center}}
 /* Logotipo do cabeçalho: no fluxo, alinhado à esquerda (responsivo, sem deslocamento artificial). */
 #cabecalho .brand-lockup{order:0;gap:0;min-width:0;flex:0 0 auto;position:relative;z-index:4}
-#cabecalho .brand-lockup .brand-mark{width:74px;height:74px;flex:0 0 auto;margin-block:2px}
+#cabecalho .brand-lockup .brand-mark{width:74px;height:74px;flex:0 0 auto;margin-block:0}
 #cabecalho .brand-lockup img{height:100%;width:100%;max-width:100%;max-height:100%;object-fit:contain;background:transparent!important;display:block}
 @media(max-width:900px){
   #cabecalho .brand-lockup{flex:0 1 auto;min-width:0;max-width:calc(100% - 64px);margin-right:auto}
