@@ -152,17 +152,54 @@
   function isGifMedia(url) {
     return /\.gif(?:[?#].*)?$/i.test(String(url || '').trim());
   }
+  function syncMediaBox(el, img) {
+    const cs = getComputedStyle(img);
+    el.style.objectFit = cs.objectFit || 'cover';
+    el.style.objectPosition = cs.objectPosition || '';
+    el.style.borderRadius = cs.borderRadius || '';
+    if (cs.position === 'absolute' || cs.position === 'fixed') {
+      el.style.position = cs.position;
+      el.style.top = cs.top;
+      el.style.right = cs.right;
+      el.style.bottom = cs.bottom;
+      el.style.left = cs.left;
+      el.style.width = cs.width;
+      el.style.height = cs.height;
+      el.style.maxWidth = 'none';
+      el.style.maxHeight = 'none';
+      el.style.zIndex = cs.zIndex !== 'auto' ? cs.zIndex : '';
+      el.style.margin = '0';
+      el.style.display = 'block';
+    } else {
+      el.style.position = 'relative';
+      el.style.top = ''; el.style.right = ''; el.style.bottom = ''; el.style.left = '';
+      el.style.zIndex = '';
+      el.style.margin = cs.margin || '';
+      el.style.width = cs.width && cs.width !== '0px' ? cs.width : '100%';
+      el.style.maxWidth = cs.maxWidth || '100%';
+      const r = img.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        el.style.aspectRatio = r.width + ' / ' + r.height;
+        el.style.height = 'auto';
+      } else {
+        el.style.height = cs.height && cs.height !== '0px' ? cs.height : 'auto';
+      }
+      el.style.maxHeight = cs.maxHeight || '';
+      el.style.display = cs.display === 'inline' ? 'inline-block' : 'block';
+    }
+  }
   function ensureVideoForImg(img) {
     let video = img.nextElementSibling;
     if (!(video && video.tagName === 'VIDEO' && video.dataset.cmsVideoFor === (img.id || img.dataset.cmsKey || '1'))) {
       video = document.createElement('video');
       video.dataset.cmsVideoFor = img.id || img.dataset.cmsKey || '1';
       video.muted = true; video.loop = true; video.autoplay = true; video.playsInline = true; video.controls = true; video.preload = 'metadata';
-      video.style.width = '100%'; video.style.height = '100%'; video.style.objectFit = getComputedStyle(img).objectFit || 'cover';
       img.insertAdjacentElement('afterend', video);
     }
+    syncMediaBox(video, img);
     img.style.display = 'none'; img.hidden = true;
-    video.style.display = ''; video.hidden = false;
+    video.style.display = getComputedStyle(img).position === 'absolute' || getComputedStyle(img).position === 'fixed' ? 'block' : 'block';
+    video.hidden = false;
     return video;
   }
   function hideVideoForImg(img) {
@@ -180,11 +217,10 @@
       if (!(canvas && canvas.tagName === 'CANVAS' && canvas.dataset.cmsGifCanvasFor === (img.id || img.dataset.cmsKey || '1'))) {
         canvas = document.createElement('canvas');
         canvas.dataset.cmsGifCanvasFor = img.id || img.dataset.cmsKey || '1';
-        canvas.style.width = '100%'; canvas.style.height = '100%'; canvas.style.objectFit = getComputedStyle(img).objectFit || 'cover';
-        canvas.style.display = 'block';
         img.insertAdjacentElement('afterend', canvas);
       }
     }
+    syncMediaBox(canvas, img);
     return canvas;
   }
   function hideGifCanvasForImg(img) {

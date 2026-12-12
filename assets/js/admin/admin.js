@@ -258,7 +258,7 @@
     if (!url || mediaKindFor(url) !== 'gif') { stop(); img.hidden = !url; return; }
     const can = !!(window.IgorCmsImages && 'ImageDecoder' in window);
     if (!can) { stop(); img.hidden = false; return; }
-    if (!canvas) { canvas = document.createElement('canvas'); canvas.dataset.gifPreviewCanvas='1'; canvas.style.maxWidth='100%'; canvas.style.maxHeight='100%'; canvas.style.objectFit='contain'; img.insertAdjacentElement('afterend', canvas); }
+    if (!canvas) { canvas = document.createElement('canvas'); canvas.dataset.gifPreviewCanvas='1'; canvas.style.width='100%'; canvas.style.height='100%'; canvas.style.maxWidth='100%'; canvas.style.maxHeight='100%'; canvas.style.objectFit='contain'; canvas.style.display='block'; img.insertAdjacentElement('afterend', canvas); }
     const key = url + '|' + (loop ? '1' : '0');
     if (canvas.dataset.gifKey === key) { img.hidden = true; canvas.hidden=false; canvas.style.display=''; return; }
     canvas.dataset.gifKey = key;
