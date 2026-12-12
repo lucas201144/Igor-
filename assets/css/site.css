@@ -299,10 +299,10 @@ em,.accent{
   overflow:hidden;
   display:flex;
   flex-direction:column;
-  justify-content:flex-end;
+  justify-content:flex-start;
   min-height:min(820px,calc(90svh - 56px));
   margin:0;
-  padding:clamp(72px,8vw,100px) var(--gutter) clamp(24px,3.5vw,44px);
+  padding:20px var(--gutter) clamp(24px,3.5vw,44px);
   background:var(--navy-deep);
   color:#fff;
 }
