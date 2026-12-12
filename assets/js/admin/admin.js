@@ -250,6 +250,52 @@
     if (src.startsWith('blob:')) { try { URL.revokeObjectURL(src); } catch { /* noop */ } }
   }
 
+  async function applyGifPreviewLoop(img, url, loop) {
+    const fieldRoot = img.closest('.upload-field');
+    if (!fieldRoot) return;
+    let canvas = fieldRoot.querySelector('[data-gif-preview-canvas]');
+    const stop = () => { if (canvas) { canvas.dataset.gifKey=''; canvas.hidden = true; canvas.style.display='none'; } };
+    if (!url || mediaKindFor(url) !== 'gif') { stop(); img.hidden = !url; return; }
+    const can = !!(window.IgorCmsImages && 'ImageDecoder' in window);
+    if (!can) { stop(); img.hidden = false; return; }
+    if (!canvas) { canvas = document.createElement('canvas'); canvas.dataset.gifPreviewCanvas='1'; canvas.style.maxWidth='100%'; canvas.style.maxHeight='100%'; canvas.style.objectFit='contain'; img.insertAdjacentElement('afterend', canvas); }
+    const key = url + '|' + (loop ? '1' : '0');
+    if (canvas.dataset.gifKey === key) { img.hidden = true; canvas.hidden=false; canvas.style.display=''; return; }
+    canvas.dataset.gifKey = key;
+    img.hidden = true; canvas.hidden = false; canvas.style.display = '';
+    try {
+      const support = await ImageDecoder.isTypeSupported('image/gif').catch(()=>false);
+      if (!support) throw new Error('no');
+      const res = await fetch(url, { cache: 'force-cache' });
+      const buf = await res.arrayBuffer();
+      const decoder = new ImageDecoder({ data: buf, type: 'image/gif' });
+      await decoder.tracks.ready;
+      const track = decoder.tracks.selectedTrack;
+      const frameCount = track.frameCount || 0;
+      if (!frameCount) throw new Error('no frames');
+      const ctx = canvas.getContext('2d');
+      do {
+        for (let i=0;i<frameCount;i++) {
+          if (canvas.dataset.gifKey !== key || !canvas.isConnected) { try{decoder.close();}catch{} return; }
+          const result = await decoder.decode({frameIndex:i});
+          const frame = result.image;
+          canvas.width = frame.displayWidth || frame.codedWidth;
+          canvas.height = frame.displayHeight || frame.codedHeight;
+          ctx.clearRect(0,0,canvas.width,canvas.height);
+          ctx.drawImage(frame,0,0);
+          const duration = (frame.duration || 100000)/1000;
+          frame.close();
+          if (i < frameCount-1) await new Promise(r=>setTimeout(r, Math.max(20,duration)));
+        }
+        if (!loop) break;
+        await new Promise(r=>setTimeout(r,20));
+      } while (canvas.dataset.gifKey === key && canvas.isConnected);
+      try{decoder.close();}catch{}
+    } catch {
+      if (canvas.dataset.gifKey === key) { canvas.hidden=true; canvas.style.display='none'; img.hidden=false; img.src = url; }
+    }
+  }
+
   function setPreview(root, hiddenName, url, clearButton = null) {
     const hidden = root.querySelector(`[name="${hiddenName}"]`);
     const fieldRoot = hidden?.closest('.upload-field');
@@ -267,20 +313,31 @@
       else { img.removeAttribute('src'); img.hidden = true; }
     }
     if (video) {
-      if (url && isVideo) { video.src = url; video.hidden = false; video.muted = true; video.loop = !!loop; video.controls = true; }
+      if (url && isVideo) { video.src = url; video.hidden = false; video.muted = true; video.loop = !!loop; video.autoplay = true; video.controls = true; try { video.play?.().catch(()=>{}); } catch {} }
       else { try { video.pause(); } catch {} video.removeAttribute('src'); video.load?.(); video.hidden = true; }
+    }
+    if (img && url && isGif) {
+      applyGifPreviewLoop(img, url, !!loop);
+    } else if (img) {
+      const c = img.closest('.upload-field')?.querySelector('[data-gif-preview-canvas]');
+      if (c) { c.dataset.gifKey=''; c.hidden=true; c.style.display='none'; }
+      if (url && !isVideo) img.hidden = false;
     }
     const warn = form?.querySelector('[data-loop-warning]');
     if (warn) {
       if (isGif && !loop) {
-        const can = !!(window.IgorCmsImages?.canControlGifLoop);
+        const can = !!(window.IgorCmsImages?.canControlGifLoop) || ('ImageDecoder' in window);
         warn.hidden = false;
         warn.textContent = can
-          ? 'GIF com loop desativado: no site público será reproduzido uma vez (quando suportado pelo navegador). Para controle total, prefira MP4/WebM.'
+          ? 'GIF com loop desativado: a prévia/site tentam reproduzir uma vez (quando suportado). Para controle total, prefira MP4/WebM.'
           : 'Este navegador não controla repetição de GIF. O GIF pode continuar em loop; para controle total use vídeo MP4/WebM.';
         warn.className = 'field-hint cms-loop-warning is-warning';
+      } else if (isGif && loop) {
+        warn.hidden = false; warn.textContent = 'GIF configurado para repetir continuamente.'; warn.className = 'field-hint cms-loop-warning';
       } else if (isVideo && !loop) {
         warn.hidden = false; warn.textContent = 'Vídeo configurado para tocar uma vez (sem loop).'; warn.className = 'field-hint cms-loop-warning';
+      } else if (isVideo && loop) {
+        warn.hidden = false; warn.textContent = 'Vídeo configurado para repetir continuamente (loop).'; warn.className = 'field-hint cms-loop-warning';
       } else { warn.hidden = true; warn.textContent = ''; warn.className = 'field-hint cms-loop-warning'; }
     }
     if (targetPlaceholder) targetPlaceholder.hidden = !!url;
@@ -1280,7 +1337,7 @@
         ${renderUploadField({ fileName, hiddenName, label: item.configKey === 'headerLogo' ? 'Selecionar logo do cabeçalho' : 'Selecionar nova mídia', value: current, previewValue: current, kind, hint: item.configKey === 'headerLogo' ? 'PNG, JPG, WebP, GIF ou AVIF · até 25 MB. Prévia imediata; só publica ao salvar.' : 'Imagem/GIF/vídeo. Prévia imediata; só publica ao salvar.', resetOnly: true, clearLabel: 'Cancelar seleção' })}
         <div class="cms-image-side">
           ${isConfigImage ? `<p class="field-hint">Esta alteração afeta apenas o cabeçalho. A logo principal continua em Configurações Gerais &gt; Identidade Visual.</p>` : `<div class="field"><label for="cms_alt_${uid}">Texto alternativo</label><input id="cms_alt_${uid}" name="${altName}" value="${escapeHtml(item.alt || '')}" placeholder="Descrição da imagem"></div>`}
-          ${showLoop ? `<div class="field cms-loop-field" data-loop-field><label class="checkbox"><input type="checkbox" name="${loopName}" ${loopChecked ? 'checked' : ''}><span>Repetir automaticamente (loop)</span></label><small class="field-hint" data-loop-hint>Vídeo: reinicia ao terminar quando ativado. GIF: a repetição é controlada quando o navegador suporta; se desativado e não houver suporte, use MP4/WebM para controle total.</small><p class="field-hint cms-loop-warning" data-loop-warning hidden></p></div>` : ''}
+          ${showLoop ? `<div class="field cms-loop-field" data-loop-field><label class="checkbox"><input type="checkbox" name="${loopName}" ${loopChecked ? 'checked' : ''}><span>Repetir continuamente (Loop)</span></label><small class="field-hint" data-loop-hint>Vídeo: reinicia ao terminar quando ativado. GIF: a repetição é controlada quando o navegador suporta; se desativado e não houver suporte, use MP4/WebM para controle total.</small><p class="field-hint cms-loop-warning" data-loop-warning hidden></p></div>` : ''}
           <p class="cms-image-file"><i data-lucide="file-image" aria-hidden="true"></i><span title="${escapeHtml(current)}">${escapeHtml(fileNameLabel)}</span></p>
           <p class="cms-image-meta" data-image-meta="${escapeHtml(current)}">Lendo dimensões…</p>
         </div>
@@ -2206,7 +2263,7 @@
             <div class="entity-editor-block-head"><p class="eyebrow">Mídia</p><h3>Imagem, GIF ou vídeo da galeria</h3><p>Selecione a mídia e confira a prévia antes de salvar.</p></div>
             ${renderUploadField({ fileName: 'imageFile', hiddenName: 'imageValue', label: 'Selecionar mídia', value: gImage, previewValue: gImage, kind: ENTITY[entity].kind, hint: 'Imagem/GIF até 25 MB ou vídeo MP4/WEBM/MOV até 80 MB.', resetOnly: false, clearLabel: 'Remover mídia' })}
             <div class="team-editor-image-meta" data-entity-image-meta><span><i data-lucide="scan" aria-hidden="true"></i><strong>Dimensões:</strong> <span data-entity-meta-dim>—</span></span><span><i data-lucide="file-image" aria-hidden="true"></i><strong>Formato:</strong> <span data-entity-meta-format>—</span></span><span><i data-lucide="hard-drive" aria-hidden="true"></i><strong>Tamanho:</strong> <span data-entity-meta-size>—</span></span></div>
-            <div class="field" style="margin-top:10px"><label class="checkbox"><input type="checkbox" name="mediaLoop" ${gLoop ? 'checked' : ''} data-entity-input="loop"><span>Repetir automaticamente (loop)</span></label><small class="field-hint">Vídeo: reinicia ao terminar. GIF: quando o navegador não permitir controlar repetição, use MP4/WebM.</small></div>
+            <div class="field" style="margin-top:10px"><label class="checkbox"><input type="checkbox" name="mediaLoop" ${gLoop ? 'checked' : ''} data-entity-input="loop"><span>Repetir continuamente (Loop)</span></label><small class="field-hint">Vídeo: reinicia ao terminar. GIF: quando o navegador não permitir controlar repetição, use MP4/WebM.</small></div>
           </section>
           <section class="entity-editor-block">
             <div class="entity-editor-block-head"><p class="eyebrow">Informações</p><h3>Detalhes da imagem</h3><p>Use um nome e descrição claros para organizar a galeria.</p></div>
@@ -2247,7 +2304,7 @@
             <div class="entity-editor-block-head"><p class="eyebrow">Mídia</p><h3>Imagem, GIF ou vídeo do serviço</h3><p>A prévia aparece antes de salvar. A troca só é publicada ao clicar em Salvar.</p></div>
             ${renderUploadField({ fileName: 'imageFile', hiddenName: 'imageValue', label: 'Selecionar mídia', value: sImage, previewValue: sImage, kind: ENTITY[entity].kind, hint: 'Imagem/GIF até 25 MB ou vídeo MP4/WEBM/MOV até 80 MB.', resetOnly: false, clearLabel: 'Remover mídia' })}
             <div class="team-editor-image-meta" data-entity-image-meta><span><i data-lucide="scan" aria-hidden="true"></i><strong>Dimensões:</strong> <span data-entity-meta-dim">—</span></span><span><i data-lucide="file-image" aria-hidden="true"></i><strong>Formato:</strong> <span data-entity-meta-format>—</span></span><span><i data-lucide="hard-drive" aria-hidden="true"></i><strong>Tamanho:</strong> <span data-entity-meta-size>—</span></span></div>
-            <div class="field" style="margin-top:10px"><label class="checkbox"><input type="checkbox" name="mediaLoop" ${sLoop ? 'checked' : ''} data-entity-input="loop"><span>Repetir automaticamente (loop)</span></label><small class="field-hint">Vídeo: reinicia ao terminar. GIF: quando o navegador não permitir controlar repetição, use MP4/WebM.</small></div>
+            <div class="field" style="margin-top:10px"><label class="checkbox"><input type="checkbox" name="mediaLoop" ${sLoop ? 'checked' : ''} data-entity-input="loop"><span>Repetir continuamente (Loop)</span></label><small class="field-hint">Vídeo: reinicia ao terminar. GIF: quando o navegador não permitir controlar repetição, use MP4/WebM.</small></div>
           </section>
           <section class="entity-editor-block">
             <div class="entity-editor-block-head"><p class="eyebrow">Organização</p><h3>Exibição</h3><p>Defina ordem e visibilidade no site.</p></div>
@@ -2301,7 +2358,7 @@
               <span><i data-lucide="file-image" aria-hidden="true"></i><strong>Formato:</strong> <span data-team-meta-format>—</span></span>
               <span><i data-lucide="hard-drive" aria-hidden="true"></i><strong>Tamanho:</strong> <span data-team-meta-size>—</span></span>
             </div>
-            <div class="field" style="margin-top:10px"><label class="checkbox"><input type="checkbox" name="mediaLoop" ${teamLoop ? 'checked' : ''} data-team-input="loop"><span>Repetir automaticamente (loop)</span></label><small class="field-hint">Vídeo: reinicia ao terminar. GIF: quando o navegador não permitir controlar repetição, use MP4/WebM.</small></div>
+            <div class="field" style="margin-top:10px"><label class="checkbox"><input type="checkbox" name="mediaLoop" ${teamLoop ? 'checked' : ''} data-team-input="loop"><span>Repetir continuamente (Loop)</span></label><small class="field-hint">Vídeo: reinicia ao terminar. GIF: quando o navegador não permitir controlar repetição, use MP4/WebM.</small></div>
           </section>
 
           <section class="team-editor-block">
@@ -2362,7 +2419,7 @@
             <div class="entity-editor-block-head"><p class="eyebrow">Foto (opcional)</p><h3>Imagem do avaliador</h3><p>Use apenas se houver foto disponível.</p></div>
             ${renderUploadField({ fileName: 'imageFile', hiddenName: 'imageValue', label: 'Selecionar mídia', value: rImage, previewValue: rImage, kind: ENTITY[entity].kind, hint: 'Imagem/GIF até 25 MB ou vídeo MP4/WEBM/MOV até 80 MB.', resetOnly: false, clearLabel: 'Remover mídia' })}
             <div class="team-editor-image-meta" data-entity-image-meta><span><i data-lucide="scan" aria-hidden="true"></i><strong>Dimensões:</strong> <span data-entity-meta-dim>—</span></span><span><i data-lucide="file-image" aria-hidden="true"></i><strong>Formato:</strong> <span data-entity-meta-format>—</span></span><span><i data-lucide="hard-drive" aria-hidden="true"></i><strong>Tamanho:</strong> <span data-entity-meta-size>—</span></span></div>
-            <div class="field" style="margin-top:10px"><label class="checkbox"><input type="checkbox" name="mediaLoop" ${rLoop ? 'checked' : ''} data-entity-input="loop"><span>Repetir automaticamente (loop)</span></label><small class="field-hint">Vídeo: reinicia ao terminar. GIF: quando o navegador não permitir controlar repetição, use MP4/WebM.</small></div>
+            <div class="field" style="margin-top:10px"><label class="checkbox"><input type="checkbox" name="mediaLoop" ${rLoop ? 'checked' : ''} data-entity-input="loop"><span>Repetir continuamente (Loop)</span></label><small class="field-hint">Vídeo: reinicia ao terminar. GIF: quando o navegador não permitir controlar repetição, use MP4/WebM.</small></div>
           </section>
           <section class="entity-editor-block">
             <div class="entity-editor-block-head"><p class="eyebrow">Organização</p><h3>Exibição</h3></div>

@@ -167,8 +167,10 @@
   }
   function hideVideoForImg(img) {
     const video = img.nextElementSibling;
-    if (video && video.tagName === 'VIDEO' && video.dataset.cmsVideoFor) { try { video.pause(); } catch {} video.hidden = true; video.style.display = 'none'; }
-    img.hidden = false; img.style.display = '';
+    if (video && video.tagName === 'VIDEO' && video.dataset.cmsVideoFor) {
+      try { video.pause(); } catch {}
+      video.hidden = true; video.style.display = 'none';
+    }
   }
   function ensureGifCanvasForImg(img) {
     let canvas = img.nextElementSibling;
@@ -188,30 +190,41 @@
   function hideGifCanvasForImg(img) {
     let node = img.nextElementSibling;
     if (node && node.tagName === 'VIDEO' && node.dataset.cmsVideoFor) node = node.nextElementSibling;
-    if (node && node.tagName === 'CANVAS' && node.dataset.cmsGifCanvasFor) { node.hidden = true; node.style.display = 'none'; }
+    if (node && node.tagName === 'CANVAS' && node.dataset.cmsGifCanvasFor) {
+      node.hidden = true; node.style.display = 'none';
+    }
   }
-  async function playGifOnce(url, canvas) {
+  async function playGifWithLoop(url, canvas, shouldLoop) {
     if (!('ImageDecoder' in window) || typeof ImageDecoder.isTypeSupported !== 'function') return false;
     const support = await ImageDecoder.isTypeSupported('image/gif').catch(() => false);
     if (!support) return false;
-    const res = await fetch(url);
+    const res = await fetch(url, { cache: 'force-cache' });
     if (!res.ok) return false;
-    const decoder = new ImageDecoder({ data: res.body, type: 'image/gif' });
+    const buf = await res.arrayBuffer();
+    const decoder = new ImageDecoder({ data: buf, type: 'image/gif' });
     await decoder.tracks.ready;
     const track = decoder.tracks.selectedTrack;
     const frameCount = track.frameCount || 0;
-    if (!frameCount) return false;
+    if (!frameCount) { try { decoder.close(); } catch {} return false; }
     const ctx = canvas.getContext('2d');
-    for (let i = 0; i < frameCount; i++) {
-      const result = await decoder.decode({ frameIndex: i });
-      const frame = result.image;
-      canvas.width = frame.displayWidth || frame.codedWidth;
-      canvas.height = frame.displayHeight || frame.codedHeight;
-      ctx.clearRect(0,0,canvas.width,canvas.height);
-      ctx.drawImage(frame, 0, 0);
-      const duration = (frame.duration || 100000) / 1000;
-      frame.close();
-      if (i < frameCount - 1) await new Promise(r => setTimeout(r, Math.max(20, duration)));
+    let loops = 0;
+    while (canvas.isConnected && canvas.dataset.cmsGifSrc === url) {
+      for (let i = 0; i < frameCount; i++) {
+        if (!canvas.isConnected || canvas.dataset.cmsGifSrc !== url) { try { decoder.close(); } catch {} return true; }
+        const result = await decoder.decode({ frameIndex: i });
+        const frame = result.image;
+        canvas.width = frame.displayWidth || frame.codedWidth;
+        canvas.height = frame.displayHeight || frame.codedHeight;
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        ctx.drawImage(frame, 0, 0);
+        const duration = (frame.duration || 100000) / 1000;
+        frame.close();
+        if (i < frameCount - 1) await new Promise(r => setTimeout(r, Math.max(20, duration)));
+      }
+      loops += 1;
+      if (!shouldLoop) break;
+      // loop infinito quando ativado
+      await new Promise(r => setTimeout(r, 20));
     }
     try { decoder.close(); } catch {}
     return true;
@@ -244,20 +257,25 @@
           break;
         }
         hideVideoForImg(img);
-        if (src && isGifMedia(src) && loop === false && img.id !== 'logo') {
+        if (src && isGifMedia(src) && img.id !== 'logo') {
           const canvas = ensureGifCanvasForImg(img);
           img.hidden = true; img.style.display = 'none';
           canvas.hidden = false; canvas.style.display = '';
-          if (canvas.dataset.cmsGifSrc !== src) {
+          const key = src + '|' + (loop ? '1' : '0');
+          if (canvas.dataset.cmsGifKey !== key) {
+            canvas.dataset.cmsGifKey = key;
             canvas.dataset.cmsGifSrc = src;
-            playGifOnce(src, canvas).then(ok => {
-              if (!ok) { // fallback: mostra GIF (pode loopar no navegador)
+            playGifWithLoop(src, canvas, loop).then(ok => {
+              if (!ok) {
+                // fallback: GIF nativo (normalmente loopa; sem suporte para forçar/desforçar)
                 canvas.hidden = true; canvas.style.display = 'none';
                 img.hidden = false; img.style.display = '';
                 img.src = src;
-                img.title = 'Este navegador não suporta desativar loop de GIF. Use MP4/WebM para controle total.';
+                if (!loop) img.title = 'Este navegador não suporta desativar loop de GIF. Use MP4/WebM para controle total.';
               }
-            }).catch(() => { canvas.hidden = true; canvas.style.display='none'; img.hidden=false; img.style.display=''; img.src=src; });
+            }).catch(() => {
+              canvas.hidden = true; canvas.style.display='none'; img.hidden=false; img.style.display=''; img.src=src;
+            });
           }
           break;
         }
