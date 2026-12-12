@@ -725,14 +725,12 @@
     const current = currentConfig || {};
     const sectionState = asObject(current.sections);
     const categories = [
-      { id: 'identidade', icon: 'palette', title: 'Identidade visual', desc: 'Nome, logos, favicon e cores.', count: '4 blocos' },
-      { id: 'estrutura', icon: 'layout-template', title: 'Estrutura do site', desc: 'Seções exibidas na página inicial.', count: '1 bloco' },
-      { id: 'navegacao', icon: 'navigation', title: 'Cabeçalho e navegação', desc: 'Botão do topo e links do menu.', count: '2 blocos' },
-      { id: 'contato', icon: 'phone', title: 'Contato e localização', desc: 'WhatsApp, e-mail, endereço e rodapé.', count: '1 bloco' }
+      { id: 'identidade', icon: 'palette', title: 'Identidade visual', desc: 'Logos, favicon, cores e tipografia.' },
+      { id: 'estrutura', icon: 'layout-template', title: 'Estrutura do site', desc: 'Configurações globais de estrutura/exibição.' }
     ];
     const active = categories.find(c => c.id === settingsCategory);
 
-    const cards = `<div class="cms-stage-heading"><div><p class="cms-step">Categorias</p><h3>Escolha uma categoria</h3><p>Abra apenas a área que deseja configurar.</p></div></div>
+    const cards = `<div class="cms-stage-heading"><div><p class="cms-step">Categorias</p><h3>Escolha uma categoria</h3><p>Configurações globais de identidade e estrutura (sem conteúdo de páginas).</p></div></div>
       <div class="cms-section-grid settings-cat-grid">
         ${categories.map(c => `
           <button type="button" class="cms-section-card settings-cat-card2" data-settings-cat="${c.id}">
@@ -741,48 +739,43 @@
             <span class="cms-section-open">Abrir <i data-lucide="chevron-right" aria-hidden="true"></i></span>
           </button>`).join('')}
       </div>
-      <p class="cms-global-note"><i data-lucide="info" aria-hidden="true"></i><span>A logo do cabeçalho é editada em <button type="button" class="btn btn-ghost btn-sm" data-goto="siteContent" style="margin-left:6px;vertical-align:middle">Conteúdo do Site &gt; Logo do cabeçalho</button> para evitar duplicação.</span></p>`;
+      <p class="cms-global-note"><i data-lucide="info" aria-hidden="true"></i><span>Textos, menu, botão do topo, contato e mídias das páginas ficam em <button type="button" class="btn btn-ghost btn-sm" data-goto="siteContent" style="margin-left:6px;vertical-align:middle">Conteúdo do Site</button>.</span></p>`;
 
     const workspaceHead = (title, desc) => `
       <div class="cms-breadcrumb"><button type="button" class="cms-back" data-settings-back><i data-lucide="arrow-left" aria-hidden="true"></i>Configurações Gerais</button><span aria-hidden="true">/</span><strong>${escapeHtml(title)}</strong></div>
       <div class="cms-workspace-head"><div><p class="cms-step">Categoria</p><h3>${escapeHtml(title)}</h3><p>${escapeHtml(desc)}</p></div></div>`;
 
     const identidade = `
-      ${workspaceHead('Identidade visual', 'Nome, logos, favicon e cores usadas pelo site.')}
+      ${workspaceHead('Identidade visual', 'Logos, favicon, cores e tipografia global.')}
       <div class="cms-field-groups">
-        <section class="cms-field-group"><div class="cms-group-head"><h4>Marca</h4><span>2 campos</span></div>
-          <div class="cms-field"><div class="cms-field-head"><div class="cms-field-heading"><span class="cms-field-type">Identidade</span><h4>Nome da empresa</h4></div></div>
+        <section class="cms-field-group"><div class="cms-group-head"><h4>Logos</h4><span>global</span></div>
+          <div class="cms-field"><div class="cms-field-head"><div class="cms-field-heading"><span class="cms-field-type">Logo oficial</span><h4>Logo principal</h4><p>Logo oficial usada pelo site. A logo exibida no cabeçalho pode ser personalizada separadamente em Conteúdo do Site &gt; Cabeçalho do site.</p></div></div>
+            ${renderUploadForSettings('logo', 'Selecionar logo principal', text(current.logo), 'logo', { logo: true, hint: 'PNG/JPG/WEBP/GIF/AVIF até 25 MB. Prefira PNG com fundo transparente quando for o caso.' })}
+          </div>
+          <div class="cms-field"><div class="cms-field-head"><div class="cms-field-heading"><span class="cms-field-type">Versão do cabeçalho</span><h4>Logo do cabeçalho</h4><p>Para não duplicar, a logo do cabeçalho é editada no local onde ela aparece: Conteúdo do Site &gt; Cabeçalho do site.</p></div></div>
+            <button type="button" class="btn btn-secondary btn-sm" data-goto="siteContent">Abrir Conteúdo do Site</button>
+          </div>
+        </section>
+        <section class="cms-field-group"><div class="cms-group-head"><h4>Favicon</h4><span>global</span></div>
+          <div class="cms-field"><div class="cms-field-head"><div class="cms-field-heading"><span class="cms-field-type">Ícone</span><h4>Favicon</h4><p>Ícone da aba do navegador. Recomendado PNG quadrado (32x32 ou 512x512).</p></div></div>
+            ${renderUploadForSettings('favicon', 'Selecionar favicon', text(current.favicon), 'favicon', { logo: true, hint: 'PNG/JPG/WEBP/GIF/AVIF até 25 MB.' })}
+          </div>
+        </section>
+        <section class="cms-field-group"><div class="cms-group-head"><h4>Cores</h4><span>global</span></div>
+          <div class="cms-field"><div class="cms-field-head"><div class="cms-field-heading"><span class="cms-field-type">Paleta</span><h4>Cores do site</h4><p>Ajuste as cores principais da identidade.</p></div></div>
             <div class="field-row">
-              <div class="field"><label for="setName">Nome da empresa</label><input id="setName" name="name" value="${escapeHtml(current.name || 'Igor Auto Elétrica')}" required></div>
-              <div class="field"><label for="setNameSubtitle">Subtítulo / especialidade</label><input id="setNameSubtitle" name="nameSubtitle" value="${escapeHtml(current.nameSubtitle || 'Elétrica Automotiva')}" placeholder="Elétrica Automotiva"></div>
-            </div>
-          </div>
-        </section>
-        <section class="cms-field-group"><div class="cms-group-head"><h4>Logos</h4><span>1 campo</span></div>
-          <div class="cms-field"><div class="cms-field-head"><div class="cms-field-heading"><span class="cms-field-type">Logo</span><h4>Logo principal (oficial)</h4><p>Usada como base do site. A logo do cabeçalho tem ajuste próprio no Conteúdo do Site.</p></div></div>
-            ${renderUploadForSettings('logo', 'Selecionar logo principal', text(current.logo), 'logo', { logo: true, hint: 'PNG, JPG, WebP, GIF ou AVIF · até 25 MB. Prefira imagem nítida.' })}
-          </div>
-        </section>
-        <section class="cms-field-group"><div class="cms-group-head"><h4>Favicon</h4><span>1 campo</span></div>
-          <div class="cms-field"><div class="cms-field-head"><div class="cms-field-heading"><span class="cms-field-type">Ícone</span><h4>Favicon</h4><p>Ícone exibido na aba do navegador.</p></div></div>
-            ${renderUploadForSettings('favicon', 'Selecionar favicon', text(current.favicon), 'favicon', { logo: true, hint: 'Recomendado: PNG quadrado (32x32 ou 512x512). Aceita JPG/WebP/GIF/AVIF.' })}
-          </div>
-        </section>
-        <section class="cms-field-group"><div class="cms-group-head"><h4>Cores</h4><span>2 campos</span></div>
-          <div class="cms-field"><div class="cms-field-head"><div class="cms-field-heading"><span class="cms-field-type">Cores do site</span><h4>Paleta principal</h4><p>Selecione a cor atual e ajuste visualmente.</p></div></div>
-            <div class="field-row">
-              <div class="field"><label for="setBlue">Cor principal</label><input id="setBlue" name="blue" type="color" value="${normalizeColor(current.blue || current.customTheme?.primary, '#0b2035')}"><small class="field-hint">Usada em áreas estruturais/escuras.</small></div>
-              <div class="field"><label for="setYellow">Cor de destaque</label><input id="setYellow" name="yellow" type="color" value="${normalizeColor(current.yellow || current.customTheme?.accent, '#f2a51a')}"><small class="field-hint">Usada em destaques e botões.</small></div>
+              <div class="field"><label for="setBlue">Cor principal</label><input id="setBlue" name="blue" type="color" value="${normalizeColor(current.blue || current.customTheme?.primary, '#0b2035')}"><small class="field-hint">Áreas estruturais/escuras.</small></div>
+              <div class="field"><label for="setYellow">Cor de destaque</label><input id="setYellow" name="yellow" type="color" value="${normalizeColor(current.yellow || current.customTheme?.accent, '#f2a51a')}"><small class="field-hint">Destaques e botões.</small></div>
             </div>
           </div>
         </section>
         <section class="cms-field-group"><div class="cms-group-head"><h4>Tipografia</h4><span>informação</span></div>
-          <div class="cms-field"><div class="cms-field-head"><div class="cms-field-heading"><span class="cms-field-type">Tipografia</span><h4>Fontes do site</h4><p>O tema público usa a tipografia padrão do projeto (Manrope / Instrument Serif). Não há campo de fonte salvo no config atual, para evitar configuração quebrada.</p></div></div></div>
+          <div class="cms-field"><div class="cms-field-head"><div class="cms-field-heading"><span class="cms-field-type">Tipografia</span><h4>Fontes</h4><p>O site usa a tipografia padrão do tema (Manrope / Instrument Serif). Não há campo de fonte salvo no config atual, para evitar configuração quebrada.</p></div></div></div>
         </section>
       </div>`;
 
     const estrutura = `
-      ${workspaceHead('Estrutura do site', 'Controle quais seções aparecem na página inicial.')}
+      ${workspaceHead('Estrutura do site', 'Configurações globais de exibição/estrutura.')}
       <div class="cms-field-groups">
         <section class="cms-field-group"><div class="cms-group-head"><h4>Seções da página inicial</h4><span>${SECTION_DEFINITIONS.length} opções</span></div>
           <div class="cms-field"><div class="cms-field-head"><div class="cms-field-heading"><span class="cms-field-type">Visibilidade</span><h4>Exibição das seções</h4><p>Marque as seções que devem aparecer. O conteúdo salvo não é apagado.</p></div></div>
@@ -793,52 +786,13 @@
         </section>
       </div>`;
 
-    const navegacao = `
-      ${workspaceHead('Cabeçalho e navegação', 'Botão do topo e links do menu.')}
-      <div class="cms-field-groups">
-        <section class="cms-field-group"><div class="cms-group-head"><h4>Botão do cabeçalho</h4><span>2 campos</span></div>
-          <div class="cms-field"><div class="cms-field-head"><div class="cms-field-heading"><span class="cms-field-type">Chamada para ação</span><h4>Botão principal</h4><p>Texto e destino do botão exibido no topo.</p></div></div>
-            <div class="field-row">
-              <div class="field"><label for="setHeaderButtonText">Texto do botão</label><input id="setHeaderButtonText" name="headerButtonText" value="${escapeHtml(current.headerButtonText || 'Fale conosco')}" placeholder="Fale conosco"></div>
-              <div class="field"><label for="setHeaderButtonLink">Link do botão</label><input id="setHeaderButtonLink" name="headerButtonLink" value="${escapeHtml(current.headerButtonLink || 'contato.html')}" placeholder="contato.html"></div>
-            </div>
-            ${checkbox('headerButtonVisible', 'Mostrar botão no cabeçalho', current.headerButtonVisible !== false)}
-          </div>
-        </section>
-        <section class="cms-field-group"><div class="cms-group-head"><h4>Links do menu</h4><span>lista</span></div>
-          <div class="cms-field"><div class="cms-field-head"><div class="cms-field-heading"><span class="cms-field-type">Navegação</span><h4>Itens do menu</h4><p>Edite texto, destino, ordem e visibilidade. O salvamento preserva a configuração existente.</p></div></div>
-            <div class="field"><div id="navigationRows" class="nav-rows"></div></div>
-            <button id="navigationAdd" class="btn btn-secondary btn-sm" type="button"><i data-lucide="plus" aria-hidden="true"></i>Adicionar link</button>
-          </div>
-        </section>
-      </div>`;
-
-    const contato = `
-      ${workspaceHead('Contato e localização', 'Dados usados no site público, botões e rodapé.')}
-      <div class="cms-field-groups">
-        <section class="cms-field-group"><div class="cms-group-head"><h4>Informações principais</h4><span>contato</span></div>
-          <div class="cms-field"><div class="cms-field-head"><div class="cms-field-heading"><span class="cms-field-type">Contato</span><h4>Canais e endereço</h4><p>Preencha os dados que aparecem no site.</p></div></div>
-            <div class="field-row">
-              <div class="field"><label for="setPhone">WhatsApp (DDD + número)</label><input id="setPhone" name="phone" type="tel" inputmode="tel" value="${escapeHtml(current.phone || '')}" placeholder="5584981303652"></div>
-              <div class="field"><label for="setEmail">E-mail</label><input id="setEmail" name="email" type="email" value="${escapeHtml(current.email || '')}" placeholder="contato@empresa.com.br"></div>
-              <div class="field"><label for="setInsta">Instagram (@usuário)</label><input id="setInsta" name="insta" value="${escapeHtml(current.insta || '')}" placeholder="@igor_auto.eletrica"></div>
-              <div class="field"><label for="setHours">Horários</label><input id="setHours" name="hours" value="${escapeHtml(current.hours || current.contactHours || '')}" placeholder="Segunda a sexta…"></div>
-              <div class="field"><label for="setAddressBrief">Localização curta</label><input id="setAddressBrief" name="addressBrief" value="${escapeHtml(current.addressBrief || '')}"></div>
-              <div class="field"><label for="setAddressMap">Busca do mapa</label><input id="setAddressMap" name="addressMap" value="${escapeHtml(current.addressMap || current.mapQuery || '')}"></div>
-            </div>
-            <div class="field" style="margin-top:14px"><label for="setAddress">Endereço</label><textarea id="setAddress" name="address" rows="2">${escapeHtml(current.address || '')}</textarea></div>
-            <div class="field" style="margin-top:14px"><label for="setFooter">Texto do rodapé</label><textarea id="setFooter" name="footer" rows="2">${escapeHtml(current.footer || current.footerText || '')}</textarea></div>
-          </div>
-        </section>
-      </div>`;
-
     const panelBlock = (id, html) => `
       <div class="cms-section-workspace settings-workspace" data-settings-panel-wrap="${id}" ${settingsCategory === id ? '' : 'hidden'}>
         ${html}
       </div>`;
 
     const home = `<div class="settings-home" ${settingsCategory ? 'hidden' : ''}>${cards}</div>`;
-    const allPanels = panelBlock('identidade', identidade) + panelBlock('estrutura', estrutura) + panelBlock('navegacao', navegacao) + panelBlock('contato', contato);
+    const allPanels = panelBlock('identidade', identidade) + panelBlock('estrutura', estrutura);
 
     return `<div class="settings-layout">${home}${allPanels}<p id="settingsMessage" class="form-message" role="alert" aria-live="polite"></p></div>`;
   }
@@ -1084,32 +1038,54 @@
   function buildSpecialItems(page, scan, config) {
     const items = [];
     if (page === 'index.html') {
-      // Logo do cabeçalho: função existente (config.headerLogo) reorganizada aqui.
-      // Não duplica: a edição foi removida de Configurações Gerais.
+      // Cabeçalho (conteúdo visível do site) - reaproveita chaves existentes.
+      const headerSection = 'Cabeçalho do site';
       const headerLogo = text(config.headerLogo).trim();
       const fallbackLogo = text(config.logo).trim();
       items.push({
-        kind: 'images',
-        key: 'config:headerLogo',
-        keys: [],
-        configKey: 'headerLogo',
-        configKind: 'configImage',
-        label: 'Logo do cabeçalho',
-        name: 'Logo exibida no topo do site',
-        type: 'Identidade visual',
-        current: headerLogo || fallbackLogo,
-        defaultValue: fallbackLogo,
-        original: fallbackLogo,
-        alt: text(config.name || 'Igor Auto Elétrica').trim(),
-        hasOverride: !!headerLogo,
-        page,
-        pageLabel: pageLabel(page),
-        sectionId: 'global-header-logo',
-        section: 'Logo do cabeçalho',
-        order: -2000,
-        element: 'config',
-        global: true,
-        hint: 'Altera somente a logo do cabeçalho. Se remover, o cabeçalho volta a usar a logo principal das Configurações Gerais.'
+        kind: 'images', key: 'config:headerLogo', keys: [], configKey: 'headerLogo', configKind: 'configImage',
+        label: 'Logo do cabeçalho', name: 'Logo exibida no topo do site', type: 'Imagem',
+        current: headerLogo || fallbackLogo, defaultValue: fallbackLogo, original: fallbackLogo,
+        alt: text(config.name || 'Igor Auto Elétrica').trim(), hasOverride: !!headerLogo,
+        page, pageLabel: pageLabel(page), sectionId: 'global-header', section: headerSection, order: -2000,
+        element: 'config', global: true, hint: 'Altera somente a logo do cabeçalho. Se remover, usa a logo principal (Configurações Gerais > Identidade Visual).'
+      });
+      items.push(makeConfigTextItem(config, { page, sectionId: 'global-header', section: headerSection, order: -1990, label: 'Nome da empresa', configKey: 'name', fallback: scan.defaults.name, type: 'Texto', global: true, required: true, hint: 'Nome exibido no cabeçalho e no site.' }));
+      items.push(makeConfigTextItem(config, { page, sectionId: 'global-header', section: headerSection, order: -1980, label: 'Descrição / subtítulo', configKey: 'nameSubtitle', fallback: scan.defaults.nameSubtitle, type: 'Texto', global: true, hint: 'Linha abaixo do nome da marca no cabeçalho.' }));
+      items.push(makeConfigTextItem(config, { page, sectionId: 'global-header', section: headerSection, order: -1970, label: 'Texto do botão do topo', configKey: 'headerButtonText', fallback: 'Fale conosco', type: 'Botão', global: true, hint: 'Texto do botão principal do cabeçalho.' }));
+      items.push(makeConfigTextItem(config, { page, sectionId: 'global-header', section: headerSection, order: -1960, label: 'Link do botão do topo', configKey: 'headerButtonLink', fallback: 'contato.html', type: 'Link', global: true, hint: 'Destino do botão do cabeçalho (página, âncora, WhatsApp ou URL).' }));
+
+      const nav = navigationSource(config, scan);
+      const navConfigured = asArray(config.navigation).length > 0 || asArray(config.navLinks).length > 0;
+      nav.forEach((navItem, index) => {
+        const navLabel = navItem.label || ('Link ' + (index + 1));
+        items.push({
+          kind: 'texts', key: 'nav:' + index, keys: [], id: 'nav-' + index, configKind: 'navigation',
+          navIndex: index, name: navLabel, label: 'Item do menu · ' + navLabel,
+          type: 'Menu', current: navLabel, defaultValue: navLabel, hasOverride: navConfigured,
+          page, pageLabel: pageLabel(page), sectionId: 'global-header', section: headerSection,
+          order: -1950 + index, element: 'nav', global: true, required: true,
+          hint: 'Destino atual: ' + (navItem.href || 'não definido') + ' · altere o texto do item aqui; estrutura/ordem completa em Configurações se necessário.'
+        });
+      });
+
+      // Contato e rodapé (conteúdo exibido no site)
+      const contactSection = 'Contato e rodapé';
+      const contactFields = [
+        { configKey: 'phone', label: 'WhatsApp', fallback: scan.defaults.contact.phone || '' },
+        { configKey: 'email', label: 'E-mail', fallback: scan.defaults.contact.email || '' },
+        { configKey: 'insta', label: 'Instagram', fallback: scan.defaults.insta || '' },
+        { configKey: 'hours', label: 'Horário de atendimento', fallback: scan.defaults.contact.hours || '' },
+        { configKey: 'addressBrief', label: 'Localização curta', fallback: scan.defaults.contact.addressBrief || '' },
+        { configKey: 'address', label: 'Endereço completo', fallback: scan.defaults.contact.address || '' },
+        { configKey: 'footer', label: 'Texto do rodapé', fallback: scan.defaults.footer || '', aliases: ['footerText'] }
+      ];
+      contactFields.forEach((field, index) => {
+        items.push(makeConfigTextItem(config, {
+          page, sectionId: 'global-contact', section: contactSection, order: 100000 + index,
+          label: field.label, configKey: field.configKey, aliases: field.aliases || [], fallback: field.fallback,
+          type: 'Contato/rodapé', global: true, hint: 'Conteúdo exibido no site (global).'
+        }));
       });
     }
     return items;
@@ -1318,6 +1294,79 @@
     </div>`;
   }
 
+  function mountCmsNavigationEditor(host) {
+    const section = collectContentSections(siteContentItems).find(item => item.id === siteContentSection);
+    if (!section || section.id !== 'global-header') return;
+    const groups = host.querySelector('.cms-field-groups');
+    if (!groups || groups.querySelector('[data-cms-nav-editor]')) return;
+    const wrap = document.createElement('section');
+    wrap.className = 'cms-field-group';
+    wrap.dataset.cmsGroup = 'nav';
+    wrap.dataset.cmsNavEditor = '1';
+    wrap.innerHTML = `
+      <div class="cms-group-head"><h4>Links do menu (estrutura completa)</h4><span>menu</span></div>
+      <div class="cms-field">
+        <div class="cms-field-head"><div class="cms-field-heading"><span class="cms-field-type">Navegação</span><h4>Menu do cabeçalho</h4><p>Edite texto, destino, ordem e visibilidade. Salva o menu real do site.</p></div></div>
+        <div id="cmsNavigationRows" class="nav-rows"></div>
+        <div class="cms-field-actions" style="justify-content:flex-start"><button type="button" class="btn btn-secondary btn-sm" id="cmsNavigationAdd"><i data-lucide="plus" aria-hidden="true"></i>Adicionar link</button><button type="button" class="btn btn-primary btn-sm" id="cmsNavigationSave"><i data-lucide="save" aria-hidden="true"></i><span>Salvar menu</span></button></div>
+        <p class="form-message" data-nav-status role="status" aria-live="polite"></p>
+      </div>`;
+    groups.appendChild(wrap);
+
+    const scan = siteContentScanCache.get('index.html');
+    const nav = navigationSource(siteContentConfig, scan);
+    renderNavigationRows(nav);
+    // renderNavigationRows targets #navigationRows; also support our id
+    const cmsRows = wrap.querySelector('#cmsNavigationRows');
+    const settingsRows = wrap.querySelector('#navigationRows');
+    if (cmsRows && !settingsRows) cmsRows.id = 'navigationRows';
+    // re-render into correct container
+    const container = wrap.querySelector('#navigationRows');
+    if (container) {
+      container.innerHTML = nav.map((item, index) => `<div class="nav-row" data-nav-index="${index}">
+        <div class="field"><label>Texto do link</label><input name="navLabel" required value="${escapeHtml(item.label || '')}" placeholder="Ex.: Serviços"></div>
+        <div class="field"><label>Endereço</label><input name="navHref" required value="${escapeHtml(item.href || '')}" placeholder="servicos.html"></div>
+        <div class="field"><label>Ordem</label><input name="navOrder" type="number" min="1" step="1" value="${numberOr(item.order, index + 1)}"></div>
+        <button type="button" class="btn btn-danger-soft btn-sm nav-row-remove">Excluir</button>
+        <div class="nav-options"><label class="checkbox"><input name="navVisible" type="checkbox"${item.visible === false ? '' : ' checked'}><span>Visível</span></label><label class="checkbox"><input name="navTarget" type="checkbox"${item.target === '_blank' || item.target === true ? ' checked' : ''}><span>Abrir em nova aba</span></label></div>
+        <input name="navId" type="hidden" value="${escapeHtml(item.id || randomId())}">
+      </div>`).join('');
+      container.querySelectorAll('.nav-row-remove').forEach(button => button.addEventListener('click', () => button.closest('.nav-row')?.remove()));
+    }
+
+    wrap.querySelector('#cmsNavigationAdd')?.addEventListener('click', () => {
+      const container = wrap.querySelector('#navigationRows');
+      const rows = [...(container?.querySelectorAll('.nav-row') || [])];
+      const row = document.createElement('div');
+      row.className = 'nav-row';
+      row.innerHTML = `<div class="field"><label>Texto do link</label><input name="navLabel" required value="" placeholder="Ex.: Serviços"></div><div class="field"><label>Endereço</label><input name="navHref" required value="" placeholder="servicos.html"></div><div class="field"><label>Ordem</label><input name="navOrder" type="number" min="1" step="1" value="${rows.length + 1}"></div><button type="button" class="btn btn-danger-soft btn-sm nav-row-remove">Excluir</button><div class="nav-options"><label class="checkbox"><input name="navVisible" type="checkbox" checked><span>Visível</span></label><label class="checkbox"><input name="navTarget" type="checkbox"><span>Abrir em nova aba</span></label></div><input name="navId" type="hidden" value="${randomId()}">`;
+      row.querySelector('.nav-row-remove')?.addEventListener('click', () => row.remove());
+      container?.appendChild(row);
+      renderIcons();
+    });
+
+    wrap.querySelector('#cmsNavigationSave')?.addEventListener('click', async () => {
+      const status = wrap.querySelector('[data-nav-status]');
+      const button = wrap.querySelector('#cmsNavigationSave');
+      const fakeForm = { querySelectorAll: (sel) => wrap.querySelectorAll(sel), querySelector: (sel) => wrap.querySelector(sel) };
+      if (status) { status.textContent = ''; status.className = 'form-message'; }
+      try {
+        if (button) { button.disabled = true; button.querySelector('span').textContent = 'Salvando…'; }
+        const navigation = collectNavigation(fakeForm);
+        navigation.forEach(item => validateLink(item.href, 'Link da navegação'));
+        await persistConfig(config => { config.navigation = navigation; });
+        siteContentConfig = clone(currentConfig);
+        if (status) { status.textContent = 'Menu salvo e confirmado no Supabase.'; status.classList.add('is-success'); }
+        notify('Menu salvo e confirmado no Supabase.');
+      } catch (error) {
+        if (status) { status.textContent = errorMessage(error); status.classList.add('is-error'); }
+        notify(errorMessage(error), 'error');
+      } finally {
+        if (button) { button.disabled = false; button.querySelector('span').textContent = 'Salvar menu'; }
+      }
+    });
+  }
+
   function paintSiteContent() {
     const host = $('adminContent'); if (!host) return;
     if (!SITE_PAGES.some(item => item.page === siteContentPage)) siteContentPage = 'index.html';
@@ -1340,7 +1389,7 @@
     host.querySelectorAll('img[src^="blob:"]').forEach(image => { try { URL.revokeObjectURL(image.src); } catch { /* prévia já liberada */ } });
     host.innerHTML = `<section class="page-section content-manager" data-cms-studio>
       <div class="page-header cms-page-header"><div><p class="eyebrow">Conteúdo do site</p><h2>CONTEÚDO DO SITE</h2><p>Escolha a página, depois a seção. Edite textos e imagens com prévia e salvamento confirmado no Supabase.</p></div></div>
-      <div class="cms-global-note" style="margin-top:0;margin-bottom:14px"><i data-lucide="info" aria-hidden="true"></i><span><strong>Organização:</strong> logo do cabeçalho fica aqui (Página inicial). Nome da empresa, logo principal, favicon, cores, menu/navegação, contato e rodapé ficam em <button type="button" class="btn btn-ghost btn-sm" data-goto="settings" style="margin-left:6px;vertical-align:middle">Configurações Gerais</button></span></div>
+      <div class="cms-global-note" style="margin-top:0;margin-bottom:14px"><i data-lucide="info" aria-hidden="true"></i><span><strong>Organização:</strong> elementos exibidos no site (cabeçalho, menu, contato, textos e mídias) ficam aqui. Identidade visual global (logo principal, favicon, cores, estrutura) fica em <button type="button" class="btn btn-ghost btn-sm" data-goto="settings" style="margin-left:6px;vertical-align:middle">Configurações Gerais</button></span></div>
       <div class="cms-global-note" style="margin-top:0;margin-bottom:14px"><i data-lucide="info" aria-hidden="true"></i><span><strong>Organização:</strong> logo do cabeçalho fica aqui (Página inicial). Nome da empresa, logo principal, favicon, cores, menu/navegação, contato e rodapé ficam em <button type="button" class="btn btn-ghost btn-sm" data-goto="settings" style="margin-left:6px;vertical-align:middle">Configurações Gerais</button></span></div>
       ${pagePickerHtml()}
       ${siteContentLoading && scan ? '<p class="cms-updating"><i data-lucide="loader-circle" aria-hidden="true"></i>Atualizando dados…</p>' : ''}
@@ -1348,6 +1397,7 @@
     </section>`;
     wireCmsUploads(host);
     bindSiteContentEvents(host);
+    mountCmsNavigationEditor(host);
     applyCmsFilter(host);
     renderIcons();
     hydrateImageMetadata(host);
@@ -1867,36 +1917,49 @@
     if (!form.checkValidity()) { form.reportValidity(); rootMessage(form, 'Confira os campos obrigatórios.', 'error'); return; }
     setSaving(form, true); rootMessage(form, 'Salvando no Supabase…');
     try {
-      const navigation = collectNavigation(form);
-      navigation.forEach(item => validateLink(item.href, 'Link da navegação'));
-      const headerButtonLink = formValue(form, 'headerButtonLink'); validateLink(headerButtonLink, 'Link do botão');
-      const addressMap = formValue(form, 'addressMap');
-      const phone = formValue(form, 'phone').replace(/\D/g, '');
-      const blue = formValue(form, 'blue') || '#0b2035';
-      const yellow = formValue(form, 'yellow') || '#f2a51a';
+      const has = name => !!form.querySelector(`[name="${name}"]`);
+      const updates = {};
+
+      if (has('name')) updates.name = formValue(form, 'name') || 'Igor Auto Elétrica';
+      if (has('nameSubtitle')) updates.nameSubtitle = formValue(form, 'nameSubtitle') || 'Elétrica Automotiva';
+      if (has('logo') || has('logoFile')) updates.logo = await readImageValue(form, 'logoFile', 'logo', 'logo');
+      // headerLogo é editado em Conteúdo do Site (não duplicar).
+      if (has('favicon') || has('faviconFile')) updates.favicon = await readImageValue(form, 'faviconFile', 'favicon', 'favicon');
+
+      if (has('blue')) updates.blue = formValue(form, 'blue') || '#0b2035';
+      if (has('yellow')) updates.yellow = formValue(form, 'yellow') || '#f2a51a';
+      if (has('blue') || has('yellow')) {
+        updates.customTheme = { ...asObject(currentConfig.customTheme), primary: updates.blue || normalizeColor(currentConfig.blue, '#0b2035'), accent: updates.yellow || normalizeColor(currentConfig.yellow, '#f2a51a') };
+      }
+
       const sectionState = {};
-      SECTION_DEFINITIONS.forEach(section => { sectionState[section.key] = formChecked(form, 'section_' + section.key); });
+      let hasSections = false;
+      SECTION_DEFINITIONS.forEach(section => { const name = 'section_' + section.key; if (has(name)) { hasSections = true; sectionState[section.key] = formChecked(form, name); } });
+      if (hasSections) updates.sections = { ...asObject(currentConfig.sections), ...sectionState };
 
-      const logo = await readImageValue(form, 'logoFile', 'logo', 'logo');
-      // headerLogo é editado exclusivamente em Conteúdo do Site > Logo do Cabeçalho (sem duplicar).
-      const headerLogo = text(currentConfig?.headerLogo || '').trim();
-      const favicon = await readImageValue(form, 'faviconFile', 'favicon', 'favicon');
-      const footer = formValue(form, 'footer');
-      const address = formValue(form, 'address');
-      const hours = formValue(form, 'hours');
-      const name = formValue(form, 'name') || 'Igor Auto Elétrica';
-      const nameSubtitle = formValue(form, 'nameSubtitle') || 'Elétrica Automotiva';
+      if (has('headerButtonText') || has('headerButtonLink') || has('headerButtonVisible')) {
+        const headerButtonLink = formValue(form, 'headerButtonLink'); validateLink(headerButtonLink, 'Link do botão');
+        updates.headerButtonText = formValue(form, 'headerButtonText');
+        updates.headerButtonLink = headerButtonLink;
+        updates.headerButtonVisible = formChecked(form, 'headerButtonVisible');
+      }
 
-      await persistConfig(config => {
-        Object.assign(config, {
-          name, nameSubtitle, logo, headerLogo, favicon, blue, yellow, phone, email: formValue(form, 'email'), insta: formValue(form, 'insta'),
-          addressBrief: formValue(form, 'addressBrief'), address, addressMap, mapQuery: addressMap || address,
-          hours, contactHours: hours, footer, footerText: footer, navigation,
-          headerButtonText: formValue(form, 'headerButtonText'), headerButtonLink, headerButtonVisible: formChecked(form, 'headerButtonVisible'),
-          sections: { ...asObject(config.sections), ...sectionState },
-          customTheme: { ...asObject(config.customTheme), primary: blue, accent: yellow }
-        });
-      });
+      if (form.querySelector('.nav-row') || has('navLabel')) {
+        const navigation = collectNavigation(form);
+        navigation.forEach(item => validateLink(item.href, 'Link da navegação'));
+        updates.navigation = navigation;
+      }
+
+      if (has('phone')) updates.phone = formValue(form, 'phone').replace(/\D/g, '');
+      if (has('email')) updates.email = formValue(form, 'email');
+      if (has('insta')) updates.insta = formValue(form, 'insta');
+      if (has('addressBrief')) updates.addressBrief = formValue(form, 'addressBrief');
+      if (has('address')) { updates.address = formValue(form, 'address'); updates.mapQuery = formValue(form, 'addressMap') || updates.address; }
+      if (has('addressMap')) { updates.addressMap = formValue(form, 'addressMap'); if (!updates.mapQuery) updates.mapQuery = updates.addressMap || updates.address || text(currentConfig.address); }
+      if (has('hours')) { updates.hours = formValue(form, 'hours'); updates.contactHours = updates.hours; }
+      if (has('footer')) { updates.footer = formValue(form, 'footer'); updates.footerText = updates.footer; }
+
+      await persistConfig(config => { Object.assign(config, updates); });
       rootMessage(form, 'Configurações salvas.', 'success'); notify('Configurações salvas no Supabase. O site público usará o conteúdo atualizado.');
       renderSection('settings');
     } catch (error) { rootMessage(form, errorMessage(error), 'error'); notify(errorMessage(error), 'error'); }
