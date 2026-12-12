@@ -683,109 +683,128 @@
     return renderUploadField({ fileName: name + 'File', hiddenName: name, label, value, previewValue: options.previewValue ?? value, kind, hint: options.hint, logo: options.logo });
   }
 
-  let settingsCategory = 'identidade';
+  let settingsCategory = '';
 
   function renderSettings() {
     const current = currentConfig || {};
     const sectionState = asObject(current.sections);
     const categories = [
-      { id: 'identidade', icon: 'palette', title: 'Identidade visual', desc: 'Nome, logos, favicon e cores do site.' },
-      { id: 'estrutura', icon: 'layout-template', title: 'Estrutura do site', desc: 'Seções exibidas na página inicial.' },
-      { id: 'navegacao', icon: 'navigation', title: 'Cabeçalho e navegação', desc: 'Menu, botão do cabeçalho e links.' },
-      { id: 'contato', icon: 'phone', title: 'Contato e localização', desc: 'WhatsApp, e-mail, endereço, horários e rodapé.' }
+      { id: 'identidade', icon: 'palette', title: 'Identidade visual', desc: 'Nome, logos, favicon e cores.', count: '4 blocos' },
+      { id: 'estrutura', icon: 'layout-template', title: 'Estrutura do site', desc: 'Seções exibidas na página inicial.', count: '1 bloco' },
+      { id: 'navegacao', icon: 'navigation', title: 'Cabeçalho e navegação', desc: 'Botão do topo e links do menu.', count: '2 blocos' },
+      { id: 'contato', icon: 'phone', title: 'Contato e localização', desc: 'WhatsApp, e-mail, endereço e rodapé.', count: '1 bloco' }
     ];
-    if (!categories.some(c => c.id === settingsCategory)) settingsCategory = 'identidade';
+    const active = categories.find(c => c.id === settingsCategory);
 
-    const cards = categories.map(c => `
-      <button type="button" class="settings-cat-card${settingsCategory === c.id ? ' is-active' : ''}" data-settings-cat="${c.id}">
-        <span class="settings-cat-icon"><i data-lucide="${c.icon}" aria-hidden="true"></i></span>
-        <span class="settings-cat-copy"><strong>${escapeHtml(c.title)}</strong><small>${escapeHtml(c.desc)}</small></span>
-      </button>`).join('');
-
-    const navRows = asArray(current.navigation).length ? asArray(current.navigation) : asArray(current.navLinks);
-
-    return `<div class="settings-layout">
-      <div class="settings-cats" aria-label="Categorias de configurações">${cards}</div>
-      <p class="field-hint" style="margin:-4px 0 14px">A logo do cabeçalho é editada em <button type="button" class="btn btn-ghost btn-sm" data-goto="siteContent" style="vertical-align:middle">Conteúdo do Site &gt; Logo do Cabeçalho</button> para evitar duplicação.</p>
-
-      <div class="settings-panel" data-settings-panel="identidade"${settingsCategory === 'identidade' ? '' : ' hidden'}>
-        <div class="form-section settings-block">
-          <div class="settings-block-head"><p class="eyebrow">Identidade visual</p><h3>Marca</h3><p>Informações principais da marca exibidas no site.</p></div>
-          <div class="field-row">
-            <div class="field"><label for="setName">Nome da empresa</label><input id="setName" name="name" value="${escapeHtml(current.name || 'Igor Auto Elétrica')}" required></div>
-            <div class="field"><label for="setNameSubtitle">Subtítulo / especialidade</label><input id="setNameSubtitle" name="nameSubtitle" value="${escapeHtml(current.nameSubtitle || 'Elétrica Automotiva')}" placeholder="Elétrica Automotiva"></div>
-          </div>
-        </div>
-
-        <div class="form-section settings-block">
-          <div class="settings-block-head"><p class="eyebrow">Identidade visual</p><h3>Logos</h3><p>Logo principal usada pelo site. A logo do cabeçalho tem ajuste próprio em Conteúdo do Site.</p></div>
-          ${renderUploadForSettings('logo', 'Logo principal (oficial)', text(current.logo), 'logo', { logo: true, hint: 'PNG, JPG, WebP, GIF ou AVIF · até 25 MB. Prefira imagem nítida.' })}
-          <div class="field-hint" style="margin-top:8px">Versões adicionais: caso precise de outra versão (ex.: sem fundo), use o upload da logo principal com o arquivo desejado ou adicione a versão pelo fluxo de imagens do site; o sistema mantém a URL salva no Supabase.</div>
-        </div>
-
-        <div class="form-section settings-block">
-          <div class="settings-block-head"><p class="eyebrow">Identidade visual</p><h3>Favicon</h3><p>Ícone da aba do navegador.</p></div>
-          ${renderUploadForSettings('favicon', 'Favicon', text(current.favicon), 'favicon', { logo: true, hint: 'Recomendado: PNG quadrado (32x32 ou 512x512). Também aceita JPG/WebP/GIF/AVIF.' })}
-        </div>
-
-        <div class="form-section settings-block">
-          <div class="settings-block-head"><p class="eyebrow">Identidade visual</p><h3>Cores do site</h3><p>Cores principais usadas na identidade. O seletor mostra a cor atual e permite ajustar.</p></div>
-          <div class="field-row">
-            <div class="field"><label for="setBlue">Cor principal</label><input id="setBlue" name="blue" type="color" value="${normalizeColor(current.blue || current.customTheme?.primary, '#0b2035')}"><small class="field-hint">Usada em áreas escuras/estruturais.</small></div>
-            <div class="field"><label for="setYellow">Cor de destaque</label><input id="setYellow" name="yellow" type="color" value="${normalizeColor(current.yellow || current.customTheme?.accent, '#f2a51a')}"><small class="field-hint">Usada em destaques e botões.</small></div>
-          </div>
-        </div>
-
-        <div class="form-section settings-block">
-          <div class="settings-block-head"><p class="eyebrow">Identidade visual</p><h3>Tipografia</h3><p>A tipografia atual do site é definida pelo design padrão (Manrope/Instrument Serif no tema público). Não há campo de fonte salvo no config atual para evitar configuração quebrada.</p></div>
-          <p class="field-hint">Se você quiser, posso cadastrar um controle real de tipografia no config em uma etapa separada, mantendo o padrão atual como fallback.</p>
-        </div>
+    const cards = `<div class="cms-stage-heading"><div><p class="cms-step">Categorias</p><h3>Escolha uma categoria</h3><p>Abra apenas a área que deseja configurar.</p></div></div>
+      <div class="cms-section-grid settings-cat-grid">
+        ${categories.map(c => `
+          <button type="button" class="cms-section-card settings-cat-card2" data-settings-cat="${c.id}">
+            <span class="cms-section-icon"><i data-lucide="${c.icon}" aria-hidden="true"></i></span>
+            <span class="cms-section-copy"><strong>${escapeHtml(c.title)}</strong><small>${escapeHtml(c.desc)}</small></span>
+            <span class="cms-section-open">Abrir <i data-lucide="chevron-right" aria-hidden="true"></i></span>
+          </button>`).join('')}
       </div>
+      <p class="cms-global-note"><i data-lucide="info" aria-hidden="true"></i><span>A logo do cabeçalho é editada em <button type="button" class="btn btn-ghost btn-sm" data-goto="siteContent" style="margin-left:6px;vertical-align:middle">Conteúdo do Site &gt; Logo do cabeçalho</button> para evitar duplicação.</span></p>`;
 
-      <div class="settings-panel" data-settings-panel="estrutura"${settingsCategory === 'estrutura' ? '' : ' hidden'}>
-        <div class="form-section settings-block">
-          <div class="settings-block-head"><p class="eyebrow">Estrutura do site</p><h3>Seções da página inicial</h3><p>Escolha quais seções reais aparecem na página inicial. O conteúdo permanece salvo.</p></div>
-          <div class="settings-check-grid">
-            ${SECTION_DEFINITIONS.map(section => checkbox('section_' + section.key, section.label, sectionState[section.key] !== false)).join('')}
+    const workspaceHead = (title, desc) => `
+      <div class="cms-breadcrumb"><button type="button" class="cms-back" data-settings-back><i data-lucide="arrow-left" aria-hidden="true"></i>Configurações Gerais</button><span aria-hidden="true">/</span><strong>${escapeHtml(title)}</strong></div>
+      <div class="cms-workspace-head"><div><p class="cms-step">Categoria</p><h3>${escapeHtml(title)}</h3><p>${escapeHtml(desc)}</p></div></div>`;
+
+    const identidade = `
+      ${workspaceHead('Identidade visual', 'Nome, logos, favicon e cores usadas pelo site.')}
+      <div class="cms-field-groups">
+        <section class="cms-field-group"><div class="cms-group-head"><h4>Marca</h4><span>2 campos</span></div>
+          <div class="cms-field"><div class="cms-field-head"><div class="cms-field-heading"><span class="cms-field-type">Identidade</span><h4>Nome da empresa</h4></div></div>
+            <div class="field-row">
+              <div class="field"><label for="setName">Nome da empresa</label><input id="setName" name="name" value="${escapeHtml(current.name || 'Igor Auto Elétrica')}" required></div>
+              <div class="field"><label for="setNameSubtitle">Subtítulo / especialidade</label><input id="setNameSubtitle" name="nameSubtitle" value="${escapeHtml(current.nameSubtitle || 'Elétrica Automotiva')}" placeholder="Elétrica Automotiva"></div>
+            </div>
           </div>
-        </div>
-      </div>
-
-      <div class="settings-panel" data-settings-panel="navegacao"${settingsCategory === 'navegacao' ? '' : ' hidden'}>
-        <div class="form-section settings-block">
-          <div class="settings-block-head"><p class="eyebrow">Cabeçalho e navegação</p><h3>Botão do cabeçalho</h3><p>Texto e destino do botão principal do topo.</p></div>
-          <div class="field-row">
-            <div class="field"><label for="setHeaderButtonText">Texto do botão</label><input id="setHeaderButtonText" name="headerButtonText" value="${escapeHtml(current.headerButtonText || 'Fale conosco')}" placeholder="Fale conosco"></div>
-            <div class="field"><label for="setHeaderButtonLink">Link do botão</label><input id="setHeaderButtonLink" name="headerButtonLink" value="${escapeHtml(current.headerButtonLink || 'contato.html')}" placeholder="contato.html"></div>
+        </section>
+        <section class="cms-field-group"><div class="cms-group-head"><h4>Logos</h4><span>1 campo</span></div>
+          <div class="cms-field"><div class="cms-field-head"><div class="cms-field-heading"><span class="cms-field-type">Logo</span><h4>Logo principal (oficial)</h4><p>Usada como base do site. A logo do cabeçalho tem ajuste próprio no Conteúdo do Site.</p></div></div>
+            ${renderUploadForSettings('logo', 'Selecionar logo principal', text(current.logo), 'logo', { logo: true, hint: 'PNG, JPG, WebP, GIF ou AVIF · até 25 MB. Prefira imagem nítida.' })}
           </div>
-          ${checkbox('headerButtonVisible', 'Mostrar botão no cabeçalho', current.headerButtonVisible !== false)}
-        </div>
-
-        <div class="form-section settings-block">
-          <div class="settings-block-head"><p class="eyebrow">Cabeçalho e navegação</p><h3>Links do menu</h3><p>Edite texto, destino, ordem e visibilidade. O salvamento preserva a configuração existente.</p></div>
-          <div class="field"><div id="navigationRows" class="nav-rows"></div></div>
-          <button id="navigationAdd" class="btn btn-secondary btn-sm" type="button"><i data-lucide="plus" aria-hidden="true"></i>Adicionar link</button>
-        </div>
-      </div>
-
-      <div class="settings-panel" data-settings-panel="contato"${settingsCategory === 'contato' ? '' : ' hidden'}>
-        <div class="form-section settings-block">
-          <div class="settings-block-head"><p class="eyebrow">Contato e localização</p><h3>Informações principais</h3><p>Dados usados no site público, botões de contato e rodapé.</p></div>
-          <div class="field-row">
-            <div class="field"><label for="setPhone">WhatsApp (DDD + número)</label><input id="setPhone" name="phone" type="tel" inputmode="tel" value="${escapeHtml(current.phone || '')}" placeholder="5584981303652"></div>
-            <div class="field"><label for="setEmail">E-mail</label><input id="setEmail" name="email" type="email" value="${escapeHtml(current.email || '')}" placeholder="contato@empresa.com.br"></div>
-            <div class="field"><label for="setInsta">Instagram (@usuário)</label><input id="setInsta" name="insta" value="${escapeHtml(current.insta || '')}" placeholder="@igor_auto.eletrica"></div>
-            <div class="field"><label for="setHours">Horários</label><input id="setHours" name="hours" value="${escapeHtml(current.hours || current.contactHours || '')}" placeholder="Segunda a sexta…"></div>
-            <div class="field"><label for="setAddressBrief">Localização curta</label><input id="setAddressBrief" name="addressBrief" value="${escapeHtml(current.addressBrief || '')}"></div>
-            <div class="field"><label for="setAddressMap">Busca do mapa</label><input id="setAddressMap" name="addressMap" value="${escapeHtml(current.addressMap || current.mapQuery || '')}"></div>
+        </section>
+        <section class="cms-field-group"><div class="cms-group-head"><h4>Favicon</h4><span>1 campo</span></div>
+          <div class="cms-field"><div class="cms-field-head"><div class="cms-field-heading"><span class="cms-field-type">Ícone</span><h4>Favicon</h4><p>Ícone exibido na aba do navegador.</p></div></div>
+            ${renderUploadForSettings('favicon', 'Selecionar favicon', text(current.favicon), 'favicon', { logo: true, hint: 'Recomendado: PNG quadrado (32x32 ou 512x512). Aceita JPG/WebP/GIF/AVIF.' })}
           </div>
-          <div class="field"><label for="setAddress">Endereço</label><textarea id="setAddress" name="address" rows="2">${escapeHtml(current.address || '')}</textarea></div>
-          <div class="field"><label for="setFooter">Texto do rodapé</label><textarea id="setFooter" name="footer" rows="2">${escapeHtml(current.footer || current.footerText || '')}</textarea></div>
-        </div>
-      </div>
+        </section>
+        <section class="cms-field-group"><div class="cms-group-head"><h4>Cores</h4><span>2 campos</span></div>
+          <div class="cms-field"><div class="cms-field-head"><div class="cms-field-heading"><span class="cms-field-type">Cores do site</span><h4>Paleta principal</h4><p>Selecione a cor atual e ajuste visualmente.</p></div></div>
+            <div class="field-row">
+              <div class="field"><label for="setBlue">Cor principal</label><input id="setBlue" name="blue" type="color" value="${normalizeColor(current.blue || current.customTheme?.primary, '#0b2035')}"><small class="field-hint">Usada em áreas estruturais/escuras.</small></div>
+              <div class="field"><label for="setYellow">Cor de destaque</label><input id="setYellow" name="yellow" type="color" value="${normalizeColor(current.yellow || current.customTheme?.accent, '#f2a51a')}"><small class="field-hint">Usada em destaques e botões.</small></div>
+            </div>
+          </div>
+        </section>
+        <section class="cms-field-group"><div class="cms-group-head"><h4>Tipografia</h4><span>informação</span></div>
+          <div class="cms-field"><div class="cms-field-head"><div class="cms-field-heading"><span class="cms-field-type">Tipografia</span><h4>Fontes do site</h4><p>O tema público usa a tipografia padrão do projeto (Manrope / Instrument Serif). Não há campo de fonte salvo no config atual, para evitar configuração quebrada.</p></div></div></div>
+        </section>
+      </div>`;
 
-      <p id="settingsMessage" class="form-message" role="alert" aria-live="polite"></p>
-    </div>`;
+    const estrutura = `
+      ${workspaceHead('Estrutura do site', 'Controle quais seções aparecem na página inicial.')}
+      <div class="cms-field-groups">
+        <section class="cms-field-group"><div class="cms-group-head"><h4>Seções da página inicial</h4><span>${SECTION_DEFINITIONS.length} opções</span></div>
+          <div class="cms-field"><div class="cms-field-head"><div class="cms-field-heading"><span class="cms-field-type">Visibilidade</span><h4>Exibição das seções</h4><p>Marque as seções que devem aparecer. O conteúdo salvo não é apagado.</p></div></div>
+            <div class="settings-check-grid">
+              ${SECTION_DEFINITIONS.map(section => checkbox('section_' + section.key, section.label, sectionState[section.key] !== false)).join('')}
+            </div>
+          </div>
+        </section>
+      </div>`;
+
+    const navegacao = `
+      ${workspaceHead('Cabeçalho e navegação', 'Botão do topo e links do menu.')}
+      <div class="cms-field-groups">
+        <section class="cms-field-group"><div class="cms-group-head"><h4>Botão do cabeçalho</h4><span>2 campos</span></div>
+          <div class="cms-field"><div class="cms-field-head"><div class="cms-field-heading"><span class="cms-field-type">Chamada para ação</span><h4>Botão principal</h4><p>Texto e destino do botão exibido no topo.</p></div></div>
+            <div class="field-row">
+              <div class="field"><label for="setHeaderButtonText">Texto do botão</label><input id="setHeaderButtonText" name="headerButtonText" value="${escapeHtml(current.headerButtonText || 'Fale conosco')}" placeholder="Fale conosco"></div>
+              <div class="field"><label for="setHeaderButtonLink">Link do botão</label><input id="setHeaderButtonLink" name="headerButtonLink" value="${escapeHtml(current.headerButtonLink || 'contato.html')}" placeholder="contato.html"></div>
+            </div>
+            ${checkbox('headerButtonVisible', 'Mostrar botão no cabeçalho', current.headerButtonVisible !== false)}
+          </div>
+        </section>
+        <section class="cms-field-group"><div class="cms-group-head"><h4>Links do menu</h4><span>lista</span></div>
+          <div class="cms-field"><div class="cms-field-head"><div class="cms-field-heading"><span class="cms-field-type">Navegação</span><h4>Itens do menu</h4><p>Edite texto, destino, ordem e visibilidade. O salvamento preserva a configuração existente.</p></div></div>
+            <div class="field"><div id="navigationRows" class="nav-rows"></div></div>
+            <button id="navigationAdd" class="btn btn-secondary btn-sm" type="button"><i data-lucide="plus" aria-hidden="true"></i>Adicionar link</button>
+          </div>
+        </section>
+      </div>`;
+
+    const contato = `
+      ${workspaceHead('Contato e localização', 'Dados usados no site público, botões e rodapé.')}
+      <div class="cms-field-groups">
+        <section class="cms-field-group"><div class="cms-group-head"><h4>Informações principais</h4><span>contato</span></div>
+          <div class="cms-field"><div class="cms-field-head"><div class="cms-field-heading"><span class="cms-field-type">Contato</span><h4>Canais e endereço</h4><p>Preencha os dados que aparecem no site.</p></div></div>
+            <div class="field-row">
+              <div class="field"><label for="setPhone">WhatsApp (DDD + número)</label><input id="setPhone" name="phone" type="tel" inputmode="tel" value="${escapeHtml(current.phone || '')}" placeholder="5584981303652"></div>
+              <div class="field"><label for="setEmail">E-mail</label><input id="setEmail" name="email" type="email" value="${escapeHtml(current.email || '')}" placeholder="contato@empresa.com.br"></div>
+              <div class="field"><label for="setInsta">Instagram (@usuário)</label><input id="setInsta" name="insta" value="${escapeHtml(current.insta || '')}" placeholder="@igor_auto.eletrica"></div>
+              <div class="field"><label for="setHours">Horários</label><input id="setHours" name="hours" value="${escapeHtml(current.hours || current.contactHours || '')}" placeholder="Segunda a sexta…"></div>
+              <div class="field"><label for="setAddressBrief">Localização curta</label><input id="setAddressBrief" name="addressBrief" value="${escapeHtml(current.addressBrief || '')}"></div>
+              <div class="field"><label for="setAddressMap">Busca do mapa</label><input id="setAddressMap" name="addressMap" value="${escapeHtml(current.addressMap || current.mapQuery || '')}"></div>
+            </div>
+            <div class="field" style="margin-top:14px"><label for="setAddress">Endereço</label><textarea id="setAddress" name="address" rows="2">${escapeHtml(current.address || '')}</textarea></div>
+            <div class="field" style="margin-top:14px"><label for="setFooter">Texto do rodapé</label><textarea id="setFooter" name="footer" rows="2">${escapeHtml(current.footer || current.footerText || '')}</textarea></div>
+          </div>
+        </section>
+      </div>`;
+
+    const panelBlock = (id, html) => `
+      <div class="cms-section-workspace settings-workspace" data-settings-panel-wrap="${id}" ${settingsCategory === id ? '' : 'hidden'}>
+        ${html}
+      </div>`;
+
+    const home = `<div class="settings-home" ${settingsCategory ? 'hidden' : ''}>${cards}</div>`;
+    const allPanels = panelBlock('identidade', identidade) + panelBlock('estrutura', estrutura) + panelBlock('navegacao', navegacao) + panelBlock('contato', contato);
+
+    return `<div class="settings-layout">${home}${allPanels}<p id="settingsMessage" class="form-message" role="alert" aria-live="polite"></p></div>`;
   }
 
   /* ---------------- Conteúdo do Site: página → seção → campo ---------------- */
@@ -1737,13 +1756,26 @@
     const navigation = (Array.isArray(current.navigation) ? current.navigation : Array.isArray(current.navLinks) ? current.navLinks : []).map((item, index) => ({ ...itemObject(item), order: numberOr(item.order, index + 1) })).sort((a, b) => a.order - b.order);
     renderNavigationRows(navigation);
     ['logo', 'favicon'].forEach(name => setupUpload(form, name + 'File', name, name === 'favicon' ? 'favicon' : 'logo'));
+
+    const syncSettingsView = () => {
+      const home = form.querySelector('.settings-home');
+      if (home) home.hidden = !!settingsCategory;
+      form.querySelectorAll('[data-settings-panel-wrap]').forEach(panel => {
+        panel.hidden = panel.dataset.settingsPanelWrap !== settingsCategory;
+      });
+    };
     form.querySelectorAll('[data-settings-cat]').forEach(btn => {
       btn.addEventListener('click', () => {
-        settingsCategory = btn.dataset.settingsCat || 'identidade';
-        form.querySelectorAll('[data-settings-cat]').forEach(b => b.classList.toggle('is-active', b.dataset.settingsCat === settingsCategory));
-        form.querySelectorAll('[data-settings-panel]').forEach(panel => { panel.hidden = panel.dataset.settingsPanel !== settingsCategory; });
+        settingsCategory = btn.dataset.settingsCat || '';
+        syncSettingsView();
+        renderIcons();
+        form.querySelector('.settings-workspace:not([hidden])')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
       });
     });
+    form.querySelectorAll('[data-settings-back]').forEach(btn => {
+      btn.addEventListener('click', () => { settingsCategory = ''; syncSettingsView(); renderIcons(); });
+    });
+
     form.querySelector('#navigationAdd')?.addEventListener('click', () => {
       const rows = [...form.querySelectorAll('.nav-row')];
       const container = form.querySelector('#navigationRows');
