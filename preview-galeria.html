@@ -39,7 +39,10 @@ body{background:#070d14}
 .gallery-card:hover img{transform:scale(1.025)}
 .gallery-card-caption{display:block;padding:15px 16px 17px}
 .gallery-card-caption strong{display:block;color:#fff;font-size:.91rem;font-weight:800;line-height:1.35;margin-bottom:7px}
-.gallery-card-caption p{margin:0;color:#b8c5d1;font-size:.78rem;line-height:1.65;white-space:normal;overflow-wrap:anywhere}
+.gallery-card-caption p{display:none}
+.gallery-card-caption strong{margin:0}
+.gallery-card-caption .gallery-card-meta{margin-top:8px}
+.gallery-card:focus-visible{outline:3px solid #f2a51a;outline-offset:3px}
 .gallery-card-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;color:#8293a3;font-size:.68rem}
 .gallery-card-meta span:last-child{color:#f2b544;font-weight:800}
 .gallery-empty{padding:50px 24px;border:1px dashed rgba(255,255,255,.2);border-radius:16px;text-align:center;color:#b8c4cf}
@@ -68,13 +71,13 @@ body{background:#070d14}
  .gallery-card{margin-bottom:10px;border-radius:11px}
  .gallery-card-caption{padding:11px 11px 13px}
  .gallery-card-caption strong{font-size:.79rem;margin-bottom:5px}
- .gallery-card-caption p{font-size:.7rem;line-height:1.5}
+ .gallery-card-caption p{display:none}
  .gallery-card-meta{font-size:.62rem;margin-top:9px}
  .gallery-foot{align-items:flex-start;flex-direction:column}
  .gallery-tour{margin-inline:var(--gutter);display:block}.gallery-tour a{margin-top:22px}
  .lb-prev{left:8px}.lb-next{right:8px}.lightbox-preview{padding-inline:12px}
 }
-@media(max-width:420px){.gallery-wall{columns:2 130px;column-gap:8px}.gallery-card{margin-bottom:8px}.gallery-card-caption{padding:9px 9px 11px}.gallery-card-caption strong{font-size:.74rem}.gallery-card-caption p{font-size:.67rem}.intro-bottom a{width:100%;justify-content:center}}
+@media(max-width:420px){.gallery-wall{columns:2 130px;column-gap:8px}.gallery-card{margin-bottom:8px}.gallery-card-caption{padding:9px 9px 11px}.gallery-card-caption strong{font-size:.74rem}.gallery-card-caption p{display:none}.intro-bottom a{width:100%;justify-content:center}}
 @media(prefers-reduced-motion:reduce){.gallery-card img,.gallery-card,.gallery-intro h1{transition:none;animation:none}}
 </style>
 </head>
@@ -139,7 +142,7 @@ async function loadGallery(){
   photos.forEach((photo,index)=>{
    const button=document.createElement('button');button.type='button';button.className='gallery-card';button.setAttribute('aria-label','Ampliar foto '+(index+1));
    const img=document.createElement('img');img.src=photo.url;img.alt=photo.alt;img.loading='lazy';img.decoding='async';img.width=1200;img.height=900;
-   const caption=document.createElement('span');caption.className='gallery-card-caption';const title=document.createElement('strong');title.textContent=photo.title;const description=document.createElement('p');description.textContent=photo.description||'Conheça um pouco mais do nosso trabalho e da estrutura da oficina.';const meta=document.createElement('span');meta.className='gallery-card-meta';const category=document.createElement('span');category.textContent='IGOR AUTO ELÉTRICA';const view=document.createElement('span');view.textContent='VER FOTO ↗';meta.append(category,view);caption.append(title,description,meta);button.append(img,caption);button.addEventListener('click',()=>openPhoto(index));wall.append(button);
+   const caption=document.createElement('span');caption.className='gallery-card-caption';const title=document.createElement('strong');title.textContent=photo.title;const description=document.createElement('p');description.textContent=photo.description||'';const meta=document.createElement('span');meta.className='gallery-card-meta';const category=document.createElement('span');category.textContent='IGOR AUTO ELÉTRICA';const view=document.createElement('span');view.textContent='VER FOTO ↗';meta.append(category,view);caption.append(title,description,meta);button.append(img,caption);button.addEventListener('click',()=>openPhoto(index));wall.append(button);
   });
   count.textContent=photos.length+' '+(photos.length===1?'foto publicada':'fotos publicadas');
  }catch(error){console.error('Falha ao carregar galeria:',error);count.textContent='Não foi possível carregar as fotos';empty.hidden=false;empty.querySelector('strong').textContent='Não foi possível carregar a galeria agora.'}
