@@ -32,7 +32,18 @@ body{background:#070d14}
 .gallery-head p{max-width:360px;color:var(--gallery-muted);font-size:.88rem;line-height:1.7}
 .gallery-count{display:flex;align-items:center;gap:10px;margin:0 0 20px;color:#9eacb9;font-size:.72rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
 .gallery-count:before{content:"";width:7px;height:7px;border-radius:50%;background:#f2a51a;box-shadow:0 0 0 5px rgba(242,165,26,.12)}
-.gallery-wall{columns:4 230px;column-gap:18px}
+.gallery-wall{columns:4 230px;column-gap:18px;column-fill:balance}
+.gallery-card{break-inside:avoid;page-break-inside:avoid;opacity:0;animation:gallery-card-in .55s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--card-index,0)*55ms)}
+.gallery-card img{min-height:120px}
+.gallery-card img.is-broken{min-height:180px;object-fit:contain;padding:24px;opacity:.45;background:linear-gradient(135deg,#132235,#0b121b)}
+@keyframes gallery-card-in{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.gallery-card:active{transform:scale(.985)}
+.gallery-card-caption{background:linear-gradient(180deg,rgba(16,29,43,.96),#0d1824)}
+.gallery-card-meta span:first-child{letter-spacing:.09em}
+.gallery-card-meta span:last-child{display:inline-flex;align-items:center;gap:5px}
+.gallery-card-meta span:last-child:after{content:"";width:5px;height:5px;border-radius:50%;background:#f2a51a;box-shadow:0 0 10px rgba(242,165,26,.55)}
+.gallery-count{min-height:18px}
+.gallery-empty{margin-top:20px}
 .gallery-card{display:block;width:100%;break-inside:avoid;margin:0 0 18px;overflow:hidden;border:1px solid rgba(255,255,255,.1);border-radius:15px;background:#101d2b;padding:0;cursor:zoom-in;text-align:left;color:#f4f6f8;box-shadow:0 8px 26px rgba(0,0,0,.16);transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}
 .gallery-card:hover{transform:translateY(-3px);border-color:rgba(242,165,26,.48);box-shadow:0 14px 34px rgba(0,0,0,.28)}
 .gallery-card img{display:block;width:100%;height:auto;max-height:560px;object-fit:cover;transition:transform .55s cubic-bezier(.16,1,.3,1);background:#0b1724}
@@ -72,13 +83,17 @@ body{background:#070d14}
 @keyframes lb-image-in{from{opacity:0;transform:scale(1.025)}to{opacity:1;transform:scale(1)}}
 @keyframes lb-info-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @keyframes lb-edge-flow{0%{background-position:0% 0%}100%{background-position:220% 220%}}
+@media(max-width:1100px){.gallery-wall{columns:3 210px;column-gap:15px}}
 @media(max-width:760px){
+ .gallery-main{padding:54px 18px 52px}
  .gallery-intro{min-height:560px;min-height:72svh;padding-bottom:54px}
  .gallery-intro:after{background:linear-gradient(0deg,#070d14 0%,rgba(4,12,20,.65) 58%,rgba(4,12,20,.18))}
  .gallery-intro h1{font-size:clamp(3.2rem,16vw,5.8rem)}
  .gallery-head{display:block}.gallery-head p{margin-top:16px}
- .gallery-wall{columns:2 145px;column-gap:10px}
- .gallery-card{margin-bottom:10px;border-radius:11px}
+ .gallery-wall{columns:2 145px;column-gap:12px}
+ .gallery-card{margin-bottom:12px;border-radius:12px}
+ .gallery-card img{max-height:420px;min-height:90px}
+ .gallery-card:hover{transform:none}
  .gallery-card-caption{padding:11px 11px 13px}
  .gallery-card-caption strong{font-size:.79rem;margin-bottom:5px}
  .gallery-card-caption p{display:none}
@@ -87,7 +102,8 @@ body{background:#070d14}
  .gallery-tour{margin-inline:var(--gutter);display:block}.gallery-tour a{margin-top:22px}
  .lb-prev{left:5px}.lb-next{right:5px}.lightbox-preview{padding:10px}.lb-dialog{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;width:min(560px,calc(100vw - 20px));height:min(88dvh,780px);min-height:300px;border-radius:15px}.lb-dialog img{height:100%;min-height:0}.lb-caption{max-height:clamp(125px,27dvh,190px);padding:17px 19px 20px;border-left:0;border-top:1px solid rgba(255,255,255,.1)}.lb-caption:before{margin-bottom:12px}.lb-caption strong{font-size:1rem;margin-bottom:8px}
 }
-@media(max-width:420px){.lb-dialog{width:calc(100vw - 16px);height:88dvh;grid-template-rows:minmax(0,1fr) auto}.lb-caption{padding:13px 15px 16px;max-height:28dvh}.lb-caption:before{font-size:.55rem;margin-bottom:9px}.lb-caption strong{font-size:.95rem}.lb-caption span{font-size:.76rem}.lb-close{top:7px;right:7px;width:36px;height:36px}.gallery-wall{columns:2 130px;column-gap:8px}.gallery-card{margin-bottom:8px}.gallery-card-caption{padding:9px 9px 11px}.gallery-card-caption strong{font-size:.74rem}.gallery-card-caption p{display:none}.intro-bottom a{width:100%;justify-content:center}}
+@media(max-width:420px){.gallery-main{padding-inline:13px}.gallery-wall{columns:2 135px;column-gap:9px}.gallery-card{margin-bottom:9px}.gallery-card img{min-height:80px}.gallery-card-caption{padding:10px}.gallery-card-caption strong{font-size:.76rem;line-height:1.3}.gallery-card-meta{font-size:.56rem;gap:5px}.lb-dialog{width:calc(100vw - 16px);height:88dvh;grid-template-rows:minmax(0,1fr) auto}.lb-caption{padding:13px 15px 16px;max-height:28dvh}.lb-caption:before{font-size:.55rem;margin-bottom:9px}.lb-caption strong{font-size:.95rem}.lb-caption span{font-size:.76rem}.lb-close{top:7px;right:7px;width:36px;height:36px}.gallery-wall{columns:2 130px;column-gap:8px}.gallery-card{margin-bottom:8px}.gallery-card-caption{padding:9px 9px 11px}.gallery-card-caption strong{font-size:.74rem}.gallery-card-caption p{display:none}.intro-bottom a{width:100%;justify-content:center}}
+@media(max-width:340px){.gallery-wall{columns:1;column-gap:0}.gallery-card img{max-height:none}.gallery-intro h1{font-size:3rem}.lb-dialog{height:90dvh}.lb-caption{max-height:30dvh}}
 @media(max-height:520px) and (min-width:761px){.lb-dialog{height:calc(100dvh - 28px);width:min(900px,calc(100vw - 70px))}.lb-caption{padding:16px 20px}.lb-caption:before{margin-bottom:12px}}\n@media(prefers-reduced-motion:reduce){.gallery-card img,.gallery-card,.gallery-intro h1,.lb-dialog,.lb-dialog img,.lb-caption:before,.lb-caption strong,.lb-caption span,.lb-dialog:after{transition:none;animation:none}}
 </style>
 </head>
@@ -150,11 +166,11 @@ async function loadGallery(){
   photos=items.map(item=>typeof item==='string'?{url:item}:item).filter(item=>item&&item.url&&item.active!==false&&item.published!==false).map(item=>({url:item.url,alt:item.alt||item.description||item.name||item.title||'Foto da oficina Igor Auto Elétrica',title:item.title||item.name||'Igor Auto Elétrica',description:item.description||item.caption||''}));
   if(!photos.length){count.textContent='0 fotos publicadas';empty.hidden=false;return}
   photos.forEach((photo,index)=>{
-   const button=document.createElement('button');button.type='button';button.className='gallery-card';button.setAttribute('aria-label','Ampliar foto '+(index+1));
-   const img=document.createElement('img');img.src=photo.url;img.alt=photo.alt;img.loading='lazy';img.decoding='async';img.width=1200;img.height=900;
+   const button=document.createElement('button');button.type='button';button.className='gallery-card';button.style.setProperty('--card-index',Math.min(index,12));button.setAttribute('aria-label','Ampliar foto '+(index+1)+': '+(photo.title||'Igor Auto Elétrica'));
+   const img=document.createElement('img');img.src=photo.url;img.alt=photo.alt;img.loading='lazy';img.decoding='async';img.width=1200;img.height=900;img.addEventListener('error',()=>{img.classList.add('is-broken');img.alt='Imagem temporariamente indisponível';},{once:true});
    const caption=document.createElement('span');caption.className='gallery-card-caption';const title=document.createElement('strong');title.textContent=photo.title;const description=document.createElement('p');description.textContent=photo.description||'';const meta=document.createElement('span');meta.className='gallery-card-meta';const category=document.createElement('span');category.textContent='IGOR AUTO ELÉTRICA';const view=document.createElement('span');view.textContent='VER FOTO ↗';meta.append(category,view);caption.append(title,description,meta);button.append(img,caption);button.addEventListener('click',()=>openPhoto(index));wall.append(button);
   });
-  count.textContent=photos.length+' '+(photos.length===1?'foto publicada':'fotos publicadas');
+  count.textContent=photos.length+' '+(photos.length===1?'foto publicada':'fotos publicadas')+' · toque para visualizar';
  }catch(error){console.error('Falha ao carregar galeria:',error);count.textContent='Não foi possível carregar as fotos';empty.hidden=false;empty.querySelector('strong').textContent='Não foi possível carregar a galeria agora.'}
 }
 loadGallery();
