@@ -54,14 +54,15 @@ body{background:#070d14}
 .gallery-tour p{max-width:520px;color:#b9c6d1;line-height:1.7;font-size:.88rem}
 .gallery-tour a{flex:0 0 auto;display:inline-flex;align-items:center;gap:12px;padding:14px 20px;border-radius:999px;background:#f2a51a;color:#101820;font-size:.78rem;font-weight:800}
 .preview-footer{text-align:center;padding:25px var(--gutter) 40px;color:#7f8d9a;font-size:.72rem}
-.lightbox-preview{position:fixed;inset:0;z-index:200;display:none;place-items:center;padding:60px 24px 80px;background:rgba(2,7,12,.96);backdrop-filter:blur(12px)}
+.lightbox-preview{position:fixed;inset:0;z-index:200;display:none;place-items:center;padding:28px;background:rgba(2,7,12,.82);backdrop-filter:blur(9px)}
 .lightbox-preview.open{display:grid}
-.lightbox-preview img{max-width:min(1100px,100%);max-height:78vh;object-fit:contain;border-radius:8px;box-shadow:0 24px 90px #000}
-.lb-close,.lb-prev,.lb-next{position:absolute;display:grid;place-items:center;width:46px;height:46px;border:1px solid rgba(255,255,255,.25);border-radius:50%;background:rgba(255,255,255,.08);color:#fff;font-size:1.35rem;cursor:pointer}
-.lb-close{top:20px;right:22px}.lb-prev{left:22px;top:50%;transform:translateY(-50%)}.lb-next{right:22px;top:50%;transform:translateY(-50%)}
-.lb-caption{position:absolute;bottom:20px;left:12%;right:12%;text-align:center;color:#fff;font-size:.9rem;line-height:1.6}
-.lb-caption strong{display:block;font-size:1rem;margin-bottom:4px}
-.lb-caption span{display:block;color:#c5d0d9;font-size:.8rem}
+.lb-dialog{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(290px,.88fr);width:min(900px,calc(100vw - 64px));height:min(590px,calc(100dvh - 72px));overflow:hidden;border:1px solid rgba(255,255,255,.12);border-radius:13px;background:#202124;box-shadow:0 24px 80px rgba(0,0,0,.48)}
+.lb-dialog img{display:block;width:100%;height:100%;min-width:0;min-height:0;max-width:none;max-height:none;object-fit:contain;background:#080b10;border-radius:0;box-shadow:none}
+.lb-close,.lb-prev,.lb-next{position:absolute;z-index:2;display:grid;place-items:center;width:42px;height:42px;border:1px solid rgba(255,255,255,.25);border-radius:50%;background:rgba(25,28,32,.88);color:#fff;font-size:1.35rem;cursor:pointer}
+.lb-close{top:16px;right:18px}.lb-prev{left:18px;top:50%;transform:translateY(-50%)}.lb-next{right:18px;top:50%;transform:translateY(-50%)}
+.lb-caption{position:static;min-width:0;overflow-y:auto;padding:30px 25px;text-align:left;color:#fff;font-size:.9rem;line-height:1.65}
+.lb-caption strong{display:block;font-size:1rem;margin-bottom:14px}
+.lb-caption span{display:block;color:#c5d0d9;font-size:.84rem;white-space:pre-wrap}
 @media(max-width:760px){
  .gallery-intro{min-height:560px;min-height:72svh;padding-bottom:54px}
  .gallery-intro:after{background:linear-gradient(0deg,#070d14 0%,rgba(4,12,20,.65) 58%,rgba(4,12,20,.18))}
@@ -75,7 +76,7 @@ body{background:#070d14}
  .gallery-card-meta{font-size:.62rem;margin-top:9px}
  .gallery-foot{align-items:flex-start;flex-direction:column}
  .gallery-tour{margin-inline:var(--gutter);display:block}.gallery-tour a{margin-top:22px}
- .lb-prev{left:8px}.lb-next{right:8px}.lightbox-preview{padding-inline:12px}
+ .lb-prev{left:6px}.lb-next{right:6px}.lightbox-preview{padding:12px}.lb-dialog{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;width:min(520px,calc(100vw - 24px));height:min(88dvh,760px)}.lb-dialog img{height:100%;min-height:0}.lb-caption{max-height:150px;padding:15px 18px}.lb-caption strong{margin-bottom:6px}
 }
 @media(max-width:420px){.gallery-wall{columns:2 130px;column-gap:8px}.gallery-card{margin-bottom:8px}.gallery-card-caption{padding:9px 9px 11px}.gallery-card-caption strong{font-size:.74rem}.gallery-card-caption p{display:none}.intro-bottom a{width:100%;justify-content:center}}
 @media(prefers-reduced-motion:reduce){.gallery-card img,.gallery-card,.gallery-intro h1{transition:none;animation:none}}
@@ -113,7 +114,7 @@ body{background:#070d14}
 <footer class="preview-footer">© <span id="year"></span> Igor Auto Elétrica · Prévia do novo layout da galeria</footer>
 <div class="lightbox-preview" id="lightbox" role="dialog" aria-modal="true" aria-label="Visualização ampliada da foto">
  <button class="lb-close" id="lbClose" aria-label="Fechar">×</button><button class="lb-prev" id="lbPrev" aria-label="Foto anterior">‹</button>
- <img id="lbImage" alt=""><button class="lb-next" id="lbNext" aria-label="Próxima foto">›</button><div class="lb-caption" id="lbCaption"></div>
+ <div class="lb-dialog"><img id="lbImage" alt=""><div class="lb-caption" id="lbCaption"></div></div><button class="lb-next" id="lbNext" aria-label="Próxima foto">›</button>
 </div>
 <script src="assets/js/cms-keys.js?v=20261213" defer></script>
 <script src="assets/js/cms-public.js?v=20261213" defer></script>
