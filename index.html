@@ -5,19 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Igor Auto Elétrica · Elétrica automotiva em Parnamirim/RN</title>
 <meta name="description" content="Elétrica automotiva em Nova Esperança, Parnamirim – RN. Diagnóstico cuidadoso em alternadores, motores de partida, faróis, iluminação e peças automotivas.">
-<meta name="theme-color" content="#0B2035">
+<meta name="theme-color" content="#0b0726">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Igor Auto Elétrica · Elétrica automotiva em Parnamirim/RN">
 <meta property="og:description" content="Diagnóstico cuidadoso, atendimento próximo e serviço de confiança para o seu veículo.">
 <meta property="og:image" content="assets/images/hero-oficina.jpg">
 <meta property="og:locale" content="pt_BR">
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/site.css?v=20261226">
-<link rel="stylesheet" href="assets/css/admin/admin.css?v=20261226">
 <link rel="preload" as="image" href="assets/images/hero-oficina.jpg" fetchpriority="high">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230B2035'/%3E%3Crect x='1.5' y='1.5' width='61' height='61' rx='10' fill='none' stroke='%23ffffff' stroke-opacity='.18'/%3E%3Ctext x='50%25' y='33' text-anchor='middle' font-family='Manrope,sans-serif' font-weight='800' font-size='24' fill='%23ffffff'%3EIG%3C/text%3E%3Ctext x='50%25' y='50' text-anchor='middle' font-family='Manrope,sans-serif' font-weight='800' font-size='11' letter-spacing='1.5' fill='%23F2A51A'%3AEI%3C/text%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230B2035'/%3E%3Crect x='1.5' y='1.5' width='61' height='61' rx='10' fill='none' stroke='%23ffffff' stroke-opacity='.18'/%3E%3Ctext x='50%25' y='33' text-anchor='middle' font-family='Manrope,sans-serif' font-weight='800' font-size='24' fill='%23ffffff'%3EIG%3C/text%3E%3Ctext x='50%25' y='50' text-anchor='middle' font-family='Manrope,sans-serif' font-weight='800' font-size='11' letter-spacing='1.5' fill='%23F2A51A'%3EAE%3C/text%3E%3C/svg%3E">
+
+
 <script type="application/ld+json">
 {
   "@context":"https://schema.org",
@@ -32,16 +34,17 @@
   "sameAs":["https://www.instagram.com/igor_auto.eletrica"]
 }
 </script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+<script>if (location.hash === '#lg' || location.hash === '#login' || location.hash === '#panel') location.replace('adm.html');</script>
 </head>
 <body>
+
 <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
 <div id="progress"></div>
 
 <header class="main-header" id="cabecalho">
   <a class="brand-lockup" href="index.html" aria-label="Igor Auto Elétrica — página inicial">
-    <span class="brand-mark" id="brandMark"><strong>IG</strong><small>AE</small></span>
-    <img id="logo" alt="Logo Igor Auto Elétrica">
-    <span class="brand-name"><b id="nm">Igor Auto Elétrica</b><small>ELÉTRICA AUTOMOTIVA</small></span>
+    <span class="brand-mark" id="brandMark"><img id="logo" alt="Logo Igor Auto Elétrica"></span>
+    <span id="nm" class="sr-only">Igor Auto Elétrica</span>
   </a>
 
   <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="menuPrincipal" aria-label="Abrir menu">
@@ -55,7 +58,7 @@
     <a href="avaliacoes.html" id="reviewsLink">Avaliações</a>
     <a href="localizacao.html">Localização</a>
     <a class="nav-only-mobile" href="contato.html">Contato</a>
-  </nav>
+</nav>
 
   <a class="header-cta" href="contato.html">Fale conosco <span>↗</span></a>
 </header>
@@ -98,28 +101,7 @@
   </section>
 
   <!-- 02 · A oficina -->
-  <section class="intro-section wrap reveal" data-section="intro">
-    <div class="intro-visual">
-      <img src="assets/images/hero-oficina.jpg" alt="Automóvel esportivo em ambiente com iluminação controlada" width="1920" height="1134" loading="lazy" decoding="async">
-      <div class="visual-label">
-        <b>Atenção que faz a diferença</b>
-        <span>Cada veículo é avaliado antes de qualquer serviço.</span>
-      </div>
-    </div>
-    <div class="intro-copy">
-      <span class="kicker" id="iK">Sobre a oficina</span>
-      <h2 class="h2" id="iT">Cuidamos da parte elétrica para você <em>seguir tranquilo.</em></h2>
-      <p class="lede" id="iX">Um atendimento próximo começa ouvindo você. Avaliamos o sistema elétrico do veículo e explicamos o serviço com clareza, do diagnóstico à solução.</p>
-      <div class="intro-stats">
-        <div><b>01</b><small>Atendimento <br>atencioso</small></div>
-        <div><b>02</b><small>Diagnóstico <br>cuidadoso</small></div>
-        <div><b>03</b><small>Compromisso <br>com o serviço</small></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 02 · A oficina -->
-  <section class="intro-section wrap reveal" data-section="intro">
+  <section class="intro-section wrap reveal" id="intro" data-section="intro">
     <div class="intro-visual">
       <img src="assets/images/hero-oficina.jpg" alt="Automóvel esportivo em ambiente com iluminação controlada" width="1920" height="1134" loading="lazy" decoding="async">
       <div class="visual-label">
@@ -235,65 +217,20 @@
         </a>
       </div>
     </div>
+
   </section>
-
-  <!-- 05b · Experiência 360° — Showroom Digital -->
-  <section class="tour360-section wrap reveal" id="visita360" data-section="tour360">
-    <div class="tour360-heading">
-      <span class="kicker on-dark" id="t360K">Visita imersiva</span>
-      <h2 class="h2" id="t360T">Explore <em>nossa estrutura</em></h2>
-      <p class="lede" id="t360X">Conheça nossa oficina em uma experiência imersiva.</p>
-    </div>
-
-    <div class="pano-box tour360-frame" id="panoBox">
-      <div id="panoWrap" class="tour360-stage">
-        <div id="pano" role="img" aria-label="Panorama 360° da oficina. Arraste para olhar, use + e − para dar zoom."></div>
-
-        <div class="tour360-topbar" aria-hidden="true">
-          <span class="tour360-badge">360°</span>
-          <span class="tour360-live">Ambiente real · foto panorâmica</span>
-        </div>
-
-        <div class="tour360-hint" id="tour360Hint">
-          <span class="tour360-hint-dot"></span>
-          <span class="tour360-hint-text">Arraste para olhar · role para dar zoom · clique nos pontos</span>
-        </div>
-
-        <div class="pano-controls tour360-controls" role="group" aria-label="Controles da visita 360°">
-          <button type="button" id="zoomOut" aria-label="Diminuir zoom">−</button>
-          <span id="zoomLabel" class="tour360-zoom" aria-live="polite">Zoom 1×</span>
-          <button type="button" id="zoomIn" aria-label="Aumentar zoom">+</button>
-          <button type="button" id="zoomReset" aria-label="Voltar à posição inicial">↺</button>
-          <button type="button" id="zoomFull" aria-label="Tela cheia">⤢</button>
-        </div>
-
-        <div class="tour360-instructions" id="tour360Instructions">
-          <span><b>Mouse</b> arraste</span><span><b>Touch</b> deslize</span><span><b>Roda</b> zoom</span><span><b>Esc</b> sair da tela cheia</span>
-        </div>
-
-        <div class="tour360-popup" id="tour360Popup" role="dialog" aria-modal="false" aria-labelledby="tour360PopupTitle" hidden>
-          <button type="button" class="tour360-popup-close" id="tour360PopupClose" aria-label="Fechar ponto">×</button>
-          <div class="tour360-popup-media" id="tour360PopupMedia" hidden></div>
-          <div class="tour360-popup-body">
-            <small id="tour360PopupKicker">Ponto destaque</small>
-            <h4 id="tour360PopupTitle"></h4>
-            <p id="tour360PopupText"></p>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="tour360-hotspots" id="hotspotList" aria-label="Pontos destaque da visita 360°"></div>
-
-    <p id="noPano" class="pano-empty">A visita panorâmica 360° estará disponível em breve. Envie uma imagem equiretangular pelo painel.</p>
-    <a id="tourLink" class="link-arrow" href="galeria.html" hidden>Abrir visita 360° <span>↗</span></a>
+  <!-- 05b · Chamada para tour 360° independente -->
+  <section class="tour360-teaser wrap reveal" id="visita360" data-section="tour360">
+    <div><span class="kicker on-dark" id="t360K">Visita imersiva</span><h2 class="h2" id="t360T">Explore <em>nossa estrutura</em></h2><p class="lede" id="t360X">Conheça nossa oficina em uma experiência imersiva.</p></div>
+    <a class="tour360-teaser-media" id="tour360TeaserMedia" href="tour360.html" aria-label="Abrir tour 360°"><img id="tour360TeaserImg" src="" alt="Prévia do tour 360° da oficina" hidden></a>
+    <a class="btn" id="tour360Open" href="tour360.html">Abrir tour 360° <span>↗</span></a>
   </section>
 
   <!-- 06 · Avaliações -->
   <section class="reviews-strip wrap reveal" id="avaliacoes" data-section="reviews">
     <div>
       <span class="kicker" id="rvK">A experiência de quem já conhece</span>
-      <h2 class="h2" id="rvT">Confiança se constróe <br>em cada <em>atendimento.</em></h2>
+      <h2 class="h2" id="rvT">Confiança se constrói <br>em cada <em>atendimento.</em></h2>
     </div>
     <p id="rvX">Consulte as avaliações públicas da Igor Auto Elétrica diretamente no Google.</p>
     <a class="btn" id="reviewsButton" href="avaliacoes.html">Ver avaliações <span>↗</span></a>
@@ -306,7 +243,8 @@
       <h2 class="h2" id="lcT">Estamos por aqui <br>para <em>ajudar.</em></h2>
       <address>
         <b id="adrB">Nova Esperança · Parnamirim/RN</b>
-        <span id="adrT">Av. João Paulo II, 49E <br>Parnamirim – RN, 59144-850</span>
+        <span id="adrT">Av. João Paulo II, 49E <br>
+        Parnamirim – RN, 59144-850</span>
       </address>
       <div class="page-actions">
         <a id="mapRoute" href="https://www.google.com/maps/dir/?api=1&amp;destination=Igor+Auto+Eletrica+Parnamirim+RN" target="_blank" rel="noopener">Traçar rota <span>↗</span></a>
@@ -324,7 +262,7 @@
   </section>
 
   <!-- 08 · Próximo passo -->
-  <section class="final-cta wrap reveal" data-section="cta">
+  <section class="final-cta wrap reveal" id="cta" data-section="cta">
     <div>
       <span class="kicker" id="ctaK">Podemos ajudar?</span>
       <h2 class="h2" id="ctaT">Seu próximo caminho começa com <em>uma boa conversa.</em></h2>
@@ -395,7 +333,7 @@
   </div>
   <div class="footer-bottom">
     <span id="fText">Atendimento em elétrica automotiva em Nova Esperança, Parnamirim - RN.</span>
-    <a href="#" id="lg">Área restrita</a>
+    <a href="adm.html">Área restrita</a>
     <small>© <span id="year"></span> Igor Auto Elétrica. Todos os direitos reservados.</small>
   </div>
 </footer>
@@ -420,7 +358,7 @@
   </div>
 </div>
 
-<div id="panel" aria-label="Painel administrativo">
+<div id="panel" aria-label="Painel administrativo" style="display:none">
   <div class="admin-panel-inner admin-shell">
     <button type="button" class="admin-backdrop" id="adminBackdrop" tabindex="-1" aria-label="Fechar menu" aria-hidden="true"></button>
 
@@ -491,6 +429,10 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10"/><path d="M18 6h2"/><circle cx="16" cy="6" r="2"/><path d="M4 12h4"/><path d="M12 12h8"/><circle cx="10" cy="12" r="2"/><path d="M4 18h10"/><path d="M18 18h2"/><circle cx="16" cy="18" r="2"/></svg>
             <span class="admin-nav-label">Configurações</span>
           </button>
+          <button type="button" class="admin-nav" data-module="conteudo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M4 11h16M4 17h10"/><path d="M18 17h2"/></svg>
+            <span class="admin-nav-label">GERENCIAR TUDO</span>
+          </button>
         </div>
       </nav>
 
@@ -538,7 +480,7 @@
             <article class="admin-stat">
               <span class="admin-stat-label">Serviços</span>
               <strong data-stat="services">—</strong>
-              <small>linhas em Serviços</small>
+              <small>serviços publicados</small>
             </article>
             <article class="admin-stat">
               <span class="admin-stat-label">Equipe</span>
@@ -560,6 +502,49 @@
               <strong data-stat="gallery">—</strong>
               <small>fotos publicadas</small>
             </article>
+          </div>
+
+          <div class="admin-group">
+            <h5>Estado do conteúdo</h5>
+            <div class="admin-status-grid" id="siteStatus">
+              <button type="button" class="admin-status-item" data-status="pano" data-goto="tour360">
+                <span class="admin-status-label">Tour 360°</span>
+                <strong data-status-value>—</strong>
+                <small data-status-hint></small>
+              </button>
+              <button type="button" class="admin-status-item" data-status="gallery" data-goto="galeria">
+                <span class="admin-status-label">Galeria</span>
+                <strong data-status-value>—</strong>
+                <small data-status-hint></small>
+              </button>
+              <button type="button" class="admin-status-item" data-status="team" data-goto="equipe">
+                <span class="admin-status-label">Equipe</span>
+                <strong data-status-value>—</strong>
+                <small data-status-hint></small>
+              </button>
+              <button type="button" class="admin-status-item" data-status="whatsapp" data-goto="contatos">
+                <span class="admin-status-label">WhatsApp</span>
+                <strong data-status-value>—</strong>
+                <small data-status-hint></small>
+              </button>
+              <button type="button" class="admin-status-item" data-status="reviews" data-goto="avaliacoes">
+                <span class="admin-status-label">Google</span>
+                <strong data-status-value>—</strong>
+                <small data-status-hint></small>
+              </button>
+              <button type="button" class="admin-status-item" data-status="banner" data-goto="inicio">
+                <span class="admin-status-label">Banner</span>
+                <strong data-status-value>—</strong>
+                <small data-status-hint></small>
+              </button>
+            </div>
+            <p class="admin-help" id="sitePublishInfo">Última publicação: consultando…</p>
+          </div>
+
+          <div class="admin-group" id="siteMap">
+            <h5>MAPA DO SITE</h5>
+            <p class="admin-help">Estrutura real da página inicial. Cada item abre a configuração correspondente; itens sem edição no painel avisam.</p>
+            <div class="site-map-grid" id="siteMapList"></div>
           </div>
 
           <div class="admin-group">
@@ -592,9 +577,21 @@
                 <input type="text" id="fName" autocomplete="organization">
               </div>
               <div class="admin-field">
-                <label for="fLogo">Logo</label>
-                <input type="file" id="fLogo" accept="image/*">
-                <small class="admin-hint">PNG, JPG, WebP ou SVG. Enviado ao bucket do site ao salvar.</small>
+                <label for="fLogo">Logo geral</label>
+                <input type="file" id="fLogo" accept="image/jpeg,image/png,image/webp,image/gif,image/avif">
+                <small class="admin-hint">PNG, JPG, WebP, GIF ou AVIF até 25 MB. O logo é enviado ao bucket do site ao salvar.</small>
+              </div>
+              <div class="admin-field">
+                <label for="fHeaderLogo">Logo só cabeçalho</label>
+                <input type="file" id="fHeaderLogo" accept="image/png,image/webp,image/jpeg,image/gif,image/avif">
+                <small class="admin-hint">Sobrescreve somente `#cabecalho`. PNG/WebP transparente; não altera favicon, rodapé nem outros lugares. Vazio usa `cfg.logo`.</small>
+              </div>
+            </div>
+            <div class="admin-image-preview is-logo" id="logoAdminPreview" hidden>
+              <img id="logoAdminImg" alt="Prévia do logo publicado" loading="lazy" decoding="async">
+              <div class="admin-image-meta">
+                <strong id="logoAdminState">Logo publicado</strong>
+                <span id="logoAdminInfo"></span>
               </div>
             </div>
           </div>
@@ -603,7 +600,7 @@
             <div class="admin-fields">
               <div class="admin-field admin-field-wide">
                 <label for="fBanner">Imagem do banner (fundo)</label>
-                <input type="file" id="fBanner" accept="image/*">
+                <input type="file" id="fBanner" accept="image/jpeg,image/png,image/webp,image/gif,image/avif">
               </div>
               <div class="admin-field">
                 <label for="fHTitle">Título do banner</label>
@@ -623,6 +620,13 @@
               </div>
               <label class="admin-check"><input type="checkbox" id="fNoBanner"> <span>Remover banner</span></label>
             </div>
+            <div class="admin-image-preview is-banner" id="bannerAdminPreview" hidden>
+              <img id="bannerAdminImg" alt="Prévia do banner publicado" loading="lazy" decoding="async">
+              <div class="admin-image-meta">
+                <strong id="bannerAdminState">Banner publicado</strong>
+                <span id="bannerAdminInfo"></span>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -630,22 +634,19 @@
           <div class="admin-module-head">
             <div>
               <h4 id="adm-t-servicos">Catálogo de serviços</h4>
-              <p>Lista exibida na página inicial e na página de serviços. Um serviço por linha.</p>
+              <p>Cartões de serviço exibidos na página inicial. A página de serviços tem conteúdo editorial próprio.</p>
             </div>
           </div>
           <div class="admin-group">
             <h5>Serviços publicados</h5>
-            <div class="admin-fields">
-              <div class="admin-field admin-field-wide">
-                <label for="fSvc">Formato: Título | Descrição</label>
-                <textarea id="fSvc" rows="7"></textarea>
-                <small class="admin-hint">O site mantém automaticamente os cinco serviços principais se algum for removido da lista.</small>
-              </div>
-            </div>
+            <p class="admin-help">Cada card tem título, descrição, imagem própria, ordem e estado ativo. A troca de imagem afeta somente aquele serviço. Campo legado <code>#fSvc</code> mantido sincronizado.</p>
+            <textarea id="fSvc" rows="7" hidden aria-hidden="true"></textarea>
+            <div class="admin-dynamic" id="servicesAdmin"></div>
+            <p class="admin-empty" id="servicesAdminEmpty">Nenhum serviço na lista. Os cinco serviços padrão voltam como segurança.</p>
+            <button type="button" class="btn admin-btn-ghost" id="serviceAdd">+ Adicionar serviço</button>
             <div class="admin-preview">
-              <div class="admin-preview-head"><strong>Prévia dos títulos</strong><span id="servicesAdminCount" class="admin-count">0</span></div>
+              <div class="admin-preview-head"><strong>Prévia pública ativa</strong><span id="servicesAdminCount" class="admin-count">0</span></div>
               <ul class="admin-preview-list" id="servicesPreview"></ul>
-              <p class="admin-empty" id="servicesAdminEmpty">Nenhum serviço na lista. O site usará os cinco serviços padrão.</p>
             </div>
           </div>
         </section>
@@ -751,8 +752,8 @@
             <div class="admin-fields">
               <div class="admin-field admin-field-wide">
                 <label for="fGallery">Selecionar fotos (várias de uma vez)</label>
-                <input type="file" id="fGallery" accept="image/*" multiple>
-                <small class="admin-hint">As fotos novas são somadas às existentes ao salvar.</small>
+                <input type="file" id="fGallery" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple>
+                <small class="admin-hint">Novas fotos são somadas ao salvar. Nas fotos publicadas você pode editar a descrição, reordenar ou remover. Remover tira a foto do site, mas não apaga o arquivo do Storage.</small>
               </div>
             </div>
           </div>
@@ -775,8 +776,8 @@
             <div class="admin-fields">
               <div class="admin-field admin-field-wide">
                 <label for="fPano">Foto 360° (equiretangular)</label>
-                <input type="file" id="fPano" accept="image/*">
-                <small class="admin-hint">Proporção 2:1. O viewer usa a imagem real, sem simulação.</small>
+                <input type="file" id="fPano" accept="image/jpeg,image/png,image/webp">
+                <small class="admin-hint">Proporção 2:1 · JPG, PNG ou WebP · até 25 MB. A imagem publicada aparece abaixo.</small>
               </div>
               <label class="admin-check"><input type="checkbox" id="t360Enabled"> <span>Ativar experiência 360°</span></label>
               <label class="admin-check"><input type="checkbox" id="secTour360"> <span>Mostrar a seção 360° na página inicial</span></label>
@@ -810,6 +811,15 @@
                 <input type="number" id="fT360ZoomMax" step="1" min="20" max="140" placeholder="100">
               </div>
             </div>
+            <div class="admin-pano-preview" id="panoAdminPreview" hidden>
+              <img id="panoAdminImg" alt="Prévia da foto 360° publicada" loading="lazy" decoding="async">
+              <div class="admin-pano-meta">
+                <strong id="panoAdminState">Foto publicada</strong>
+                <span id="panoAdminInfo"></span>
+                <a id="panoAdminLink" class="admin-test-link" href="#" target="_blank" rel="noopener" hidden>Abrir imagem ↗</a>
+              </div>
+            </div>
+            <p class="admin-empty" id="panoAdminEmpty">Nenhuma foto 360° publicada ainda. Envie uma imagem equiretangular 2:1.</p>
           </div>
           <div class="admin-group">
             <h5>Pontos interativos</h5>
@@ -848,7 +858,19 @@
               </div>
             </div>
             <p class="admin-help">As cores são aplicadas ao site público depois que o salvamento no Supabase for confirmado.</p>
+            <p class="admin-reset-row"><button type="button" class="btn admin-btn-ghost" id="colorsReset">Restaurar cores da marca</button></p>
           </div>
+
+          <section class="admin-group" id="logosManager" aria-labelledby="logosManagerTitle">
+            <h5 id="logosManagerTitle">GERENCIAR LOGOTIPOS</h5>
+            <p class="admin-help">Envie PNG com fundo transparente ou WebP com transparência. Posicione a mesma logo em uma ou mais posições reais. Não substitui a logo principal, parceiros, serviços ou imagens originais. Não corta nem deforma.</p>
+            <div class="admin-dynamic" id="logoPlacementsAdmin"></div>
+            <p class="admin-empty" id="logoPlacementsEmpty">Nenhuma logo posicionável. A logo principal da marca continua independente.</p>
+            <div class="cms-row-actions">
+              <button type="button" class="btn admin-btn-primary" id="logoPlacementAdd">+ Adicionar logo / posição</button>
+              <button type="button" class="btn admin-btn-ghost" id="logosUndo" disabled>Desfazer</button>
+            </div>
+          </section>
         </section>
 
         <section class="admin-module" data-module="contatos" aria-labelledby="adm-t-contatos">
@@ -921,8 +943,157 @@
               <div class="admin-field admin-field-wide"><label for="fSpX">Espaço — texto</label><textarea id="fSpX" rows="2"></textarea></div>
               <div class="admin-field"><label for="fRvK">Avaliações — rótulo</label><input type="text" id="fRvK"></div>
               <div class="admin-field"><label for="fRvT">Avaliações — título</label><input type="text" id="fRvT"></div>
+              <div class="admin-field admin-field-wide"><label for="fRvX">Avaliações — texto</label><textarea id="fRvX" rows="2"></textarea></div>
+              <div class="admin-field"><label for="fLcK">Localização — rótulo</label><input type="text" id="fLcK"></div>
+              <div class="admin-field"><label for="fLcT">Localização — título</label><input type="text" id="fLcT"></div>
+              <div class="admin-field"><label for="fCtaK">CTA final — rótulo</label><input type="text" id="fCtaK"></div>
+              <div class="admin-field"><label for="fCtaT">CTA final — título</label><input type="text" id="fCtaT"></div>
+              <div class="admin-field admin-field-wide"><label for="fCtaX">CTA final — texto</label><textarea id="fCtaX" rows="2"></textarea></div>
+              <div class="admin-field"><label for="fCtaBtn">CTA final — texto do botão</label><input type="text" id="fCtaBtn"></div>
             </div>
           </div>
+          <div class="admin-group">
+            <h5>Seções visíveis</h5>
+            <div class="admin-checks">
+              <label class="admin-check"><input type="checkbox" id="secIntro"> <span>Mostrar apresentação</span></label>
+              <label class="admin-check"><input type="checkbox" id="secServices"> <span>Mostrar serviços</span></label>
+              <label class="admin-check"><input type="checkbox" id="secStory"> <span>Mostrar processo</span></label>
+              <label class="admin-check"><input type="checkbox" id="secSpace"> <span>Mostrar espaço e galeria</span></label>
+              <label class="admin-check"><input type="checkbox" id="secReviews"> <span>Mostrar avaliações</span></label>
+              <label class="admin-check"><input type="checkbox" id="secLocation"> <span>Mostrar localização</span></label>
+              <label class="admin-check"><input type="checkbox" id="secCta"> <span>Mostrar CTA final</span></label>
+              <label class="admin-check"><input type="checkbox" id="secTeam"> <span>Mostrar seção Nossa equipe</span></label>
+              <label class="admin-check"><input type="checkbox" id="secPartners"> <span>Mostrar seção Parceiros</span></label>
+            </div>
+          </div>
+          <div class="admin-group">
+            <h5>Animações</h5>
+            <div class="admin-fields">
+              <label class="admin-check admin-field-wide"><input type="checkbox" id="fAnim"> <span>Ativar animações (revelação, parallax e scrubbing)</span></label>
+              <div class="admin-field">
+                <label for="fAnimSpeed">Velocidade</label>
+                <input type="number" id="fAnimSpeed" step="0.1" min="0.3" max="3" placeholder="1">
+              </div>
+              <div class="admin-field">
+                <label for="fAnimIntensity">Intensidade</label>
+                <input type="number" id="fAnimIntensity" step="0.1" min="0" max="2" placeholder="1">
+              </div>
+              <div class="admin-field">
+                <label for="fAnimMode">Entrada da animação</label>
+                <select id="fAnimMode"><option value="up">subir</option><option value="fade">aparecer</option><option value="right">da direita</option></select>
+              </div>
+            </div>
+            <p class="admin-help">Quem pediu menos movimento no sistema sempre vê a versão sem animações. Sem GSAP, Lottie ou vídeo pesado.</p>
+          </div>
+          <div class="admin-group">
+            <h5>SEO da página inicial</h5>
+            <div class="admin-fields">
+              <div class="admin-field admin-field-wide">
+                <label for="fSeoTitle">Título da página</label>
+                <input type="text" id="fSeoTitle">
+              </div>
+              <div class="admin-field admin-field-wide">
+                <label for="fSeoDesc">Meta description</label>
+                <textarea id="fSeoDesc" rows="2"></textarea>
+              </div>
+            </div>
+          </div>
+          <div class="admin-group">
+            <h5>Backup da configuração</h5>
+            <p class="admin-help">Baixe um JSON com os textos, listas e URLs da última configuração carregada. As imagens continuam no Storage do Supabase e não são copiadas.</p>
+            <p><button type="button" class="btn admin-btn-ghost" id="exportConfig">Baixar backup (.json)</button></p>
+            <p class="admin-help" id="exportInfo">O backup fica disponível depois que o painel carrega os dados.</p>
+          </div>
         </section>
+
+        <section class="admin-module" data-module="conteudo" aria-labelledby="adm-t-conteudo">
+          <div class="admin-module-head">
+            <div>
+              <h4 id="adm-t-conteudo">GERENCIAR TUDO</h4>
+              <p>Administração total de textos e imagens reais, navegação, rodapé, contato, pré-visualização, rascunho, cancelamento e restauração. Salvar publica no Supabase.</p>
+            </div>
+          </div>
+
+          <div class="admin-group">
+            <h5>Publicar / rascunho / cancelar</h5>
+            <div class="cms-row-actions">
+              <button type="button" class="btn admin-btn-primary" id="cmsSaveDraft">Salvar rascunho local</button>
+              <button type="button" class="btn admin-btn-primary" id="cmsPublish">Salvar alterações / publicar</button>
+              <button type="button" class="btn admin-btn-ghost" id="cmsPreview">Pré-visualizar sem publicar</button>
+              <button type="button" class="btn admin-btn-ghost" id="cmsCancel">Cancelar alterações</button>
+              <button type="button" class="btn admin-btn-ghost" id="cmsUndo" disabled>Desfazer</button>
+            </div>
+            <p class="admin-help" id="cmsDirty">Sem alterações locais detectadas.</p>
+            <p class="admin-help" id="cmsPreviewInfo">Prévia não salva abre `index.html?cmsPreview=1` com rascunho local; nada é publicado.</p>
+          </div>
+
+          <div class="admin-group">
+            <h5>Textos do site</h5>
+            <p class="admin-help">Lista derivada da estrutura real. Editar grava `contentOverrides[key]`; chave `data-cms`/`data-cms-text`, `page#id`, `id`; restaurar remove override. Sem dados inventados.</p>
+            <div id="cmsTextList" class="cms-total-list"></div>
+          </div>
+
+          <div class="admin-group">
+            <h5>Imagens do site</h5>
+            <p class="admin-help">Qualquer `img` real. Editar `imageOverrides[key]`: `src`, `alt`, `hidden`, `original`. Restaurar original / remover. Upload existente `uploadImage` + Supabase `site-assets`. JPG/PNG/WebP/GIF/AVIF ≤25 MB; SVG rejeitado. `object-fit:contain` não é aplicado aqui; módulos específicos preservam layout. `data-cms-image`.</p>
+            <div id="cmsImageList" class="cms-total-list"></div>
+          </div>
+
+          <div class="admin-group">
+            <h5>Cabeçalho e navegação</h5>
+            <p class="admin-help">`cfg.navigation` / `cfg.navLinks`, se presente. `label`, `href`, `target`, `visible`, `order`. Campo vazio preserva navegação real; links inexistentes não são criados. Nome da oficina `fName`; logo `fLogo`; `GERENCIAR LOGOTIPOS`.</p>
+          </div>
+
+          <div class="admin-group">
+            <h5>Rodapé, contato, SEO</h5>
+            <p class="admin-help">`cfg.footerText`, `cfg.footer`, `cfg.copyright`, `cfg.footerLinks`, `cfg.footerTitle`, `#fText`, `#fFoot`, `cfg.phone`, `cfg.insta`, `cfg.address`, `cfg.addressMap`, `cfg.hours`, `cfg.contactHours`, `cfg.email`, `cfg.mapQuery`, `seoTitle`, `seoDescription`, `seoImage`, `favicon`, `og:image`, `og:title`, `og:description`. `applyCmsOverrides` sincroniza páginas públicas reais; contato pages carregam `cms-public.js`. `contentOverrides` pode editar `#fText`, `#contactHours`, `#contactEmail`, `#adrT`, `#adrB`, `#fName` real.</p>
+          </div>
+
+          <div class="admin-group">
+            <h5>Categorias reais</h5>
+            <p class="admin-help">Identidade visual; cabeçalho e navegação; página inicial; serviços; imagens e galerias; sobre; equipe; parceiros; avaliações; contatos e localização; rodapé; configurações gerais. `MAPA DO SITE`. `ONDE APARECE NO SITE`. `EDITAR ESTA SEÇÃO`. `VISUALIZAR NO SITE`. `PRÉ-VISUALIZAR`. `Voltar para edição`. `Editar no ADM`.</p>
+          </div>
+
+          <div class="admin-group">
+            <h5>Versões anteriores</h5>
+            <p class="admin-help">Snapshots reais gravados antes de publicar em `cfg.versions` (máx. 12), salvos no Supabase. Restaurar aplica no painel; clique Salvar para publicar. `cfg.draft`, `cfg.published`, `cfg.changeLog` preservados. Rascunho local não publica.</p>
+            <div id="cmsVersions" class="cms-total-list"></div>
+          </div>
+        </section>
+
+      </div>
+
+      <dialog class="where-card" id="whereCard" aria-labelledby="whereTitle">
+        <button type="button" class="where-close" id="whereClose" aria-label="Fechar">×</button>
+        <span class="where-path" id="wherePath"></span>
+        <h5 id="whereTitle">ONDE APARECE NO SITE</h5>
+        <p class="where-location" id="whereLocation"></p>
+        <div class="where-preview" id="wherePreview"></div>
+        <p class="where-note" id="whereNote"></p>
+        <div class="where-actions">
+          <button type="button" class="btn admin-btn-primary" id="whereView" title="Ver no site">VISUALIZAR NO SITE</button>
+          <button type="button" class="btn admin-btn-ghost" id="whereEdit" title="Editar aqui">EDITAR ESTA SEÇÃO</button>
+          <button type="button" class="btn admin-btn-ghost" id="wherePreviewBtn" title="Pré-visualizar">PRÉ-VISUALIZAR</button>
+          <button type="button" class="btn admin-btn-ghost" id="whereBack">Voltar para edição</button>
+        </div>
+      </dialog>
+
+      <div class="admin-savebar">
+        <div id="msg" class="admin-msg" role="status" aria-live="polite"></div>
+        <div class="admin-save-actions">
+          <button type="button" class="btn admin-btn-ghost" id="close">Fechar painel</button>
+          <button type="button" class="btn admin-btn-primary" id="save">Salvar alterações</button>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
-</div>
+
+
+<script type="application/json" id="cfg">{"name":"Igor Auto Elétrica","blue":"#0b2035","yellow":"#f2a51a","phone":"5584981303652","logo":"","pano":"","banner":"","heroTitle":"ENERGIA PARA SEGUIR EM FRENTE.","heroText":"Diagnóstico cuidadoso, serviço de confiança e atenção aos detalhes para seu veículo continuar em movimento.","btn":"Fale conosco","btnLink":"","insta":"@igor_auto.eletrica","reviewsUrl":"","footer":"Atendimento em elétrica automotiva em Nova Esperança, Parnamirim - RN.","services":"Elétrica automotiva | Diagnóstico e reparos nos sistemas elétricos do veículo.\nAlternadores | Verificação e manutenção do sistema de carga.\nMotor de partida | Diagnóstico e manutenção do sistema de partida.\nFaróis e iluminação | Verificação e reparos na iluminação automotiva.\nPeças automotivas | Peças e componentes para o sistema elétrico."}</script>
+
+<script src="assets/js/site.js?v=20261227" defer></script>
+<script src="assets/js/motion.js?v=20261211" defer></script>
+<script>document.getElementById('year').textContent=new Date().getFullYear();</script>
+</body>
+</html>

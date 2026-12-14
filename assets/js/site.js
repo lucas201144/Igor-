@@ -672,7 +672,12 @@ function renderLogoPlacements(list) {
 function applyFavicon(candidate) {
   const links = [...document.querySelectorAll('link[rel~="icon"], link[rel="shortcut icon"], link[rel~="apple-touch-icon"]')];
   const href = safeImageUrl(candidate);
-  if (!href) { links.forEach(link => link.remove()); return; }
+  if (!href) {
+    links.forEach(link => {
+      if (link.dataset.cmsOriginal) { link.href = link.dataset.cmsOriginal; delete link.dataset.cmsOriginal; }
+    });
+    return;
+  }
   const type = href.endsWith('.ico') ? 'image/x-icon' : href.endsWith('.svg') ? 'image/svg+xml' : href.endsWith('.webp') ? 'image/webp' : href.endsWith('.jpg') || href.endsWith('.jpeg') ? 'image/jpeg' : 'image/png';
   if (!links.length) {
     const link = document.createElement('link'); link.rel = 'icon'; link.href = href; link.type = type; document.head.appendChild(link); return;

@@ -9,9 +9,13 @@
   const STORAGE_BUCKET = 'site-assets';
   const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
   const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'];
+  const ICON_EXTENSIONS = ['ico', 'svg'];
   const VIDEO_EXTENSIONS = ['mp4', 'webm', 'mov', 'm4v'];
   const MEDIA_EXTENSIONS = IMAGE_EXTENSIONS.concat(VIDEO_EXTENSIONS);
-  const MIME_BY_EXTENSION = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif' };
+  const MIME_BY_EXTENSION = {
+    jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp',
+    gif: 'image/gif', avif: 'image/avif', ico: 'image/x-icon', svg: 'image/svg+xml'
+  };
 
   const SECTION_META = {
     overview: { title: 'Visão geral', subtitle: 'Atalhos e estado da conexão.', icon: 'layout-dashboard' },
@@ -223,7 +227,8 @@
     const previewId = hiddenId + '_preview';
     const placeholderId = hiddenId + '_placeholder';
     const allowVideo = allowsVideoForKind(kind);
-    const accept = allowVideo ? 'image/jpeg,image/png,image/webp,image/gif,image/avif,video/mp4,video/webm,video/quicktime' : 'image/jpeg,image/png,image/webp,image/gif,image/avif';
+    const isFavicon = String(kind || '').toLowerCase() === 'favicon';
+    const accept = (allowVideo ? 'image/jpeg,image/png,image/webp,image/gif,image/avif,video/mp4,video/webm,video/quicktime' : 'image/jpeg,image/png,image/webp,image/gif,image/avif') + (isFavicon ? ',image/x-icon,image/svg+xml,.ico,.svg' : '');
     const previewIsVideo = allowVideo && mediaKindFor(previewValue || value) === 'video';
     cmsDebug('renderUploadField', hiddenName, previewValue || value, { originalValue: value, allowVideo });
     return `<div class="upload-field field" data-upload-field="${escapeHtml(hiddenName)}">
@@ -361,17 +366,20 @@
   function validateImageFile(file, kind = 'files') {
     if (!file) return;
     if (!file.size) throw new Error('O arquivo selecionado está vazio.');
+    const isFavicon = String(kind || '').toLowerCase() === 'favicon';
+    const allowedImages = isFavicon ? IMAGE_EXTENSIONS.concat(ICON_EXTENSIONS) : IMAGE_EXTENSIONS;
     const ext = (file.name.split('.').pop() || '').toLowerCase().replace(/[^a-z0-9]/g, '');
     const isVideo = VIDEO_EXTENSIONS.includes(ext) || String(file.type || '').toLowerCase().startsWith('video/');
-    const isImage = IMAGE_EXTENSIONS.includes(ext) || String(file.type || '').toLowerCase().startsWith('image/');
+    const isImage = allowedImages.includes(ext) || String(file.type || '').toLowerCase().startsWith('image/');
     if (isVideo && !allowsVideoForKind(kind)) throw new Error('Este campo aceita apenas imagens/GIFs. Vídeo não é compatível aqui.');
     if (isVideo) {
       if (file.size > 80 * 1024 * 1024) throw new Error('O vídeo ultrapassa o limite de 80 MB. Escolha um arquivo menor.');
       if (!VIDEO_EXTENSIONS.includes(ext)) throw new Error('Formato de vídeo não suportado. Envie MP4, WEBM ou MOV.');
     } else {
       if (file.size > MAX_IMAGE_BYTES) throw new Error('A imagem ultrapassa o limite de 25 MB. Escolha um arquivo menor.');
-      if (!IMAGE_EXTENSIONS.includes(ext)) throw new Error('Formato não suportado. Envie JPG, PNG, WEBP, GIF ou AVIF.');
+      if (!allowedImages.includes(ext)) throw new Error(isFavicon ? 'Formato não suportado. Envie JPG, PNG, WEBP, GIF, AVIF, ICO ou SVG.' : 'Formato não suportado. Envie JPG, PNG, WEBP, GIF ou AVIF.');
       if (file.type && !file.type.startsWith('image/')) throw new Error('O arquivo selecionado não é uma imagem válida.');
+      if (isFavicon && ext === 'svg' && file.type && file.type !== 'image/svg+xml') throw new Error('O SVG selecionado não é uma imagem SVG válida.');
     }
     if (!isVideo && !isImage) throw new Error('Arquivo inválido.');
   }
@@ -419,7 +427,7 @@
         }
         rootMessage(root, 'Prévia local pronta. Clique em Salvar para publicar.', 'success');
         if (imageTools?.getImageDimensions) {
-          imageTools.getImageDimensions(objectUrl).then(dimensions => {
+          imageTools.getImageDimensions(objectUrl, file.type || '').then(dimensions => {
             if (!info?.isConnected || fileInput._previewObjectUrl !== objectUrl) return;
             info.textContent = [file.name, dimensions?.label, format, size].filter(Boolean).join(' · ');
           });
@@ -833,8 +841,8 @@
           </div>
         </section>
         <section class="cms-field-group"><div class="cms-group-head"><h4>Favicon</h4><span>global</span></div>
-          <div class="cms-field"><div class="cms-field-head"><div class="cms-field-heading"><span class="cms-field-type">Ícone</span><h4>Favicon</h4><p>Ícone da aba do navegador. Recomendado PNG quadrado (32x32 ou 512x512).</p></div></div>
-            ${renderUploadForSettings('favicon', 'Selecionar favicon', text(current.favicon), 'favicon', { logo: true, hint: 'PNG/JPG/WEBP/GIF/AVIF até 25 MB.' })}
+          <div class="cms-field"><div class="cms-field-head"><div class="cms-field-heading"><span class="cms-field-type">Ícone</span><h4>Favicon</h4><p>Ícone da aba do navegador. Recomendado quadrado (32x32 ou 512x512), em PNG, ICO ou SVG.</p></div></div>
+            ${renderUploadForSettings('favicon', 'Selecionar favicon', text(current.favicon), 'favicon', { logo: true, hint: 'PNG, JPG, WEBP, GIF, AVIF, ICO ou SVG até 25 MB.' })}
           </div>
         </section>
         <section class="cms-field-group"><div class="cms-group-head"><h4>Cores</h4><span>global</span></div>
@@ -2665,6 +2673,7 @@
     $('sidebarToggle')?.addEventListener('click', toggleCollapsed);
     document.addEventListener('keydown', event => { if (event.key === 'Escape') closeDrawer(); });
     window.addEventListener('resize', () => { if (!window.matchMedia('(max-width: 900px)').matches) closeDrawer(); });
+    renderIcons();
     restoreSession();
   }
 

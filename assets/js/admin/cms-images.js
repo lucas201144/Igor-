@@ -65,10 +65,29 @@
     return /^https?:\/\//i.test(value) || value.startsWith('assets/') || value.startsWith('/');
   }
 
+  function isVideoUrl(url, mime = '') {
+    const type = String(mime || '').toLowerCase();
+    if (type.startsWith('video/')) return true;
+    return VIDEO_EXTENSIONS.includes(extensionOf(url));
+  }
+
+  function isGifUrl(url, mime = '') {
+    const type = String(mime || '').toLowerCase();
+    if (type === 'image/gif') return true;
+    return extensionOf(url) === 'gif';
+  }
+
+  function mediaKindOf(url, mime = '') {
+    if (isVideoUrl(url, mime)) return 'video';
+    if (isGifUrl(url, mime)) return 'gif';
+    return 'image';
+  }
+
   function allowedMediaFor(kind) {
     const k = String(kind || '').toLowerCase();
     if (['logo', 'logo-header', 'favicon', 'brand', 'partners'].includes(k)) {
-      return { allowVideo: false, allowGif: true, label: 'PNG, JPG, WEBP, GIF ou AVIF' };
+      const label = k === 'favicon' ? 'PNG, JPG, WEBP, GIF, AVIF, ICO ou SVG' : 'PNG, JPG, WEBP, GIF ou AVIF';
+      return { allowVideo: false, allowGif: true, label };
     }
     return { allowVideo: true, allowGif: true, label: 'imagem (PNG, JPG, WEBP, GIF, AVIF) ou vídeo (MP4, WEBM, MOV)' };
   }
@@ -114,10 +133,10 @@
     try { URL.revokeObjectURL(url); } catch { /* já revogada */ }
   }
 
-  function getImageDimensions(url) {
+  function getImageDimensions(url, mime = '') {
     return new Promise(resolve => {
       if (!url) { resolve(null); return; }
-      if (isVideoUrl(url)) {
+      if (isVideoUrl(url, mime)) {
         const video = document.createElement('video');
         video.preload = 'metadata';
         video.onloadedmetadata = () => resolve({ width: video.videoWidth, height: video.videoHeight, label: formatDimensions(video.videoWidth, video.videoHeight), duration: Number(video.duration) || 0 });
@@ -146,7 +165,7 @@
 
   async function readMetadata(url, file = null) {
     if (!url) return null;
-    const dimensions = await getImageDimensions(url);
+    const dimensions = await getImageDimensions(url, file?.type || '');
     if (!dimensions) return null;
     const bytes = file?.size || await readBytes(url);
     return { url, width: dimensions.width, height: dimensions.height, dimensions: dimensions.label, format: formatOf(url, file?.type || ''), bytes, size: formatBytes(bytes), mediaKind: mediaKindOf(url, file?.type || ''), duration: dimensions.duration || 0 };
