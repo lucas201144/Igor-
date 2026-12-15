@@ -1767,6 +1767,8 @@ apply();
     console.warn('Usando configurações padrão:', e);
   }
   apply();
+  window.__igorCmsReady = true;
+  try { document.dispatchEvent(new CustomEvent('igor:cms-ready', { detail: { source: 'site' } })); } catch (e) { /* CustomEvent indisponível */ }
 })();
 
 /* ---------- Microinterações acessíveis ---------- */

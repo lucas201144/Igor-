@@ -491,9 +491,15 @@
     });
   }
 
+  function markCmsReady(source) {
+    window.__igorCmsReady = true;
+    try { document.dispatchEvent(new CustomEvent('igor:cms-ready', { detail: { source } })); } catch (e) { /* CustomEvent indisponível */ }
+  }
+
   function applyCms(cfg) {
     applyTextOverrides(cfg); applyImageOverrides(cfg); applyHeaderCta(cfg); applyNavigation(cfg); applyFooter(cfg); applyContacts(cfg); applySeo(cfg); renderServiceDetails(cfg);
     document.documentElement.dataset.cmsReady = '1';
+    markCmsReady('cms-public');
   }
 
   async function start() {
