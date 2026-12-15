@@ -1,8 +1,9 @@
-<!-- Trecho de referência do cabeçalho. As páginas usam a mesma estrutura. -->
-<header class="site-header">
+<!-- Trecho de referência do cabeçalho. As páginas usam a mesma estrutura
+     (este arquivo não é carregado em runtime). A logo é aplicada pelo CMS. -->
+<header class="site-header" id="cabecalho">
   <a class="brand-lockup" href="index.html" aria-label="Igor Auto Elétrica — página inicial">
-    <span class="brand-mark"></span>
-    <span class="brand-name"><b>Igor Auto Elétrica</b><small>ELÉTRICA AUTOMOTIVA</small></span>
+    <span class="brand-mark" id="brandMark"><img id="logo" alt="Logo Igor Auto Elétrica"></span>
+    <span id="nm" class="sr-only">Igor Auto Elétrica</span><span id="nmSubtitle" class="sr-only">Elétrica Automotiva</span>
   </a>
   <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="menuPrincipal" aria-label="Abrir menu"><i aria-hidden="true"></i></button>
   <nav class="navlinks" id="menuPrincipal" aria-label="Navegação principal">
@@ -11,6 +12,7 @@
     <a href="galeria.html">Galeria</a>
     <a href="avaliacoes.html">Avaliações</a>
     <a href="localizacao.html">Localização</a>
+    <a class="nav-only-mobile" href="contato.html">Contato</a>
   </nav>
   <a class="header-cta" href="contato.html">Fale conosco <span>↗</span></a>
 </header>

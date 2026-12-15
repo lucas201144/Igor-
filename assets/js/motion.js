@@ -9,6 +9,11 @@
   // Animações podem ser desligadas pelo painel (data-motion="off"); o
   // prefers-reduced-motion do sistema sempre vence.
   const motionOn = () => !reduce && document.documentElement.dataset.motion !== 'off';
+  // Intensidade configurada no painel: lida uma vez, não a cada frame de rolagem.
+  const readIntensity = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--motion-intensity')) || 1;
+  let motionIntensity = readIntensity();
+  document.addEventListener('igor:motion', () => { motionIntensity = readIntensity(); });
+  const parallaxItems = [...document.querySelectorAll('.parallax')];
 
   /* ---------- 1. Menu móvel ---------- */
   const toggle = document.querySelector('.nav-toggle');
@@ -103,11 +108,10 @@
     }
 
     if (motionOn() && finePointer) {
-      document.querySelectorAll('.parallax').forEach(el => {
+      parallaxItems.forEach(el => {
         const box = el.getBoundingClientRect();
         if (box.bottom < 0 || box.top > window.innerHeight) return;
-        const intensity = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--motion-intensity')) || 1;
-        el.style.setProperty('--parallax-y', ((box.top - window.innerHeight * 0.5) * -0.06 * intensity) + 'px');
+        el.style.setProperty('--parallax-y', ((box.top - window.innerHeight * 0.5) * -0.06 * motionIntensity) + 'px');
       });
     }
   };

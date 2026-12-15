@@ -554,11 +554,6 @@
     list.forEach((item, index) => { if (item && typeof item === 'object' && !Array.isArray(item)) item.order = index + 1; });
   }
 
-  function statusBadge(item) {
-    const active = itemActive(item);
-    return `<span class="status${active ? '' : ' is-disabled'}">${active ? 'Publicado' : 'Desativado'}</span>`;
-  }
-
   function mediaMarkup(url, options = {}) {
     const value = text(url).trim();
     if (!value) return options.placeholder || `<i data-lucide="${options.icon || 'image'}" aria-hidden="true"></i>`;
@@ -567,12 +562,6 @@
       return `<video src="${escapeHtml(value)}" class="${escapeHtml(options.className || '')}" muted playsinline loop controls preload="metadata"></video>`;
     }
     return `<img src="${escapeHtml(value)}" alt="${escapeHtml(options.alt || '')}" loading="lazy" decoding="async"${options.className ? ` class="${escapeHtml(options.className)}"` : ''}>`;
-  }
-
-  function imageOrPlaceholder(url, logo = false, icon = 'image') {
-    return url
-      ? mediaMarkup(url, { className: logo ? 'logo-image' : '', icon, allowVideo: !logo })
-      : `<i data-lucide="${icon}" aria-hidden="true"></i>`;
   }
 
   function renderTeamCatalog() {
@@ -921,12 +910,6 @@
       if (Object.prototype.hasOwnProperty.call(source, key)) return { key, raw: source[key] };
     }
     return null;
-  }
-  function configTextValue(config, key, fallback) {
-    const raw = config?.[key];
-    if (raw == null || typeof raw === 'object') return text(fallback);
-    const value = String(raw);
-    return value === '' ? text(fallback) : value;
   }
   function hasConfigText(config, key) {
     const raw = config?.[key];
@@ -2615,11 +2598,6 @@
   }
 
   function isAdmin(user) { return user?.app_metadata?.role === 'admin'; }
-
-  async function verifyAdminSession() {
-    if (!sb) return false;
-    const { data } = await sb.auth.getSession(); return !!data?.session && isAdmin(data.session.user);
-  }
 
   async function loadConfig() { currentConfig = await fetchFullConfig(); syncSidebarLogo(); }
 

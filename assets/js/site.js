@@ -417,14 +417,6 @@ const CANONICAL_SERVICES = [
   { key: 'pecas', name: 'Peças automotivas', description: 'Peças e componentes para o sistema elétrico.' }
 ];
 
-function mergeServices(text) {
-  const lines = String(text || '').split('\n').map(l => l.trim()).filter(Boolean);
-  const missing = CANONICAL_SERVICES.filter(service =>
-    !lines.some(line => norm(line).includes(service.key))
-  );
-  return [...lines, ...missing.map(s => `${s.name} | ${s.description}`)];
-}
-
 function safeImageUrl(value) {
   const url = String(value || '').trim();
   return (/^https?:\/\//i.test(url) || url.startsWith('/') || url.startsWith('assets/')) ? url : '';
@@ -453,10 +445,6 @@ function normalizeService(item, index = 0) {
     cta: String(source.cta || source.button || '').trim(), ctaLink: String(source.ctaLink || source.url || '').trim(),
     alt: String(source.alt || '').trim(), active: source.active !== false
   };
-}
-
-function serviceKey(service) {
-  return norm(service && service.name ? service.name : service) || ('servico-' + (service.index || 0));
 }
 
 function serviceList(value) {
@@ -1420,7 +1408,7 @@ async function initTour360(url, options) {
 function clamp(v, min, max, fallback) { const n = Number(v); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback; }
 function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
-function initPano(url) { return initTour360(url, currentTour360Options()); }
+
 
 function currentTour360Options() {
   const hotspots = Array.isArray(cfg.hotspots) ? cfg.hotspots : [];
